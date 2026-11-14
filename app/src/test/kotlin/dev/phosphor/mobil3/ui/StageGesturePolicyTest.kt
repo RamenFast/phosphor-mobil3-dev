@@ -253,6 +253,35 @@ class StageGesturePolicyTest {
         assertTrue("!openState.isIdle || dismissOffset.isRunning" in sheet)
     }
 
+    @Test fun aTouchBornInTheChromesBottomBandNeverReachesTheScope() {
+        val band = 88f
+        // Chrome space, any rotation: the stage is 800 tall, the band is its last 88.
+        assertTrue(StageGesturePolicy.bornInChromeBand(Offset(200f, 712f), 800f, band))
+        assertTrue(StageGesturePolicy.bornInChromeBand(Offset(200f, 799f), 800f, band))
+        assertFalse(StageGesturePolicy.bornInChromeBand(Offset(200f, 711f), 800f, band))
+        assertFalse(StageGesturePolicy.bornInChromeBand(Offset(200f, 400f), 0f, band))
+        // Landscape: the chrome's bottom is the phone's side, so the touch is nowhere near
+        // the physical bottom band. Born in the chrome band, it still stays out of the
+        // scope for the whole sequence, wherever the finger travels.
+        val sequence = StageGesturePolicy.Sequence()
+        sequence.rejectEdge()
+        assertTrue(sequence.edgeRejected)
+        assertEquals(Blocked, sequence.frame(clear, root, band, false))
+        assertEquals(Blocked, sequence.frame(listOf(Offset(200f, 100f)), root, band, false))
+        // A fresh sequence born above the band zooms as before.
+        assertEquals(Apply, StageGesturePolicy.Sequence().frame(clear, root, band, false))
+    }
+
+    @Test fun chromeBandIsJudgedOnceAtTheFirstTouchBeforeAnyFrame() {
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(")
+        val born = owner.indexOf("StageGesturePolicy.bornInChromeBand(")
+        assertTrue(born > 0)
+        assertEquals(1, Regex("StageGesturePolicy\\.bornInChromeBand\\(").findAll(owner).count())
+        assertTrue("first.position, size.height.toFloat(), Dim.bottomGestureBand.toPx()," in owner)
+        assertTrue(born < owner.indexOf("policy.frame("))
+        assertTrue(owner.indexOf("policy.rejectEdge()") < owner.indexOf("if (scopeFrame !="))
+    }
+
     private fun source(path: String): String = phase8Source(path)
 }
 

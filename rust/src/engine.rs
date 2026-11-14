@@ -112,6 +112,10 @@ pub(crate) fn grid_angle(mode: Mode) -> f32 {
     }
 }
 
+/// The manual deflection gain range. The app's ZoomRange.kt holds the same pair.
+pub(crate) const MANUAL_GAIN_MIN: f32 = 0.1;
+pub(crate) const MANUAL_GAIN_MAX: f32 = 25.0;
+
 /// Autosize holds through silence. Sounding frames retain the desktop constants:
 /// instant peak attack, 0.999 release, 0.92 headroom, 0.01 floor, 0.1..6 target,
 /// and a 0.05 effective-gain glide.
@@ -129,7 +133,7 @@ impl AutoGain {
         Self {
             enabled: false,
             peak: 0.0,
-            effective: manual_gain.clamp(0.1, 7.0),
+            effective: manual_gain.clamp(MANUAL_GAIN_MIN, MANUAL_GAIN_MAX),
             reset_open: 0,
         }
     }
@@ -137,15 +141,15 @@ impl AutoGain {
     pub(crate) fn set_auto(&mut self, on: bool, manual_gain: f32) -> f32 {
         self.enabled = on;
         if !on {
-            self.effective = manual_gain.clamp(0.1, 7.0);
+            self.effective = manual_gain.clamp(MANUAL_GAIN_MIN, MANUAL_GAIN_MAX);
         }
         self.effective
     }
 
     pub(crate) fn set_manual(&mut self, gain: f32) -> f32 {
         self.enabled = false;
-        // Manual gain reaches 7 while automatic gain stays within the desktop 0.1..6 range.
-        self.effective = gain.clamp(0.1, 7.0);
+        // Manual gain reaches 25 while automatic gain stays within the desktop 0.1..6 range.
+        self.effective = gain.clamp(MANUAL_GAIN_MIN, MANUAL_GAIN_MAX);
         self.effective
     }
 
@@ -668,6 +672,9 @@ mod tests {
         assert_eq!(gain.peak, 0.25);
         gain.new_local_item(3, 3);
         assert_eq!(gain.peak, 0.0);
+        assert_eq!(gain.set_manual(25.0), 25.0);
+        assert_eq!(gain.set_manual(99.0), super::MANUAL_GAIN_MAX);
+        assert_eq!(gain.set_manual(0.01), super::MANUAL_GAIN_MIN);
         assert_eq!(gain.set_manual(7.0), 7.0);
         gain.set_auto(true, 7.0);
         gain.update(0.0);

@@ -1,6 +1,7 @@
 package dev.phosphor.mobil3.ui
 
 import dev.phosphor.mobil3.AcceptanceTrace
+import dev.phosphor.mobil3.ZoomRange
 
 import android.view.View
 import android.os.SystemClock
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -261,13 +263,35 @@ fun Modifier.consoleSeekGesture(
 // taps fall through to the tap layer beneath it (which never sees moved sequences).
 //   1-finger drag  → GAIN (2D modes) / ORBIT (3D modes)
 //   2-finger pinch → GAIN, coarse (2D) / DOLLY (3D)
-// The mono readout ribbon etches beside the thumb; a light tick marks crossing ×1.00.
+// Zoom reads on the dial at the chrome's right edge (ZoomDial.kt); glow and the lock notes
+// keep the mono ribbon beside the thumb. A light tick marks crossing ×1.00, a firmer one
+// marks either end of the range.
 
 class RibbonState {
     var visible by mutableStateOf(false)
     var text by mutableStateOf("")
     var at by mutableStateOf(Offset.Zero)
     var lastTouchMs by mutableLongStateOf(0L)
+
+    // The zoom dial's feed: the gain as a number, and whether a zoom finger is still down.
+    var zoom by mutableFloatStateOf(1f)
+    var zoomVisible by mutableStateOf(false)
+    var zoomHeld by mutableStateOf(false)
+    var zoomTouchMs by mutableLongStateOf(0L)
+
+    fun showZoom(gain: Float) {
+        zoom = gain
+        zoomVisible = true
+        zoomHeld = true
+        visible = false
+    }
+
+    /** The fingers are up: the dial may leave after its pause. */
+    fun releaseZoom() {
+        if (!zoomHeld) return
+        zoomHeld = false
+        zoomTouchMs = System.currentTimeMillis()
+    }
 }
 
 interface StageGestureHost {
@@ -320,6 +344,12 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 physicalOrigin != null && physicalRoot != null &&
                 StageGesturePolicy.inBottomBand(physicalOrigin, physicalRoot, Dim.bottomGestureBand.toPx())
             val policy = StageGesturePolicy.Sequence()
+            // The chrome's own bottom band belongs to the settings swipe in every rotation:
+            // a touch born there never zooms.
+            if (StageGesturePolicy.bornInChromeBand(
+                    first.position, size.height.toFloat(), Dim.bottomGestureBand.toPx(),
+                )
+            ) policy.rejectEdge()
             val firstPoints = listOfNotNull(physicalOrigin)
             policy.frame(
                 firstPoints, physicalRoot.takeIf { physicalOrigin != null }, Dim.bottomGestureBand.toPx(),
@@ -456,18 +486,16 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                             if (host.gainLocked()) {
                                 // Auto-gain owns the viewport, so explain the lock instead of changing gain.
                                 ribbon.text = if (host.gainAutoArmed()) "auto · view locked" else "view locked"
+                                ribbon.at = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+                                ribbon.visible = true
+                                ribbon.lastTouchMs = System.currentTimeMillis()
                             } else {
                                 val old = gain
-                                gain = (gain * zoom).coerceIn(0.1f, 7f)
+                                gain = ZoomRange.clamp(gain * zoom)
                                 host.setGainAbsolute(gain)
-                                if ((old - 1f) * (gain - 1f) <= 0f && old != gain) {
-                                    Haptics.light(host.view())
-                                }
-                                ribbon.text = "× %.2f".format(gain)
+                                zoomTick(host, old, gain)
+                                ribbon.showZoom(gain)
                             }
-                            ribbon.at = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
-                            ribbon.visible = true
-                            ribbon.lastTouchMs = System.currentTimeMillis()
                     }
                     pressed.forEach { it.consume() }
                 } else if (pressed.size == 1) {
@@ -487,21 +515,17 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                             ribbon.lastTouchMs = System.currentTimeMillis()
                         } else {
                             val old = gain
-                            gain = (gain * exp(-d.y * 0.0042f)).coerceIn(0.1f, 7f)
+                            gain = ZoomRange.clamp(gain * exp(-d.y * 0.0042f))
                             host.setGainAbsolute(gain)
-                            if ((old - 1f) * (gain - 1f) <= 0f && old != gain) {
-                                Haptics.light(host.view())
-                            }
-                            ribbon.text = "× %.2f".format(gain)
-                            ribbon.at = ch.position
-                            ribbon.visible = true
-                            ribbon.lastTouchMs = System.currentTimeMillis()
+                            zoomTick(host, old, gain)
+                            ribbon.showZoom(gain)
                         }
                         ch.consume()
                     }
                 }
               }
             } finally {
+                ribbon.releaseZoom()
                 if (bottomChromeActive) {
                     if (finishedNormally) {
                         host.releaseBottomChromePull(velocity.calculateVelocity().y)
@@ -512,6 +536,13 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
             }
         }
     }
+
+// A light tick crossing ×1.00, a firmer one arriving at either end of the range.
+private fun zoomTick(host: StageGestureHost, old: Float, gain: Float) {
+    if (old == gain) return
+    if (gain == ZoomRange.MAX || gain == ZoomRange.MIN) Haptics.medium(host.view())
+    else if ((old - 1f) * (gain - 1f) <= 0f) Haptics.light(host.view())
+}
 
 // The readout ribbon — a quiet mono etching beside the thumb; fades 600 ms after release.
 @Composable

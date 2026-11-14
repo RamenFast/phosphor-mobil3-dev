@@ -99,6 +99,44 @@ the renderer is first made), every timer in the Kotlin code except the 4 s contr
   of the screen width, drawn in the scope's own vector and grid style, with the multiplier in
   large figures. It leaves when the fingers lift.
 
+After three drafts on a page (all pictures), the shape changed and two requirements were added:
+
+> Maybe we can make it more into an oval shape, or think "tape measure", or something like that
+> for the edges so you still have visibility into what measurement is coming up but it can
+> bend/loop in different ways, it's kinda covering the main center image a bit more than I'd
+> like
+
+> there should be some deadspace at the bottom/touch awareness so that when people are swiping
+> up for the settings menu and down to get rid of the settings menu they can do so w/o changing
+> screen size. And we'll also need to see what this looks like in landscape with the controls
+> in the middle of the screen
+
+State: built, waiting for Ben's hand on the S25.
+
+- The range is 0.1× to 25× in one place, `ZoomRange.kt`; the gestures, the saved setting, the
+  settings archive and the SETTINGS rule read it there. The engine clamps to the same pair
+  (`rust/src/engine.rs`). Automatic gain keeps its own 0.1 to 6.
+- The SETTINGS GAIN rule is now a log track, so 1× is not squeezed into its first 4 %.
+- The dial (`ui/ZoomDial.kt`) is a half oval on the chrome's right edge, 150 dp wide and up to
+  260 dp tall each way (0.46 of the frame's height, so close to a half circle in landscape).
+  Its scale is a tape: the value under the pointer is the zoom, ticks bunch toward both ends,
+  1× is the home tick in the beam's colour, bars mark 0.1 and 25. Figures are 42 dp. Every
+  colour comes from the room's palette.
+- One dial for the one-finger drag and the pinch. It comes in while a zoom gesture runs and
+  leaves 0.6 s after the fingers lift. Glow and the lock notes keep the small box at the finger.
+- It lives inside the rotated chrome, so in landscape it sits on the viewer's right. It draws
+  over the console's right end only while zooming.
+- Dead space: a touch born in the lowest 88 dp of the chrome never zooms, in every rotation
+  (`StageGesturePolicy.bornInChromeBand`). Portrait already had this on the phone's bottom edge,
+  plus 24 dp around the visible controls; landscape did not, because there the chrome's bottom
+  is the phone's side. While a sheet is open the stage is not there at all, so swiping a sheet
+  away cannot zoom.
+- A firmer tick marks arriving at 0.1 or 25; the light tick at 1× stays.
+- Kept as they were: two fingers sideways steps the mode, two fingers up or down sets glow.
+  If the pinch fights either one in the hand, that swipe goes.
+- Tests: `ZoomDialMathTest`, two in `StageGesturePolicyTest`, three lines in the engine's
+  manual-gain test.
+
 ## 4. "Open external player" button
 
 > we'll add a "open external player" button, that will integrate whatever album art, media

@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
 enum class Sheet { NONE, SOURCE, MODE, LIGHT, SETTINGS, ROOM, MANUAL }
@@ -522,16 +523,20 @@ fun DragRule(
     max: Float,
     p: Palette,
     format: (Float) -> String = { "%.2f".format(it) },
+    // A range that spans decades (zoom) reads evenly on a log track.
+    log: Boolean = false,
     onChange: (Float) -> Unit,
 ) {
     val unit = remember { SliderGeometry(1f, 0f) }
+    val fraction =
+        if (log) unit.logFraction(value, min, max) else unit.fraction(value, min, max)
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Mono(label, p.ink2, Type.data)
             Mono(format(value), p.ink, Type.data)
         }
-        SliderLane(p, unit.fraction(value, min, max), Modifier.fillMaxWidth()) {
-            onChange(unit.valueAt(it, min, max))
+        SliderLane(p, fraction, Modifier.fillMaxWidth()) {
+            onChange(if (log) unit.logValueAt(it, min, max) else unit.valueAt(it, min, max))
         }
     }
 }
@@ -1106,9 +1111,9 @@ fun SettingsSheet(
             SettingsSectionHeading(
                 "SIGNAL", SettingsGlyph.Signal, p, Modifier.padding(top = 0.dp),
             )
-            DragRule("FOCUS", focusValue, 0.3f, 3.0f, p, { "%.2f px".format(it) }, onFocus)
+            DragRule("FOCUS", focusValue, 0.3f, 3.0f, p, { "%.2f px".format(it) }, onChange = onFocus)
             DragRule(
-                "GAIN", state.gain, 0.1f, 7.0f, p, { "×%.2f".format(it) },
+                "GAIN", state.gain, ZoomRange.MIN, ZoomRange.MAX, p, { "×%.2f".format(it) }, log = true,
             ) { actions.setGainAbsolute(it) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {

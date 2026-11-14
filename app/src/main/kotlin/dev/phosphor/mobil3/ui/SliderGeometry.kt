@@ -1,6 +1,8 @@
 package dev.phosphor.mobil3.ui
 
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
 
 /** The same inset track maps pointer coordinates and draws all four slider rules. */
 internal class SliderGeometry(widthPx: Float, density: Float) {
@@ -26,6 +28,15 @@ internal class SliderGeometry(widthPx: Float, density: Float) {
 
     fun valueAt(x: Float, min: Float, max: Float): Float =
         min + fractionAt(x) * (max - min).coerceAtLeast(0f)
+
+    // Log-scale twins for a range that spans decades (zoom): equal travel, equal ratio.
+    fun logFraction(value: Float, min: Float, max: Float): Float =
+        if (min <= 0f || max <= min) 0f
+        else (ln(value.coerceIn(min, max) / min) / ln(max / min)).coerceIn(0f, 1f)
+
+    fun logValueAt(x: Float, min: Float, max: Float): Float =
+        if (min <= 0f || max <= min) min
+        else (min * exp(fractionAt(x) * ln(max / min))).coerceIn(min, max)
 
     fun nearestThumb(x: Float, lo: Float, hi: Float, min: Float, max: Float): Int =
         if (abs(x - xAt(fraction(lo, min, max))) <= abs(x - xAt(fraction(hi, min, max)))) 0 else 1

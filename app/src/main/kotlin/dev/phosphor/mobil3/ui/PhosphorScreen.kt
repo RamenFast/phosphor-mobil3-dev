@@ -685,6 +685,10 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 }
             }
 
+            // The zoom dial comes in from the chrome's right edge, over the console, only
+            // while a zoom gesture runs. It takes no touches.
+            ZoomDial(ribbon, p)
+
             // Layer 2: sheets. Under UI PLACEMENT lock a sideways-held phone presents
             // the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —
             // which is exactly the landscape layout (Ben: "portrait view again instead

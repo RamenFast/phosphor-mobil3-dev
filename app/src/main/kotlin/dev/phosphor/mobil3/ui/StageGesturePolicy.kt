@@ -77,6 +77,13 @@ internal object StageGesturePolicy {
     fun inBottomBand(point: Offset, root: Rect, bandPx: Float): Boolean =
         point.y >= root.bottom - bandPx
 
+    /**
+     * Chrome space: the band above the chrome's own bottom edge, wherever that edge sits
+     * on the phone. In portrait it is the physical bottom band; in landscape it is not.
+     */
+    fun bornInChromeBand(local: Offset, stageHeightPx: Float, bandPx: Float): Boolean =
+        stageHeightPx > 0f && local.y >= stageHeightPx - bandPx
+
     fun upwardPull(travel: Offset, slop: Float): Boolean =
         travel.y < -slop && kotlin.math.abs(travel.y) > kotlin.math.abs(travel.x) * 1.35f
 
@@ -87,6 +94,11 @@ internal object StageGesturePolicy {
         var edgeRejected = false
             private set
         private var wasBlocked = false
+
+        /** A sequence born in the chrome's bottom band stays out of the scope until all-up. */
+        fun rejectEdge() {
+            edgeRejected = true
+        }
 
         fun frame(points: List<Offset>, root: Rect?, bandPx: Float, chromeBlocked: Boolean): ScopeFrame {
             if (root != null && points.any { inBottomBand(it, root, bandPx) }) edgeRejected = true

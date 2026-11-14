@@ -1254,7 +1254,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun setFocus(focus: Float) { focusPref = focus; PhosphorNative.setFocus(focus) }
 
     override fun setGainAbsolute(g: Float) {
-        gainValue = g.coerceIn(0.1f, 7f)
+        gainValue = ZoomRange.clamp(g)
         PhosphorNative.setGain(gainValue)
         ui.gain = gainValue
         ui.autoGain = false

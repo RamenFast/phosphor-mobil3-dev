@@ -1,6 +1,7 @@
 package dev.phosphor.mobil3.settings
 
 import org.json.JSONArray
+import dev.phosphor.mobil3.ZoomRange
 import org.json.JSONObject
 import java.math.BigDecimal
 import java.security.MessageDigest
@@ -68,7 +69,7 @@ object SettingsArchive {
         "beam" to intRange(0, 8),
         "fps" to Spec(Kind.INT) { it as Int in setOf(-1, 0, 60, 90, 120) },
         "oversample" to Spec(Kind.INT) { it as Int in setOf(1, 2, 4) },
-        "gain" to floatRange(0.1f, 7f),
+        "gain" to floatRange(ZoomRange.MIN, ZoomRange.MAX),
         "beam_energy" to floatRange(1f, 30f),
         "glow" to floatRange(0f, 0.98f),
         "beam_random_armed" to Spec(Kind.BOOLEAN),
