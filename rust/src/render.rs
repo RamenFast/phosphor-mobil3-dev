@@ -106,6 +106,8 @@ pub static BEAM_RGB: AtomicU32 = AtomicU32::new(0x6bff8c);
 /// Nerd-HUD stats: measured fps ×10, and segments drawn in the last frame.
 pub static FPS_X10: AtomicU32 = AtomicU32::new(0);
 pub static SEGS_LAST: AtomicU32 = AtomicU32::new(0);
+/// The zoom dial's level: the loudest frame energy since the dial last read it.
+pub(crate) static DIAL_LEVEL: crate::engine::LevelHold = crate::engine::LevelHold::new();
 /// What the surface does about HDR, one of `crate::hdr::STATE_*`.
 pub static HDR_STATE: std::sync::atomic::AtomicU8 =
     std::sync::atomic::AtomicU8::new(crate::hdr::STATE_UNKNOWN);
@@ -544,6 +546,7 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
 
         // Meter and autosize share the same raw pre-gain stereo window.
         let frame_peak = raw_peak.map_or(0.0, crate::engine::StereoPeak::max);
+        DIAL_LEVEL.observe(crate::engine::frame_rms(&samples));
 
         // Empty and sub-threshold frames hold gain.
         if source_active && auto_gain.enabled() {

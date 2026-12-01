@@ -542,6 +542,14 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_hdrState(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_levelSinceLastRead(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jfloat {
+    crate::render::DIAL_LEVEL.take()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_scopeStats(
     env: JNIEnv,
     _class: JClass,

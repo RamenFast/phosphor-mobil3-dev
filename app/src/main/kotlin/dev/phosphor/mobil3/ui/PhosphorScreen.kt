@@ -148,6 +148,8 @@ interface ScopeActions {
     fun prev()
     /** Capture only: bring the app that is playing to the front. */
     fun openCapturePlayer() {}
+    /** The loudest frame energy since the last call; the zoom dial reads it while it is up. */
+    fun dialLevel(): Float = 0f
     fun seekTo(ms: Long)
     fun setMode(index: Int)
     fun setBeam(index: Int)
@@ -694,7 +696,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             // The zoom dial comes in from the chrome's right edge, over the console, only
             // while a zoom gesture runs. It takes no touches.
-            ZoomDial(ribbon, p)
+            ZoomDial(ribbon, p, actions::dialLevel)
 
             // Layer 2: sheets. Under UI PLACEMENT lock a sideways-held phone presents
             // the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —

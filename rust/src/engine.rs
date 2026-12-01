@@ -103,6 +103,43 @@ pub(crate) fn with_stereo_window<T>(
     work(&mut ring, &mut meter)
 }
 
+/// Root mean square of one frame's interleaved stereo samples, before display gain.
+/// Mastered music pins its peaks; its energy still moves with the beat.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn frame_rms(samples: &[f32]) -> f32 {
+    if samples.is_empty() {
+        return 0.0;
+    }
+    let sum: f32 = samples.iter().map(|s| s * s).sum();
+    let rms = (sum / samples.len() as f32).sqrt();
+    if rms.is_finite() { rms } else { 0.0 }
+}
+
+/// The zoom dial's level read: the loudest frame since the last read, so a reader on
+/// its own clock never falls between two frames. One reader; a read empties it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) struct LevelHold(std::sync::atomic::AtomicU32);
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+impl LevelHold {
+    pub(crate) const fn new() -> Self {
+        Self(std::sync::atomic::AtomicU32::new(0))
+    }
+
+    pub(crate) fn observe(&self, level: f32) {
+        if !level.is_finite() || level <= 0.0 {
+            return;
+        }
+        let milli = (level.min(4.0) * 1000.0) as u32;
+        self.0
+            .fetch_max(milli, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(crate) fn take(&self) -> f32 {
+        self.0.swap(0, std::sync::atomic::Ordering::Relaxed) as f32 / 1000.0
+    }
+}
+
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(crate) fn grid_angle(mode: Mode) -> f32 {
     if mode == Mode::Xy45 {
@@ -452,6 +489,32 @@ mod tests {
         ag.new_local_item(1, 1);
         let quiet = ag.update(0.02).unwrap(); // New quiet track's target clamps to 6.
         assert!((quiet - (released + (6.0 - released) * 0.05)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn dial_level_is_the_loudest_frame_since_the_last_read() {
+        assert_eq!(super::frame_rms(&[]), 0.0);
+        assert!((super::frame_rms(&[0.5, -0.5, 0.5, -0.5]) - 0.5).abs() < 1e-6);
+        assert!((super::frame_rms(&[1.0, 0.0, 0.0, 0.0]) - 0.5).abs() < 1e-6);
+        assert_eq!(super::frame_rms(&[f32::NAN, 0.0]), 0.0);
+
+        let hold = super::LevelHold::new();
+        assert_eq!(hold.take(), 0.0);
+        hold.observe(0.2);
+        hold.observe(0.7);
+        hold.observe(0.0); // An empty frame between two buffers does not lower the read.
+        hold.observe(0.3);
+        hold.observe(f32::NAN);
+        assert!((hold.take() - 0.7).abs() < 1e-3);
+        assert_eq!(hold.take(), 0.0); // A read empties it.
+        hold.observe(99.0);
+        assert!((hold.take() - 4.0).abs() < 1e-3);
+
+        // The level rides the frame the renderer already drains: no second audio tap.
+        let render = include_str!("render.rs");
+        assert!(render.contains("DIAL_LEVEL.observe(crate::engine::frame_rms(&samples))"));
+        let glue = include_str!("jni_glue.rs");
+        assert!(glue.contains("crate::render::DIAL_LEVEL.take()"));
     }
 
     #[test]

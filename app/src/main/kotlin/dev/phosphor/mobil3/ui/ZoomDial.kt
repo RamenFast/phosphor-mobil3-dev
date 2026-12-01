@@ -11,11 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,99 +27,166 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import dev.phosphor.mobil3.ZoomRange
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
+import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// The zoom dial: a half oval that comes in from the chrome's right edge while a zoom
-// gesture runs. Its scale is a tape: the value under the pointer is the zoom, the ticks
-// bunch toward both ends so the next figures stay in view. One dial for the one-finger
-// drag and the pinch. All of its numbers live in ZoomDialMath so a JVM test can hold them.
+// The zoom dial: one live wire at the chrome's right edge, there only while a zoom
+// gesture runs. No ground plate, so the scope stays whole behind it. Its scale is a
+// straight log tape: the value at the pointer is the zoom, larger values wait below.
+// The wire leans with the music's level and a pulse runs out along the ticks on each
+// beat; every stroke is the beam's own colour at some heat. One dial for the one-finger
+// drag and the pinch, the same wire upright and on its side. All of its numbers live in
+// ZoomDialMath and DialSignal so a JVM test can hold them. Lengths there are in dp.
 
 internal object ZoomDialMath {
-    /** The whole range, MIN to MAX, spans this many degrees of the oval's own angle. */
-    const val SWEEP_DEG = 300f
-    /** Ticks are drawn this far either side of the pointer. */
-    const val VISIBLE_DEG = 88f
-    /** The inner arcs and the spokes stay open this far either side of the pointer line. */
-    const val GAP_DEG = 15f
-    const val SPOKE_STEP_DEG = 30f
+    /** Tape travel per natural-log unit of zoom. A doubling is 44 dp anywhere on it. */
+    const val DP_PER_LN = 64f
+    /** The tape shows this far either side of the pointer, fading toward both ends. */
+    const val HALF_SPAN_DP = 150f
     const val HIDE_AFTER_MS = 600L
+    const val FIGURE_DP = 22f
+    const val LABEL_DP = 9f
+    const val POINTER_DP = 20f
+    /** The wire stands this far in from the glass edge. */
+    const val EDGE_DP = 9f
+    /** The most the music can lean the wire, on top of the 1 dp it always stands off. */
+    const val SWAY_DP = 4.5f
+    const val PULSE_DP_PER_S = 420f
+    const val PULSE_WIDTH_DP = 14f
 
-    val degPerLn: Float = SWEEP_DEG / ln(ZoomRange.MAX / ZoomRange.MIN)
-
-    enum class Tick { Minor, Labelled, Stop }
-
-    data class Mark(val value: Float, val kind: Tick, val label: String? = null) {
+    data class Mark(val value: Float, val label: String? = null) {
         val home: Boolean get() = value == 1f
     }
 
     val marks: List<Mark> = listOf(
-        Mark(0.1f, Tick.Stop, "0.1"), Mark(0.15f, Tick.Minor), Mark(0.2f, Tick.Labelled, "0.2"),
-        Mark(0.3f, Tick.Minor), Mark(0.4f, Tick.Minor), Mark(0.5f, Tick.Labelled, "0.5"),
-        Mark(0.6f, Tick.Minor), Mark(0.7f, Tick.Minor), Mark(0.8f, Tick.Minor), Mark(0.9f, Tick.Minor),
-        Mark(1f, Tick.Labelled, "1"), Mark(1.5f, Tick.Minor), Mark(2f, Tick.Labelled, "2"),
-        Mark(3f, Tick.Minor), Mark(4f, Tick.Minor), Mark(5f, Tick.Labelled, "5"),
-        Mark(6f, Tick.Minor), Mark(7f, Tick.Minor), Mark(8f, Tick.Minor), Mark(9f, Tick.Minor),
-        Mark(10f, Tick.Labelled, "10"), Mark(15f, Tick.Minor), Mark(20f, Tick.Labelled, "20"),
-        Mark(25f, Tick.Stop, "25"),
+        Mark(0.1f, "0.1"), Mark(0.15f), Mark(0.2f), Mark(0.25f), Mark(0.3f), Mark(0.35f),
+        Mark(0.4f), Mark(0.45f), Mark(0.5f, "0.5"),
+        Mark(0.6f), Mark(0.7f), Mark(0.8f), Mark(0.9f), Mark(1f, "1"),
+        Mark(1.25f), Mark(1.5f), Mark(1.75f), Mark(2f, "2"),
+        Mark(2.5f), Mark(3f), Mark(3.5f), Mark(4f), Mark(4.5f), Mark(5f, "5"),
+        Mark(6f), Mark(7f), Mark(8f), Mark(9f), Mark(10f, "10"),
+        Mark(12.5f), Mark(15f), Mark(17.5f), Mark(20f), Mark(22.5f), Mark(25f, "25"),
     )
 
     /**
      * Where a scale value sits when the zoom is [gain]: 0 at the pointer, positive below
-     * it. Zooming in lowers every angle, so the scale rolls up with the finger.
+     * it. Zooming in lowers every offset, so the tape rolls up with the finger.
      */
-    fun angle(value: Float, gain: Float): Float = degPerLn * (ln(value) - ln(gain))
+    fun offset(value: Float, gain: Float): Float = DP_PER_LN * (ln(value) - ln(gain))
 
-    /** Half width: 150 dp, less on a narrow frame. */
-    fun semiMajor(capPx: Float, shortSidePx: Float): Float = min(capPx, 0.42f * shortSidePx)
+    /** 150 dp either side of the pointer, less on a short frame. */
+    fun halfSpan(frameHeightDp: Float): Float = min(HALF_SPAN_DP, 0.42f * frameHeightDp)
 
-    /** Half height: tall in portrait, close to a half circle in landscape. */
-    fun semiMinor(capPx: Float, frameHeightPx: Float): Float = min(capPx, 0.46f * frameHeightPx)
-
-    /** A point on the oval scaled by [f], at the oval's own angle [deg]. */
-    fun point(cx: Float, cy: Float, a: Float, b: Float, deg: Float, f: Float): Offset {
-        val r = Math.toRadians(deg.toDouble())
-        return Offset(cx - a * f * cos(r).toFloat(), cy + b * f * sin(r).toFloat())
+    /** The fade toward both ends: 1 at the pointer, 0 at [span] and past it. */
+    fun fall(distance: Float, span: Float): Float {
+        val d = abs(distance)
+        if (span <= 0f || d >= span) return 0f
+        val c = cos(d / span * Math.PI / 2.0).toFloat()
+        return c * c
     }
 
-    /** The scale factor that lands [lengthPx] inside the rim at [deg], so ticks keep one length. */
-    fun inset(a: Float, b: Float, deg: Float, lengthPx: Float): Float {
-        val r = Math.toRadians(deg.toDouble())
-        return 1f - lengthPx / hypot(a * cos(r), b * sin(r)).toFloat()
+    /** The wire's own motion, -1 to 1, along its length [u] at time [t] seconds. */
+    fun wave(u: Float, t: Float): Float =
+        sin(u * 9f + t * 7f) * 0.6f + sin(u * 23f - t * 13f) * 0.3f + sin(u * 51f + t * 29f) * 0.1f
+
+    /**
+     * How far left of its post the wire stands at [offset] from the pointer. Always 1 at
+     * the pointer, so the pointer has a still place to sit; never more than 1 + SWAY_DP.
+     */
+    fun lean(offset: Float, t: Float, level: Float, span: Float): Float {
+        val d = abs(offset)
+        val swing = 0.5f + 0.5f * wave(offset / 60f, t)
+        return 1f + SWAY_DP * level.coerceIn(0f, 1f) * fall(d, span) * swing * min(1f, d / 10f)
     }
 
-    /** Labels fade out under the figures and toward both ends. */
-    fun labelAlpha(deg: Float): Float {
-        val d = abs(deg)
-        return min((VISIBLE_DEG - d) / 22f, (d - 12f) / 8f).coerceIn(0f, 1f)
+    /** The beat's pulse at [distance] from the pointer, [age] seconds after the beat. */
+    fun pulse(distance: Float, age: Float, env: Float): Float {
+        val x = (abs(distance) - age * PULSE_DP_PER_S) / PULSE_WIDTH_DP
+        return exp(-x * x) * env
     }
 
-    /** The first spoke's angle; the rest follow every SPOKE_STEP_DEG. They ride with the scale. */
-    fun firstSpoke(gain: Float): Float {
-        val turn = degPerLn * ln(gain)
-        val off = ((turn % SPOKE_STEP_DEG) + SPOKE_STEP_DEG) % SPOKE_STEP_DEG
-        return -90f - off
+    fun tickLength(mark: Mark): Float = when {
+        mark.home -> 14f
+        mark.label != null -> 12f
+        else -> 7f
     }
+
+    fun tickAlpha(labelled: Boolean, fall: Float, level: Float, pulse: Float): Float =
+        min(1f, (if (labelled) 0.78f else 0.44f) * fall * (0.82f + 0.18f * level) + 0.6f * pulse * fall)
+
+    /** A tape figure shows once it is clear of the big figure's row. */
+    fun labelShows(distance: Float): Boolean = abs(distance) > FIGURE_DP * 0.5f + 7f
 
     fun figures(gain: Float): String =
-        String.format(Locale.ROOT, if (gain < 10f) "%.2f" else "%.1f", gain)
+        String.format(Locale.ROOT, if (gain < 10f) "%.2f×" else "%.1f×", gain)
 
-    fun caption(gain: Float): String = when {
-        gain >= ZoomRange.MAX -> "MAX"
-        gain <= ZoomRange.MIN -> "MIN"
-        else -> "ZOOM"
+    /** The beam's colour, hotter: every channel moved [heat] of the way to full. */
+    fun hot(beam: Color, heat: Float): Color = Color(
+        red = beam.red + (1f - beam.red) * heat,
+        green = beam.green + (1f - beam.green) * heat,
+        blue = beam.blue + (1f - beam.blue) * heat,
+        alpha = beam.alpha,
+    )
+}
+
+/**
+ * The music as the dial hears it. Fed once a frame with the loudest frame energy since
+ * the last feed. [level] rides between REST and 1 against the track's own recent loudest,
+ * so a quiet track still moves the wire; a jump over the running average is a beat.
+ */
+internal class DialSignal {
+    var level: Float = REST
+        private set
+    /** Seconds since the last beat. */
+    var age: Float = 10f
+        private set
+    var time: Float = 0f
+        private set
+    val env: Float get() = exp(-age / BEAT_FADE_S)
+
+    private var fast = 0f
+    private var slow = 0f
+    private var loudest = FLOOR
+
+    fun step(read: Float, dt: Float) {
+        val x = if (read.isFinite()) read.coerceIn(0f, 4f) else 0f
+        val step = dt.coerceIn(0f, 0.1f)
+        time += step
+        age += step
+        fast = max(x, fast * exp(-step / FAST_S))
+        loudest = max(max(fast, loudest * exp(-step / LOUDEST_S)), FLOOR)
+        level = REST + (1f - REST) * (fast / loudest).coerceIn(0f, 1f)
+        if (x > slow * BEAT_RATIO + BEAT_MARGIN && age >= BEAT_GAP_S) {
+            age = 0f
+            // The same loudness again is not a new beat: the next one has to rise over this
+            // one, or wait until the average has fallen back.
+            slow = max(slow, x / BEAT_RATIO)
+        }
+        slow += (fast - slow) * (1f - exp(-step / SLOW_S))
+    }
+
+    companion object {
+        const val REST = 0.22f
+        const val FLOOR = 0.02f
+        const val FAST_S = 0.12f
+        const val SLOW_S = 0.4f
+        const val LOUDEST_S = 4f
+        const val BEAT_RATIO = 1.4f
+        const val BEAT_MARGIN = 0.01f
+        const val BEAT_GAP_S = 0.2f
+        const val BEAT_FADE_S = 0.1f
     }
 }
 
 @Composable
-fun ZoomDial(ribbon: RibbonState, p: Palette, modifier: Modifier = Modifier) {
+fun ZoomDial(ribbon: RibbonState, p: Palette, level: () -> Float, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     val shown = animateFloatAsState(
         targetValue = if (ribbon.zoomVisible) 1f else 0f,
@@ -138,6 +207,22 @@ fun ZoomDial(ribbon: RibbonState, p: Palette, modifier: Modifier = Modifier) {
     val composed by remember { derivedStateOf { ribbon.zoomVisible || shown.value > 0f } }
     if (!composed) return
 
+    // The music is read only while the dial is up. Reduced motion holds the wire still.
+    val signal = remember { DialSignal() }
+    val frame = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(reduced) {
+        if (reduced) return@LaunchedEffect
+        level() // What piled up while the dial was away is not this moment's music.
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                signal.step(level(), if (last == 0L) 0f else (now - last) / 1e9f)
+                last = now
+                frame.longValue = now
+            }
+        }
+    }
+
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.safeDrawing
@@ -151,130 +236,95 @@ fun ZoomDial(ribbon: RibbonState, p: Palette, modifier: Modifier = Modifier) {
     )[2].toFloat()
     val measurer = rememberTextMeasurer()
     val beam = p.liveAccent
+    val glow = ZoomDialMath.hot(beam, 0.45f)
+    val labelInk = ZoomDialMath.hot(beam, 0.85f)
+    val figureInk = ZoomDialMath.hot(beam, 0.94f)
+    val labelStyle = with(density) { TextStyle(fontFamily = MonoFace, fontSize = ZoomDialMath.LABEL_DP.dp.toSp()) }
+    val figureStyle = with(density) { TextStyle(fontFamily = MonoFace, fontSize = ZoomDialMath.FIGURE_DP.dp.toSp()) }
+    val labels = remember(measurer, labelStyle) {
+        ZoomDialMath.marks.mapNotNull { it.label }.associateWith { measurer.measure(it, labelStyle) }
+    }
+    val wire = remember { Path() }
 
-    Canvas(
-        modifier.fillMaxSize().graphicsLayer {
-            alpha = shown.value
-            translationX = (1f - shown.value) *
-                (ZoomDialMath.semiMajor(150.dp.toPx(), min(size.width, size.height)) + 14.dp.toPx())
-        },
-    ) {
+    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
+        frame.longValue // Read here so each frame of the music redraws, with no recomposition.
+        val dp = 1.dp.toPx()
         val gain = ribbon.zoom
-        val a = ZoomDialMath.semiMajor(150.dp.toPx(), min(size.width, size.height))
-        val b = ZoomDialMath.semiMinor(260.dp.toPx(), size.height)
-        val cx = size.width - rightInset
+        val loud = signal.level
+        val t = signal.time
+        val span = ZoomDialMath.halfSpan(size.height / dp)
+        val edge = size.width - rightInset
+        val post = edge - ZoomDialMath.EDGE_DP * dp
         val cy = size.height / 2f
-        val hair = Dim.hairline.toPx()
-        val ground = p.surface.copy(alpha = 0.82f)
+        fun wireX(offset: Float) = post - ZoomDialMath.lean(offset, t, loud, span) * dp
 
-        // Ground and rim.
-        if (rightInset > 0f) {
-            drawRect(ground, Offset(cx, cy - b), Size(rightInset, b * 2f))
+        // The wire: a soft pass under a sharp one, fading out toward both ends.
+        wire.rewind()
+        var o = -span
+        wire.moveTo(wireX(o), cy + o * dp)
+        while (o < span) {
+            o = min(span, o + 2f)
+            wire.lineTo(wireX(o), cy + o * dp)
         }
-        val oval = Path().apply {
-            moveTo(cx, cy - b)
-            arcTo(Rect(cx - a, cy - b, cx + a, cy + b), 270f, -180f, false)
-            close()
-        }
-        drawPath(oval, ground)
-        drawPath(oval, p.ink.copy(alpha = 0.6f), style = Stroke(hair))
-
-        // Two inner arcs, open around the pointer line so the figures sit on clean ground.
-        for (f in floatArrayOf(0.86f, 0.66f)) {
-            val topLeft = Offset(cx - a * f, cy - b * f)
-            val box = Size(a * f * 2f, b * f * 2f)
-            val sweep = -(90f - ZoomDialMath.GAP_DEG)
-            drawArc(p.ink.copy(alpha = 0.22f), 270f, sweep, false, topLeft, box, style = Stroke(hair))
-            drawArc(
-                p.ink.copy(alpha = 0.22f), 180f - ZoomDialMath.GAP_DEG, sweep, false, topLeft, box,
-                style = Stroke(hair),
+        val clear = beam.copy(alpha = 0f)
+        for ((width, alpha) in listOf(3.2f to 0.16f, 1f to 0.85f)) {
+            drawPath(
+                wire,
+                Brush.verticalGradient(
+                    0f to clear, 0.5f to beam.copy(alpha = alpha * (0.6f + 0.4f * loud)), 1f to clear,
+                    startY = cy - span * dp, endY = cy + span * dp,
+                ),
+                style = Stroke(width * dp),
             )
         }
 
-        // Spokes between the arcs, riding with the scale.
-        var spoke = ZoomDialMath.firstSpoke(gain)
-        while (spoke <= ZoomDialMath.VISIBLE_DEG) {
-            if (spoke >= -ZoomDialMath.VISIBLE_DEG && abs(spoke) >= ZoomDialMath.GAP_DEG) {
-                drawLine(
-                    p.ink.copy(alpha = 0.16f),
-                    ZoomDialMath.point(cx, cy, a, b, spoke, 0.66f),
-                    ZoomDialMath.point(cx, cy, a, b, spoke, 0.86f),
-                    hair,
-                )
-            }
-            spoke += ZoomDialMath.SPOKE_STEP_DEG
-        }
-
-        // The tape: ticks and their figures.
-        val labelStyle = TextStyle(fontFamily = MonoFace, fontSize = 11.dp.toSp())
+        // The tape: ticks hang off the wire, the beat runs out along them.
         for (mark in ZoomDialMath.marks) {
-            val deg = ZoomDialMath.angle(mark.value, gain)
-            if (abs(deg) > ZoomDialMath.VISIBLE_DEG) continue
-            val stop = mark.kind == ZoomDialMath.Tick.Stop
-            val labelled = mark.kind != ZoomDialMath.Tick.Minor
-            val length = when {
-                mark.home -> 24.dp
-                stop -> 20.dp
-                labelled -> 14.dp
-                else -> 7.dp
-            }.toPx()
-            val color = if (mark.home) beam else p.ink
+            val off = ZoomDialMath.offset(mark.value, gain)
+            val d = abs(off)
+            if (d > span || d < 3f) continue // Past the fade, or in the pointer's own row.
+            val fall = ZoomDialMath.fall(d, span)
+            val pulse = ZoomDialMath.pulse(d, signal.age, signal.env)
+            val alpha = ZoomDialMath.tickAlpha(mark.label != null, fall, loud, pulse)
+            if (alpha < 0.02f) continue
+            val length = (ZoomDialMath.tickLength(mark) + 5f * pulse) * dp
+            val x = wireX(off)
+            val y = cy + off * dp
             drawLine(
-                color.copy(alpha = if (labelled) 0.95f else 0.5f),
-                ZoomDialMath.point(cx, cy, a, b, deg, 1f),
-                ZoomDialMath.point(cx, cy, a, b, deg, ZoomDialMath.inset(a, b, deg, length)),
-                when {
-                    mark.home -> 2.dp.toPx()
-                    stop -> 3.dp.toPx()
-                    else -> hair
-                },
+                (if (mark.home) glow else beam).copy(alpha = alpha),
+                Offset(x, y), Offset(x - length, y), (if (mark.home) 1.5f else 1f) * dp,
             )
-            val label = mark.label ?: continue
-            val alpha = ZoomDialMath.labelAlpha(deg)
-            if (alpha <= 0f) continue
-            val reach = when {
-                mark.home -> 38.dp
-                stop -> 34.dp
-                else -> 28.dp
-            }.toPx()
-            val at = ZoomDialMath.point(cx, cy, a, b, deg, ZoomDialMath.inset(a, b, deg, reach))
-            val laid = measurer.measure(label, labelStyle)
+            val laid = labels[mark.label] ?: continue
+            if (!ZoomDialMath.labelShows(d)) continue
             drawText(
-                laid, color = color, alpha = alpha,
-                topLeft = Offset(at.x - laid.size.width / 2f, at.y - laid.size.height / 2f),
+                laid, color = labelInk, alpha = 0.6f * min(1f, alpha * 1.4f),
+                topLeft = Offset(x - length - 4f * dp - laid.size.width, y - laid.size.height / 2f),
             )
         }
 
-        // The pointer, in the beam's colour.
+        // The pointer: a hot spot on the wire, a bright tick, a mark at the glass edge.
+        val px = post - dp
+        val reach = ZoomDialMath.POINTER_DP * dp
+        val halo = (9f + 5f * loud) * dp
+        drawCircle(
+            Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), glow.copy(alpha = 0f)), Offset(px, cy), halo),
+            halo, Offset(px, cy),
+        )
+        drawLine(glow.copy(alpha = 0.22f), Offset(px, cy), Offset(px - reach, cy), 4.5f * dp)
+        drawLine(glow, Offset(px, cy), Offset(px - reach, cy), 2f * dp)
         val tip = Path().apply {
-            moveTo(cx - a - 11.dp.toPx(), cy - 6.dp.toPx())
-            lineTo(cx - a - 1.dp.toPx(), cy)
-            lineTo(cx - a - 11.dp.toPx(), cy + 6.dp.toPx())
+            moveTo(edge, cy - 5f * dp)
+            lineTo(edge - 7f * dp, cy)
+            lineTo(edge, cy + 5f * dp)
             close()
         }
-        drawPath(tip, beam)
-        drawLine(beam, Offset(cx - a, cy), Offset(cx - a + 16.dp.toPx(), cy), 2.dp.toPx())
+        drawPath(tip, glow)
 
-        // The figures: big, right-aligned, on the pointer line.
-        val right = cx - 8.dp.toPx()
-        val number = measurer.measure(
-            ZoomDialMath.figures(gain), TextStyle(fontFamily = MonoFace, fontSize = 42.dp.toSp()),
-        )
-        val numberLeft = right - number.size.width
-        val baseline = cy - 6.dp.toPx()
-        drawText(number, color = p.ink, topLeft = Offset(numberLeft, baseline - number.firstBaseline))
-        val times = measurer.measure("×", TextStyle(fontFamily = MonoFace, fontSize = 22.dp.toSp()))
+        // The figure, right-aligned on the pointer's row.
+        val number = measurer.measure(ZoomDialMath.figures(gain), figureStyle)
         drawText(
-            times, color = p.ink, alpha = 0.6f,
-            topLeft = Offset(numberLeft - 4.dp.toPx() - times.size.width, baseline - times.firstBaseline),
-        )
-        val caption = measurer.measure(
-            ZoomDialMath.caption(gain),
-            TextStyle(fontFamily = MonoFace, fontSize = 11.dp.toSp(), letterSpacing = 1.5.dp.toSp()),
-        )
-        drawText(
-            caption, color = beam,
-            topLeft = Offset(right - caption.size.width, cy + 18.dp.toPx() - caption.firstBaseline),
+            number, color = figureInk,
+            topLeft = Offset(post - reach - 6f * dp - number.size.width, cy - number.size.height / 2f),
         )
     }
 }

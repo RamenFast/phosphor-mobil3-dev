@@ -117,7 +117,8 @@ State: built, waiting for Ben's hand on the S25.
   settings archive and the SETTINGS rule read it there. The engine clamps to the same pair
   (`rust/src/engine.rs`). Automatic gain keeps its own 0.1 to 6.
 - The SETTINGS GAIN rule is now a log track, so 1× is not squeezed into its first 4 %.
-- The dial (`ui/ZoomDial.kt`) is a half oval on the chrome's right edge, 150 dp wide and up to
+- Replaced on 2026-12-01 by the wire below. The first dial (`ui/ZoomDial.kt`) was a half oval
+  on the chrome's right edge, 150 dp wide and up to
   260 dp tall each way (0.46 of the frame's height, so close to a half circle in landscape).
   Its scale is a tape: the value under the pointer is the zoom, ticks bunch toward both ends,
   1× is the home tick in the beam's colour, bars mark 0.1 and 25. Figures are 42 dp. Every
@@ -136,6 +137,64 @@ State: built, waiting for Ben's hand on the S25.
   If the pinch fights either one in the hand, that swipe goes.
 - Tests: `ZoomDialMathTest`, two in `StageGesturePolicyTest`, three lines in the engine's
   manual-gain test.
+
+### The dial as a live wire, 2026-12-01
+
+Ben, 11-13, after holding the half oval:
+
+> I like how it looks in landscape but honestly holding the phone portrait it needs some work.
+> Very big, doesn't really blend in with the scope at all and kinda takes attention away from
+> it, we'll go over it later. Just a design thing
+
+Ben, 12-01:
+
+> Getting the dial into a different style, I have a reference photo i'll share. Something
+> you've already made, but given an "phosphor/live electricity analogue" feel in sync with
+> the music/colors
+
+> on the right side of the screen, making sure that a full scope image is as visible as
+> possible w/o the dial getting in the way, I would like a mockup before implementing.
+
+The mockup page showed the half oval as it was (19.32 % of the screen, 161 dp wide) beside
+three wires. His four calls, saved 12:34, with no notes:
+
+- the wire: B, the live wire (of A ruler, B live wire, C afterglow)
+- the figure: the bigger one, 22 dp (the half oval's was 42 dp)
+- at rest: gone, no hairline left behind
+- landscape: the same wire
+
+State: built and tested on the house. Not on the S25 yet.
+
+- One wire, 9 dp in from the chrome's right edge, 150 dp either side of the pointer (less on
+  a frame shorter than 357 dp). No ground plate: the scope is whole behind it. On the mockup
+  the wire painted 0.46 % of the screen and was about 100 dp wide at the figure's row.
+- The tape is straight and logarithmic, 64 dp per natural-log unit, so a doubling is 44 dp
+  anywhere. 35 ticks from 0.1 to 25; figures at 0.1, 0.5, 1, 2, 5, 10 and 25; 1× is the home
+  tick. Ticks and figures fade toward both ends. Larger values wait below the pointer.
+- The pointer is a hot spot on the wire, a bright 20 dp tick, and a small triangle at the
+  glass edge. The figure sits left of it, right-aligned, two decimals under 10× and one
+  above, with the × in the same run.
+- Colour: every stroke is the live beam colour at some heat (`ZoomDialMath.hot`). The dial
+  has no colour of its own and reads nothing else from the room.
+- Music: the renderer keeps the loudest frame energy (RMS before gain) since the dial last
+  asked (`LevelHold` in `rust/src/engine.rs`, `PhosphorNative.levelSinceLastRead`). It rides
+  the frame the renderer already drains, so there is no second audio tap. `DialSignal` turns
+  that into a level, measured against the track's own recent loudest so a quiet track still
+  moves the wire, and into beats: a jump over the running average. The level leans the wire,
+  up to 4.5 dp; a beat sends a pulse out along the ticks at 420 dp a second.
+- The music is read only while the dial is up. At rest nothing is drawn and nothing is read.
+- Reduced motion: the wire stands still and no pulse runs.
+- Gone with the oval: the ground plate, the inner arcs and spokes, the bars at 0.1 and 25,
+  and the ZOOM / MIN / MAX caption. At a stop the tape simply ends at the pointer; the firmer
+  tick in the hand stays.
+- Kept: it comes in while a zoom gesture runs and leaves 0.6 s after the fingers lift; one
+  dial for the drag and the pinch; the dead-space rules.
+- Tests: `ZoomDialMathTest` (tape, fade, lean, pulse, figures, colour, and `DialSignal` on
+  silence, a kick every half second, and a steady tone), one in the engine's tests.
+- Open:
+  - Unread on a device: all of it. The beat rule was tuned on drawn signals, not on music.
+  - Unread whether any room draws the scope on a light ground. The wire assumes a dark one.
+  - Nothing but the tape's end says MIN or MAX now.
 
 ## 4. "Open external player" button
 
@@ -165,8 +224,12 @@ Capture already mirrors another app's title, art and transport. The button opens
     no clipping
   - one press brought VLC to the front; the log read `open external player: door=0`, the
     now-playing door, and Android did not block the start from the service
+- Ben, 12-01 12:35, after using it:
+
+  > that player button is pretty handy
+
 - Open:
-  - Ben's eyes on the key: its label, its size, its place.
+  - Ben did not ask for a change to the key's label, size or place.
   - Unread: a long title scrolling beside the key, landscape, the other rooms, and players
     other than VLC (Spotify, YouTube Music). The launcher door and the toast have not run on
     a device.

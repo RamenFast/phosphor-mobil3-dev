@@ -786,6 +786,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
 
     override fun prev() { controller?.seekToPrevious() }
 
+    override fun dialLevel(): Float = PhosphorNative.levelSinceLastRead()
+
     override fun openCapturePlayer() {
         startSourceService(Intent(this, PlaybackService::class.java)
             .setAction(PlaybackService.ACTION_OPEN_CAPTURE_SOURCE))
