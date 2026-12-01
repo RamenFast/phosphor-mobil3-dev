@@ -423,8 +423,12 @@ Parked with the one-glass-theme redesign. His sketches come first.
   - SurfaceFlinger: scope layer dataspace `V0_SCRGB_LINEAR`
   - `displayBrightnessNits=1500`, `sdrWhitePointNits=389.29`, `currentHdrSdrRatio=3.85`
   - the app's note read `3.9 × headroom`
+- Ben, 12-01 13:52, on the on-against-off read at different brightnesses:
+
+  > Already did this, i believe it's working well.
+
+  He gave no per-level detail, and said nothing on colour or on boost above headroom.
 - Open:
-  - Ben's eyes: on against off at several brightness levels. A screenshot cannot show it.
   - The window layer reported `desiredHdrSdrRatio=5` while the boost was 3.0, so the screen
     gave more headroom than the boost asks for. Where the 5 comes from is unread.
   - Whether colours shift between the sRGB and scRGB paths.
