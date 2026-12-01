@@ -302,6 +302,23 @@ class RotationDetentTest {
         assertFalse(RotationDetent.shouldCommit(0, 39))
     }
 
+    // Ben, 2026-12-01, phone sideways under scope lock: SETTINGS "will go down then come
+    // back up". Compose read his flick along the display's axis, not the turned sheet's.
+    @Test fun flicksAreReadInContentSpaceWheneverTheContentIsTurned() {
+        assertFalse(RotationDetent.contentTurned(0, false, 0))
+        assertFalse(RotationDetent.contentTurned(4, false, 0))
+        for (q in listOf(1, 2, 3, -1)) assertTrue(RotationDetent.contentTurned(q, false, 0), "chrome $q")
+        // UI PLACEMENT lock turns the sheet alone; without the lock its quadrant is unused.
+        for (q in 1..3) {
+            assertTrue(RotationDetent.contentTurned(0, true, q), "sheet $q")
+            assertFalse(RotationDetent.contentTurned(0, false, q), "unlocked $q")
+        }
+        assertFalse(RotationDetent.contentTurned(0, true, 0))
+        val screen = phase8Source("ui/PhosphorScreen.kt")
+        assertTrue("SideEffect { readFlicksInContentSpace(contentTurned) }" in screen)
+        assertTrue("VelocityTrackerAddPointsFix = !turned" in screen)
+    }
+
     private companion object {
         const val HOLD = RotationDetent.HOLD_TOLERANCE
     }

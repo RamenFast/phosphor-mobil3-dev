@@ -48,6 +48,16 @@ object RotationDetent {
         }
     }
 
+    /**
+     * True while anything the finger scrolls is drawn turned from the display: the whole
+     * chrome under a pinned display, or a sheet under UI PLACEMENT lock. Compose reads a
+     * flick's speed in raw display coordinates unless told otherwise, so turned content
+     * coasts along the wrong axis (a quarter turn) or backwards (a half turn).
+     */
+    fun contentTurned(chromeQuadrant: Int, uiPlacementLocked: Boolean, uprightQuadrant: Int): Boolean =
+        Math.floorMod(chromeQuadrant, 4) != 0 ||
+            (uiPlacementLocked && Math.floorMod(uprightQuadrant, 4) != 0)
+
     fun chromeLandscape(presentation: Presentation, actualLandscape: Boolean): Boolean =
         actualLandscape != (presentation.chromeQuadrant % 2 != 0)
 

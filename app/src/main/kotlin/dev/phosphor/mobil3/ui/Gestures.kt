@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -331,39 +332,41 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 }
                 return@awaitEachGesture
             }
-            // 0 undecided · 1 drag · 2 pinch · 6 bottom chrome door · 7 retired. Pull deltas use physical coordinates.
+            // 0 undecided · 1 drag · 2 pinch · 6 bottom chrome door · 7 retired.
+            // The band and the door live in chrome space: the chrome's own bottom edge,
+            // wherever the phone's bottom is. A sideways phone's long edge is plain scope.
             var mode = 0
             var gain = host.currentGain()
             val pinchScale = StagePinchScale()
             var origin = first.position
-            val bottomCandidate = host.bottomPullArmed() &&
-                physicalOrigin != null && physicalRoot != null &&
-                StageGesturePolicy.inBottomBand(physicalOrigin, physicalRoot, Dim.bottomGestureBand.toPx())
-            val policy = StageGesturePolicy.Sequence()
+            val bandPx = Dim.bottomGestureBand.toPx()
+            fun bornInBand(at: Offset) =
+                StageGesturePolicy.bornInChromeBand(at, size.height.toFloat(), bandPx)
             // The chrome's own bottom band belongs to the settings swipe in every rotation:
-            // a touch born there never zooms.
-            if (StageGesturePolicy.bornInChromeBand(
-                    first.position, size.height.toFloat(), Dim.bottomGestureBand.toPx(),
-                )
-            ) policy.rejectEdge()
+            // a touch born there never zooms, and while the console is away it is the door.
+            val firstInBand = bornInBand(first.position)
+            val bottomCandidate = host.bottomPullArmed() && firstInBand
+            val policy = StageGesturePolicy.Sequence()
+            if (firstInBand) policy.rejectEdge()
             val firstPoints = listOfNotNull(physicalOrigin)
             policy.frame(
-                firstPoints, physicalRoot.takeIf { physicalOrigin != null }, Dim.bottomGestureBand.toPx(),
+                physicalOrigin != null && physicalRoot != null,
                 host.chromeBlocks(firstPoints, SystemClock.uptimeMillis()),
             )
             var bottomChromeActive = false
             var finishedNormally = false
             val velocity = VelocityTracker().apply {
-                physicalOrigin?.let { addPosition(first.uptimeMillis, it) }
+                addPosition(first.uptimeMillis, first.position)
             }
             try {
               while (true) {
                 val event = awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
-                event.changes.firstOrNull()?.let {
-                    host.physicalPosition(it.position)?.let { position ->
-                        velocity.addPosition(it.uptimeMillis, position)
-                    }
+                event.changes.firstOrNull()?.let { velocity.addPosition(it.uptimeMillis, it.position) }
+                // Judged at birth only: a later finger born in the band ends the zoom it
+                // joins, but a zoom born above the band keeps it wherever it travels.
+                if (event.changes.any { it.changedToDown() && bornInBand(it.position) }) {
+                    policy.rejectEdge()
                 }
                 if (pressed.isEmpty()) {
                     finishedNormally = true
@@ -386,7 +389,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 val root = host.physicalBounds().takeIf { physicalPoints.size == pressed.size }
                 val evaluatedAt = SystemClock.uptimeMillis()
                 val scopeFrame = policy.frame(
-                    physicalPoints, root, Dim.bottomGestureBand.toPx(),
+                    root != null,
                     host.chromeBlocks(physicalPoints, evaluatedAt),
                 )
                 AcceptanceTrace.record("gesture") {
@@ -395,29 +398,25 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 }
 
                 // This existing door is an exception to scope rejection, not a second owner.
-                if (pressed.size == 1 && bottomCandidate && physicalOrigin != null) {
+                if (pressed.size == 1 && bottomCandidate) {
                     val ch = pressed[0]
-                    val position = host.physicalPosition(ch.position)
-                    val previous = host.physicalPosition(ch.previousPosition)
-                    if (position != null) {
-                        val travel = position - physicalOrigin
-                        if (mode == 0 && StageGesturePolicy.upwardPull(travel, slop)) {
-                            mode = 6
-                            bottomChromeActive = true
-                            host.beginBottomChromePull()
-                            host.dragBottomChromePull((-travel.y - slop).coerceAtLeast(0f))
-                            ch.consume()
-                        } else if (mode == 6 && previous != null && ch.positionChanged()) {
-                            host.dragBottomChromePull(-(position.y - previous.y))
-                            ch.consume()
-                        } else if (mode == 0 && (
-                                (abs(travel.x) > slop * 2f && abs(travel.x) > abs(travel.y) * 1.6f) ||
-                                    (travel.y > slop * 2f && abs(travel.y) > abs(travel.x) * 1.6f)
-                                )) {
-                            mode = 7
-                        }
+                    val travel = ch.position - first.position
+                    if (mode == 0 && StageGesturePolicy.upwardPull(travel, slop)) {
+                        mode = 6
+                        bottomChromeActive = true
+                        host.beginBottomChromePull()
+                        host.dragBottomChromePull((-travel.y - slop).coerceAtLeast(0f))
+                        ch.consume()
+                    } else if (mode == 6 && ch.positionChanged()) {
+                        host.dragBottomChromePull(-(ch.position.y - ch.previousPosition.y))
+                        ch.consume()
+                    } else if (mode == 0 && (
+                            (abs(travel.x) > slop * 2f && abs(travel.x) > abs(travel.y) * 1.6f) ||
+                                (travel.y > slop * 2f && abs(travel.y) > abs(travel.x) * 1.6f)
+                            )) {
+                        mode = 7
                     }
-                    if ((ch.position - first.position).getDistance() > slop) ch.consume()
+                    if (travel.getDistance() > slop) ch.consume()
                     continue
                 }
 

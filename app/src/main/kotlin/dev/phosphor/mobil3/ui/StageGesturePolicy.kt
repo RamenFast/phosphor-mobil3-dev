@@ -74,12 +74,11 @@ internal object StageGesturePolicy {
         point.x >= bounds.left && point.x <= bounds.right &&
             point.y >= bounds.top && point.y <= bounds.bottom
 
-    fun inBottomBand(point: Offset, root: Rect, bandPx: Float): Boolean =
-        point.y >= root.bottom - bandPx
-
     /**
      * Chrome space: the band above the chrome's own bottom edge, wherever that edge sits
-     * on the phone. In portrait it is the physical bottom band; in landscape it is not.
+     * on the phone. In portrait it is the phone's bottom band. When the chrome is turned
+     * for a sideways phone it is the viewer's bottom, and the phone's own bottom edge, now
+     * at the viewer's side, is plain scope. This is the only band there is.
      */
     fun bornInChromeBand(local: Offset, stageHeightPx: Float, bandPx: Float): Boolean =
         stageHeightPx > 0f && local.y >= stageHeightPx - bandPx
@@ -95,14 +94,17 @@ internal object StageGesturePolicy {
             private set
         private var wasBlocked = false
 
-        /** A sequence born in the chrome's bottom band stays out of the scope until all-up. */
+        /**
+         * A finger born in the chrome's bottom band keeps the whole sequence out of the
+         * scope until all-up. Birth is the only test: where a finger travels afterwards
+         * never rejects, so a zoom born above the band can run to the edge.
+         */
         fun rejectEdge() {
             edgeRejected = true
         }
 
-        fun frame(points: List<Offset>, root: Rect?, bandPx: Float, chromeBlocked: Boolean): ScopeFrame {
-            if (root != null && points.any { inBottomBand(it, root, bandPx) }) edgeRejected = true
-            val blocked = root == null || edgeRejected || chromeBlocked
+        fun frame(geometryKnown: Boolean, chromeBlocked: Boolean): ScopeFrame {
+            val blocked = !geometryKnown || edgeRejected || chromeBlocked
             val result = when {
                 blocked -> ScopeFrame.Blocked
                 wasBlocked -> ScopeFrame.Rebase

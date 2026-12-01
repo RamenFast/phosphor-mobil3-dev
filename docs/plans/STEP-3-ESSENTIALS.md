@@ -231,8 +231,12 @@ Ben, 12-01 13:10, after an hour with the build in his hand:
 - Mode changes by the MODE key and SETTINGS; glow by its rule in SETTINGS.
 - `stepMode` in `ScopeModel.kt` has no caller left outside its test. Left in place.
 - Test: `theScopeHasNoShortcutThatSettingsDoesNotName` in `StageGesturePolicyTest`.
-- Open: not yet read on a device with two real fingers. A script can only send one finger.
-  Ben's hand is the read.
+- Ben, 12-01 13:18, with the build in his hand:
+
+  > Love love love it :) The player select works well, zooming in/out with two or 1 fingers
+  > works well.
+
+  and at 13:24: "Hand test passes".
 
 ## 4. "Open external player" button
 
@@ -280,13 +284,95 @@ Capture already mirrors another app's title, art and transport. The button opens
   Test: `theTrackTitleIsThePlayerKey` in `StageGesturePolicyTest`.
 - Open:
   - The touch area is the full title line but only about 27 dp tall. Unread in the hand.
-  - Whether the glow reads as "this can be pressed" is Ben's call; unread on a device.
+  - Read on the S25 12-01 13:17: glow and `↗` drew, the line was plain-text height. The
+    marquee clipped the glow to the text's own box, a square cut at the line's left end.
+    Ben: "I think it's worth fixin up."
+  - Fixed the same day (`haloRoom` in `ui/Console.kt`): the title is measured 6 dp larger on
+    every side without changing the line's size, and both ends fade to nothing across those
+    6 dp, so scrolling letters fade out instead of being cut. Read 13:37 in a 540-px-wide
+    screen recording only: title and `↗` drew, no square edge visible, the glow too faint at
+    that size to judge. Ben's eyes are the read.
   - Unread: a long title scrolling under the press, landscape, the other rooms, and players
     other than VLC (Spotify, YouTube Music). The launcher door and the toast have not run on
     a device.
   - In the 12:30 shot the mirrored transport showed paused at 0:04 although VLC had reported
     playing a few seconds earlier. Unread whether VLC paused itself at volume 0, or the
     test's own tap on the stage did it.
+
+## 4b. Sideways under scope lock, 2026-12-01
+
+Ben holds the phone sideways with the scope's rotation locked. The display stays portrait
+(`ROTATION_0`) and Phosphor turns its whole chrome a quarter (`Presentation(chromeQuadrant = q)`,
+`uprightRotate`). Frame read 13:24:47: the console takes about 38 % of the short side.
+
+> Noticing some usability glitchyness in landscape for the settings menu and live wire zoom
+> in/out.
+
+> Landscape is weird, lemmi show you. Had the phone rotation locked
+
+To "the bottom 88 dp and the top strip don't zoom ... drags that start there do nothing":
+
+> Bingo!
+
+> The other issue I have is that when scrolling through settings, it will go down then come
+> back up before getting to the end of the page..
+
+Two causes, both from the chrome being turned while a rule still read the display:
+
+- **Zoom zones.** The dead band and the console's pull door were tested against the phone's
+  bottom edge. Sideways that edge is at the viewer's side, under the thumb, where the dial
+  draws: 88 dp of plain scope that refused every zoom. A second band on the chrome's own
+  bottom had been added on 11-13 beside it. And a zoom that travelled into either band died
+  until every finger lifted.
+  - Now there is one band, in chrome space (`StageGesturePolicy.bornInChromeBand`): the
+    lowest 88 dp of the chrome as the viewer sees it, in every rotation. It is the dead space
+    Ben asked for on 11-13 and, while the console is away, the door that pulls it up. The
+    pull is read in chrome space, so "up" is the viewer's up.
+  - Birth is the only test. A finger born in the band never zooms; a zoom born above it keeps
+    its zoom wherever it travels.
+  - Upright, the chrome's bottom is the phone's bottom, so portrait keeps its band. What
+    changed there: a zoom-out drag no longer dies when it reaches the last 88 dp.
+  - Unchanged: the 56 dp strip at the phone's top (Android's status-bar pull; sideways it is
+    at the viewer's side) and the 24 dp around visible controls, which pauses a zoom while a
+    finger is over them.
+- **The settings page climbing back.** Compose 1.11 measures a flick's speed from each
+  pointer's raw display position (`VelocityTrackerAddPointsFix`, on by default; read in the
+  bytecode of `DefaultVelocityTracker.addPointerInputChangeWithFix`, which calls
+  `getOriginalEventPosition`). A turned layer does not turn those positions. So a flick up
+  the turned sheet was measured along the phone's other axis, and the page coasted on the
+  finger's sideways drift: forward, backward or not at all.
+  - Seen on the S25 13:30 in a screen recording: a scripted straight flick of 450 px in
+    160 ms moved the page by the drag distance and coasted zero.
+  - Fix: while anything scrolled is drawn turned (`RotationDetent.contentTurned`: the chrome
+    under scope lock, or a sheet under UI PLACEMENT lock), the flag is off and Compose reads
+    the finger inside the node (`readFlicksInContentSpace` in `PhosphorScreen.kt`). Upright,
+    the flag stays as Compose ships it.
+  - Cost while turned: a node that moves under the finger reads slower than the finger. The
+    sheet's flick-to-close from a scrolled-to-top page is that case, so sideways it may need
+    distance more than speed. Unread.
+- Tests: `theBandFollowsTheChromeNotThePhone`, `onlyBirthInTheBandRejectsAndItLatchesUntilANewSequence`
+  (`StageGesturePolicyTest`), `flicksAreReadInContentSpaceWheneverTheContentIsTurned`
+  (`RotationDetentTest`). `rotatedFixturesIdentifyPhysicalBottomNotLocalBottom` is gone: it
+  held the rule this replaces.
+- Device read after install, 13:37: the phone was upright by then. Upright, a drag born in
+  the bottom band drew no dial, a drag born above it drew the dial, the console came and
+  went. **Nothing of the sideways fix has been read on a device.** Ben's hand is the read.
+- Open:
+  - Sideways: flick the settings page both ways; zoom from the side where the dial draws;
+    pull the console up from the viewer's bottom; close the sheet by flick.
+  - The sheet enters from the side sideways while its pull and its close drag are vertical.
+    Not touched.
+  - The console's size sideways is a design question, below.
+
+Ben, 13:24, on the sideways layout itself:
+
+> there needs to be a redesign of the landscape view because the controls are tkaing up too
+> much vertical real estate. You know a split keyboard? Maybe something like that for UI
+> elements, but honestly was thinking of cracking open my notebook in the part and making
+> some sketches for that. Not pressing right now, and would go along with the rest of the
+> UI/interface resign nicely.
+
+Parked with the one-glass-theme redesign. His sketches come first.
 
 ## 5. HDR beam
 

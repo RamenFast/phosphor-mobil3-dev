@@ -34,7 +34,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.util.VelocityTrackerAddPointsFix
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -228,6 +230,10 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val chromeQuadrant = rotation.chromeQuadrant
     // Android may ignore an orientation request. Layout follows the observed frame.
     val chromeLandscape = RotationDetent.chromeLandscape(rotation, actualLandscape)
+    // A flick on turned content is measured in the content's own space, so SETTINGS
+    // coasts the way the finger went. Upright, Compose's own reading stays as it ships.
+    val contentTurned = RotationDetent.contentTurned(chromeQuadrant, uiLocked, state.uprightQuadrant)
+    SideEffect { readFlicksInContentSpace(contentTurned) }
     var consoleVisible by remember { mutableStateOf(true) }
     val consoleShown = ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible)
     LaunchedEffect(state.controlsAlwaysVisible) {
@@ -518,8 +524,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                     override fun gainLocked() = state.viewLock
                                     override fun gainAutoArmed() = state.autoGain
                                     // The console owns its upward swipe while visible. Once it
-                                    // settles away, only a one-finger pull born in the physical
-                                    // bottom band may summon it; gain/orbit
+                                    // settles away, only a one-finger pull born in the chrome's
+                                    // own bottom band may summon it; gain
                                     // keep every other clearly classified stage drag.
                                     override fun bottomPullArmed() =
                                         !ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible) && !overflowComposed
@@ -781,4 +787,16 @@ private fun SheetActions.withSheetRouting(
         override fun openLight() = openLight()
         override fun openManual() = openManual()
     }
+}
+
+/**
+ * Compose 1.11 feeds its velocity tracker each pointer's raw display position
+ * (`VelocityTrackerAddPointsFix`), which ignores a rotated layer. With the flag off it
+ * feeds the position inside the node, which is what a turned sheet needs. The cost while
+ * turned: a node that moves under the finger reads slower than the finger, the case the
+ * flag was made for.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+private fun readFlicksInContentSpace(turned: Boolean) {
+    VelocityTrackerAddPointsFix = !turned
 }

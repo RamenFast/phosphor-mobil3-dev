@@ -43,13 +43,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import dev.phosphor.mobil3.AcceptanceTrace
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -256,11 +260,17 @@ fun Console(
                             }
                         },
                         if (opensPlayer && titlePressed) p.liveAccent else p.ink, Type.dataLg,
-                        Modifier.weight(1f).basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            initialDelayMillis = 2200,
-                            velocity = 24.dp,
-                        ),
+                        // The marquee clips to its own box, which cut the glow square at
+                        // the line's ends. The key gives the glow room on every side and
+                        // lets the scrolling letters fade out at the two ends instead.
+                        Modifier.weight(1f)
+                            .then(if (opensPlayer) Modifier.haloRoom(TitleHalo) else Modifier)
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                initialDelayMillis = 2200,
+                                velocity = 24.dp,
+                            )
+                            .then(if (opensPlayer) Modifier.padding(TitleHalo) else Modifier),
                         shadow = if (opensPlayer) Shadow(
                             p.liveAccent.copy(alpha = if (titlePressed) 0.9f else 0.55f),
                             Offset.Zero, glowPx,
@@ -398,6 +408,45 @@ internal object OverflowPopoutPolicy {
     fun shouldClose(dismissPx: Float, heightPx: Float): Boolean =
         heightPx > 0f && dismissPx / heightPx > 0.4f
 }
+
+private val TitleHalo = 6.dp
+
+/**
+ * Room for a glow: the content is measured [room] larger on every side and drawn over its
+ * neighbours' padding, while the line it sits in keeps its own size. The two ends fade to
+ * nothing across that room, so what is clipped there is already invisible.
+ */
+private fun Modifier.haloRoom(room: Dp): Modifier = this
+    .layout { measurable, constraints ->
+        val px = room.roundToPx()
+        val placeable = measurable.measure(
+            constraints.copy(
+                minWidth = if (constraints.hasBoundedWidth) constraints.minWidth + px * 2 else constraints.minWidth,
+                maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + px * 2 else constraints.maxWidth,
+                maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + px * 2 else constraints.maxHeight,
+            ),
+        )
+        layout(
+            (placeable.width - px * 2).coerceAtLeast(0),
+            (placeable.height - px * 2).coerceAtLeast(0),
+        ) { placeable.place(-px, -px) }
+    }
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val edge = room.toPx()
+        if (size.width > edge * 2f) {
+            drawRect(
+                Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    edge / size.width to Color.Black,
+                    1f - edge / size.width to Color.Black,
+                    1f to Color.Transparent,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 @Composable
 fun OverflowPopout(

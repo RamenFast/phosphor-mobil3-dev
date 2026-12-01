@@ -133,66 +133,68 @@ class StageGesturePolicyTest {
     @Test fun bottomBoundaryAndOvershootAreInclusiveAtAllDensities() {
         for (density in listOf(1f, 2.625f, 3f)) {
             val band = 88f * density
-            assertTrue(StageGesturePolicy.inBottomBand(Offset(20f, 800f - band), root, band))
-            assertTrue(StageGesturePolicy.inBottomBand(Offset(20f, 900f), root, band))
-            assertFalse(StageGesturePolicy.inBottomBand(Offset(20f, 800f - band - .01f), root, band))
+            assertTrue(StageGesturePolicy.bornInChromeBand(Offset(20f, 800f - band), 800f, band))
+            assertTrue(StageGesturePolicy.bornInChromeBand(Offset(20f, 900f), 800f, band))
+            assertFalse(StageGesturePolicy.bornInChromeBand(Offset(20f, 800f - band - .01f), 800f, band))
         }
     }
 
-    @Test fun firstSecondAndThirdPointerEdgeEntryLatchesUntilNewSequence() {
-        for (index in 0..2) {
-            val sequence = StageGesturePolicy.Sequence()
-            assertEquals(Apply, sequence.frame(clear, root, 88f, false))
-            val points = mutableListOf(Offset(10f, 300f), Offset(20f, 300f))
-            points.add(index, Offset(200f, 712f))
-            assertEquals(Blocked, sequence.frame(points, root, 88f, false))
-            assertTrue(sequence.edgeRejected)
-            repeat(3) { assertEquals(Blocked, sequence.frame(clear, root, 88f, false)) }
-            assertEquals(Apply, StageGesturePolicy.Sequence().frame(clear, root, 88f, false))
-        }
+    @Test fun onlyBirthInTheBandRejectsAndItLatchesUntilANewSequence() {
+        // Travel is not a test: a zoom born above the band keeps applying on every frame,
+        // wherever its fingers go. The policy is never told where they are.
+        val travelling = StageGesturePolicy.Sequence()
+        repeat(4) { assertEquals(Apply, travelling.frame(true, false)) }
+        assertFalse(travelling.edgeRejected)
+        // A finger born in the band, first or later, ends the zoom until all-up.
+        val sequence = StageGesturePolicy.Sequence()
+        assertEquals(Apply, sequence.frame(true, false))
+        sequence.rejectEdge()
+        assertTrue(sequence.edgeRejected)
+        repeat(3) { assertEquals(Blocked, sequence.frame(true, false)) }
+        assertEquals(Apply, StageGesturePolicy.Sequence().frame(true, false))
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        assertTrue("if (event.changes.any { it.changedToDown() && bornInBand(it.position) }) {" in owner)
     }
 
-    @Test fun rotatedFixturesIdentifyPhysicalBottomNotLocalBottom() {
-        // Full-bleed transform oracles only. Actual localPositionOf remains a live check.
-        for (q in 0..3) {
-            val w = if (q % 2 == 0) 400f else 800f
-            val h = if (q % 2 == 0) 800f else 400f
-            fun physical(p: Offset): Offset = when (q) {
-                0 -> p
-                1 -> Offset(p.y, w - p.x)
-                2 -> Offset(w - p.x, h - p.y)
-                else -> Offset(h - p.y, p.x)
-            }
-            val bottom = when (q) {
-                0 -> Offset(200f, h - 88f)
-                1 -> Offset(88f, 200f)
-                2 -> Offset(200f, 88f)
-                else -> Offset(w - 88f, 200f)
-            }
-            assertEquals(Blocked, StageGesturePolicy.Sequence().frame(listOf(physical(bottom)), root, 88f, false))
-            val localBottomCenter = physical(Offset(w / 2f, h - 1f))
-            assertEquals(q == 0, StageGesturePolicy.inBottomBand(localBottomCenter, root, 88f))
-        }
+    // Ben, 2026-12-01, phone sideways with the chrome turned: drags born along the phone's
+    // own bottom edge did nothing. The band follows the chrome, not the phone.
+    @Test fun theBandFollowsTheChromeNotThePhone() {
+        val gestures = source("ui/Gestures.kt")
+        assertFalse("inBottomBand" in gestures)
+        assertFalse("inBottomBand" in source("ui/StageGesturePolicy.kt"))
+        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        assertTrue("StageGesturePolicy.bornInChromeBand(at, size.height.toFloat(), bandPx)" in owner)
+        assertTrue("val bottomCandidate = host.bottomPullArmed() && firstInBand" in owner)
+        // The door reads the finger in chrome space, so "up" is the viewer's up.
+        val door = owner.substringAfter("if (pressed.size == 1 && bottomCandidate) {").substringBefore("if (pressed.size >= 2 && (mode == 0 || mode == 1))")
+        assertTrue("val travel = ch.position - first.position" in door)
+        assertFalse("physical" in door)
+        // The quarter-turned stage is 400 tall: its band is the last 88 of that, and the
+        // phone's bottom edge (the far end of the stage's 800 width) is not in it.
+        assertTrue(StageGesturePolicy.bornInChromeBand(Offset(400f, 399f), 400f, 88f))
+        assertFalse(StageGesturePolicy.bornInChromeBand(Offset(799f, 200f), 400f, 88f))
+        assertFalse(StageGesturePolicy.bornInChromeBand(Offset(1f, 200f), 400f, 88f))
     }
 
     @Test fun blockedToClearFrameIsBaselineOnlyThenMotionCanApply() {
         val sequence = StageGesturePolicy.Sequence()
-        assertEquals(Apply, sequence.frame(clear, root, 88f, false))
-        repeat(3) { assertEquals(Blocked, sequence.frame(clear, root, 88f, true)) }
-        assertEquals(Rebase, sequence.frame(clear, root, 88f, false))
-        assertEquals(Apply, sequence.frame(clear, root, 88f, false))
-        assertEquals(Blocked, sequence.frame(clear, null, 88f, false))
-        assertEquals(Rebase, sequence.frame(clear, root, 88f, false))
+        assertEquals(Apply, sequence.frame(true, false))
+        repeat(3) { assertEquals(Blocked, sequence.frame(true, true)) }
+        assertEquals(Rebase, sequence.frame(true, false))
+        assertEquals(Apply, sequence.frame(true, false))
+        assertEquals(Blocked, sequence.frame(false, false))
+        assertEquals(Rebase, sequence.frame(true, false))
     }
 
     @Test fun slowUpwardPullIntentIsIndependentOfScopeRejection() {
         val sequence = StageGesturePolicy.Sequence()
-        assertEquals(Blocked, sequence.frame(listOf(Offset(200f, 750f)), root, 88f, true))
+        sequence.rejectEdge()
+        assertEquals(Blocked, sequence.frame(true, true))
         assertFalse(StageGesturePolicy.upwardPull(Offset(0f, -5f), 10f))
         assertTrue(StageGesturePolicy.upwardPull(Offset(0f, -11f), 10f))
         assertFalse(StageGesturePolicy.upwardPull(Offset(0f, 20f), 10f))
         assertFalse(StageGesturePolicy.upwardPull(Offset(30f, -20f), 10f))
-        assertEquals(Blocked, sequence.frame(clear, root, 88f, false))
+        assertEquals(Blocked, sequence.frame(true, false))
     }
 
     @Test fun soleCallerMapsAllPressedPointersAndGuardsEveryScopeMutation() {
@@ -296,10 +298,9 @@ class StageGesturePolicyTest {
         val sequence = StageGesturePolicy.Sequence()
         sequence.rejectEdge()
         assertTrue(sequence.edgeRejected)
-        assertEquals(Blocked, sequence.frame(clear, root, band, false))
-        assertEquals(Blocked, sequence.frame(listOf(Offset(200f, 100f)), root, band, false))
+        repeat(2) { assertEquals(Blocked, sequence.frame(true, false)) }
         // A fresh sequence born above the band zooms as before.
-        assertEquals(Apply, StageGesturePolicy.Sequence().frame(clear, root, band, false))
+        assertEquals(Apply, StageGesturePolicy.Sequence().frame(true, false))
     }
 
     @Test fun chromeBandIsJudgedOnceAtTheFirstTouchBeforeAnyFrame() {
@@ -307,7 +308,8 @@ class StageGesturePolicyTest {
         val born = owner.indexOf("StageGesturePolicy.bornInChromeBand(")
         assertTrue(born > 0)
         assertEquals(1, Regex("StageGesturePolicy\\.bornInChromeBand\\(").findAll(owner).count())
-        assertTrue("first.position, size.height.toFloat(), Dim.bottomGestureBand.toPx()," in owner)
+        assertTrue("val firstInBand = bornInBand(first.position)" in owner)
+        assertTrue("if (firstInBand) policy.rejectEdge()" in owner)
         assertTrue(born < owner.indexOf("policy.frame("))
         assertTrue(owner.indexOf("policy.rejectEdge()") < owner.indexOf("if (scopeFrame !="))
     }
