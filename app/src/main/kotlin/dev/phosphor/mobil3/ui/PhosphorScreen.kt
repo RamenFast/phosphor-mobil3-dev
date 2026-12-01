@@ -517,10 +517,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                     // Auto-gain owns the viewport and blocks manual gain gestures.
                                     override fun gainLocked() = state.viewLock
                                     override fun gainAutoArmed() = state.autoGain
-                                    override fun modeStep(delta: Int) =
-                                        actions.setMode(stepMode(state.modeIndex, delta))
-                                    override fun currentGlow() = state.glow
-                                    override fun setGlowAbsolute(g: Float) = actions.setGlow(g)
                                     // The console owns its upward swipe while visible. Once it
                                     // settles away, only a one-finger pull born in the physical
                                     // bottom band may summon it; gain/orbit

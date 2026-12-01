@@ -209,11 +209,11 @@ class StageGesturePolicyTest {
         assertTrue("physicalPoints.size == pressed.size" in owner)
         val guard = owner.indexOf("if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply)")
         assertTrue(guard > 0)
-        for (setter in listOf("host.setGainAbsolute(", "host.modeStep(", "host.setGlowAbsolute(")) {
+        for (setter in listOf("host.setGainAbsolute(")) {
             assertTrue(owner.indexOf(setter) > guard, setter)
         }
         val rebase = owner.substringAfter("if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply)").substringBefore("val a = pressed[0].position")
-        for (baseline in listOf("gain = host.currentGain()", "glow = host.currentGlow()", "origin = pressed[0].position", "twoStartDist = (pressed[0].position - pressed[1].position).getDistance()", "pinchScale.reset(twoStartDist)", "twoOrigin = (pressed[0].position + pressed[1].position) / 2f", "continue")) {
+        for (baseline in listOf("gain = host.currentGain()", "origin = pressed[0].position", "pinchScale.reset((pressed[0].position - pressed[1].position).getDistance())", "continue")) {
             assertTrue(baseline in rebase, baseline)
         }
         assertFalse("physicalOrigin =" in rebase)
@@ -227,7 +227,7 @@ class StageGesturePolicyTest {
         val cancel = owner.substringAfter("pressed.size >= 2 && (bottomCandidate || mode == 6)").substringBefore("val physicalPoints")
         assertTrue("host.cancelBottomChromePull()" in cancel)
         assertTrue("mode = 7" in cancel)
-        assertTrue("if (pressed.size == 1 && mode in 2..5) mode = 7" in cancel)
+        assertTrue("if (pressed.size == 1 && mode == 2) mode = 7" in cancel)
         assertTrue("if (mode == 7)" in cancel)
         assertTrue("host.releaseBottomChromePull(velocity.calculateVelocity().y)" in owner)
         assertTrue("physicalOrigin.y <= physicalRoot.top + Dim.topGestureBand.toPx()" in owner)
@@ -251,6 +251,36 @@ class StageGesturePolicyTest {
         assertTrue(sheet.indexOf("translationY =") < sheet.indexOf("StageChromeBounds.Card.Sheet"))
         assertTrue(sheet.indexOf("StageChromeBounds.Card.Sheet") < sheet.indexOf(".padding(Dim.sheetPad)"))
         assertTrue("!openState.isIdle || dismissOffset.isRunning" in sheet)
+    }
+
+    // Ben, 2026-12-01: "I don't want any swipe shortcut other than the one outlined in settings."
+    @Test fun theScopeHasNoShortcutThatSettingsDoesNotName() {
+        val gestures = source("ui/Gestures.kt")
+        val host = gestures.substringAfter("interface StageGestureHost {").substringBefore("}")
+        // The stage can move the zoom and pull the console up. It cannot reach mode or glow.
+        for (gone in listOf("modeStep", "Glow", "setMode", "setGlow")) assertFalse(gone in host, gone)
+        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        for (gone in listOf("modeStep", "glow", "mode = 4", "mode = 5", "travel.x < 0f")) {
+            assertFalse(gone in owner, gone)
+        }
+        // The one tap shortcut is the one SETTINGS names, and it is off when that key is off.
+        val screen = source("ui/PhosphorScreen.kt")
+        assertEquals(1, Regex("onDoubleTap").findAll(screen).count())
+        assertTrue("onDoubleTap = if (state.doubleTapPlayback) {" in screen)
+        assertFalse("onLongPress" in screen)
+        assertTrue("DOUBLE TAP PLAYBACK" in source("ui/Sheets.kt"))
+    }
+
+    // The title is the door to the player it mirrors; no separate key adds height to its line.
+    @Test fun theTrackTitleIsThePlayerKey() {
+        val console = source("ui/Console.kt").substringAfter("fun Console(").substringBefore("fun OverflowPopout(")
+        assertFalse("PLAYER" in console)
+        val title = console.substringAfter("state.trackTitle?.let { title ->").substringBefore("if (state.seekable")
+        assertTrue("val opensPlayer = capture && state.captureCanOpenPlayer" in title)
+        assertTrue("if (opensPlayer) Modifier.clickable(" in title)
+        assertTrue("onOpenPlayer()" in title)
+        assertFalse("FlatKey(" in title)
+        assertEquals(1, Regex("onOpenPlayer\\(\\)").findAll(console).count())
     }
 
     @Test fun aTouchBornInTheChromesBottomBandNeverReachesTheScope() {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -38,12 +39,13 @@ fun Mono(
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
     letterSpacing: TextUnit = TextUnit.Unspecified,
+    shadow: Shadow? = null,
 ) {
     BasicText(
         text = text,
         style = TextStyle(
             color = color, fontFamily = MonoFace, fontSize = size,
-            letterSpacing = letterSpacing,
+            letterSpacing = letterSpacing, shadow = shadow,
         ),
         maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier,
     )

@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,13 +44,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import dev.phosphor.mobil3.AcceptanceTrace
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
@@ -220,7 +225,29 @@ fun Console(
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),
         ) {
             state.trackTitle?.let { title ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Capture mirrors another app's session, so the title is that app's and the
+                // title is the door back to it: the line itself is the key. A faint beam
+                // glow behind the letters and a small ↗ say it can be pressed; no separate
+                // key, so the line is no taller than plain text (Ben, 2026-12-01: "just
+                // have the button be the track name").
+                val opensPlayer = capture && state.captureCanOpenPlayer
+                val titleTouch = remember { MutableInteractionSource() }
+                val titlePressed by titleTouch.collectIsPressedAsState()
+                val glowPx = with(LocalDensity.current) { 5.dp.toPx() }
+                Row(
+                    Modifier
+                        .then(
+                            if (opensPlayer) Modifier.clickable(
+                                interactionSource = titleTouch,
+                                indication = null,
+                                onClickLabel = "Open the player",
+                                role = Role.Button,
+                            ) { Haptics.light(view); onOpenPlayer() } else Modifier
+                        )
+                        // The gap under the title belongs to the key's touch area.
+                        .padding(bottom = Dim.gap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Mono(
                         buildString {
                             append(title)
@@ -228,23 +255,26 @@ fun Console(
                                 if (it.isNotBlank() && it != "null") append("  —  $it")
                             }
                         },
-                        p.ink, Type.dataLg,
+                        if (opensPlayer && titlePressed) p.liveAccent else p.ink, Type.dataLg,
                         Modifier.weight(1f).basicMarquee(
                             iterations = Int.MAX_VALUE,
                             initialDelayMillis = 2200,
                             velocity = 24.dp,
                         ),
+                        shadow = if (opensPlayer) Shadow(
+                            p.liveAccent.copy(alpha = if (titlePressed) 0.9f else 0.55f),
+                            Offset.Zero, glowPx,
+                        ) else null,
                     )
-                    // Capture mirrors another app's session; this key hands the user back
-                    // to that app. It sits on the title because the title is that app's.
-                    if (capture && state.captureCanOpenPlayer) {
+                    if (opensPlayer) {
                         Spacer(Modifier.width(Dim.gap))
-                        FlatKey("PLAYER ↗", p, designator = "J2") {
-                            Haptics.light(view); onOpenPlayer()
-                        }
+                        Mono(
+                            "↗",
+                            if (titlePressed) p.liveAccent else p.ink2, Type.dataLg,
+                            shadow = Shadow(p.liveAccent.copy(alpha = 0.55f), Offset.Zero, glowPx),
+                        )
                     }
                 }
-                Spacer(Modifier.height(Dim.gap))
             }
             if (state.seekable && state.durationMs > 0) {
                 SeekRule(p, state.positionMs, state.durationMs, onSeek)

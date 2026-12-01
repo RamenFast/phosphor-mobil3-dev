@@ -133,8 +133,8 @@ State: built, waiting for Ben's hand on the S25.
   is the phone's side. While a sheet is open the stage is not there at all, so swiping a sheet
   away cannot zoom.
 - A firmer tick marks arriving at 0.1 or 25; the light tick at 1× stays.
-- Kept as they were: two fingers sideways steps the mode, two fingers up or down sets glow.
-  If the pinch fights either one in the hand, that swipe goes.
+- Kept as they were on 11-13: two fingers sideways stepped the mode, two fingers up or down
+  set glow. Both were cut on 12-01, see "Scope shortcuts" below.
 - Tests: `ZoomDialMathTest`, two in `StageGesturePolicyTest`, three lines in the engine's
   manual-gain test.
 
@@ -210,6 +210,30 @@ State: built, on the S25 since 12-01 12:48, waiting for Ben's hand and eyes.
   - Unread whether any room draws the scope on a light ground. The wire assumes a dark one.
   - Nothing but the tape's end says MIN or MAX now.
 
+### Scope shortcuts, cut 2026-12-01
+
+Ben, 12-01 13:10, after an hour with the build in his hand:
+
+> there seems to be this swipe or tap gesture that changes scope view/mode, please ensure
+> that only the selected options in settings for double tap play/pause are active, I keep
+> accidentally activating it.
+
+> There's also some sorta finger combo that turns on a longer glow setting, same as above, I
+> don't want any swipe shortcut other than the one outlined in settings.
+
+- What he was hitting: two fingers travelling sideways stepped the mode, two fingers
+  travelling up or down set glow. Neither was named in SETTINGS or anywhere on the chrome.
+- Both are gone. Two fingers on the scope now only pinch. `StageGestureHost` lost `modeStep`,
+  `currentGlow` and `setGlowAbsolute`, so the stage has no way to reach mode or glow.
+- What a touch on the scope can still do: one-finger drag and two-finger pinch zoom, a single
+  tap shows or hides the controls, a pull from the bottom band brings the console and
+  SETTINGS, and a double tap plays or pauses only while DOUBLE TAP PLAYBACK is on.
+- Mode changes by the MODE key and SETTINGS; glow by its rule in SETTINGS.
+- `stepMode` in `ScopeModel.kt` has no caller left outside its test. Left in place.
+- Test: `theScopeHasNoShortcutThatSettingsDoesNotName` in `StageGesturePolicyTest`.
+- Open: not yet read on a device with two real fingers. A script can only send one finger.
+  Ben's hand is the read.
+
 ## 4. "Open external player" button
 
 > we'll add a "open external player" button, that will integrate whatever album art, media
@@ -242,12 +266,24 @@ Capture already mirrors another app's title, art and transport. The button opens
 
   > that player button is pretty handy
 
+- Ben, 12-01 13:10:
+
+  > Lastly, that player button is useful, but it adds some deadspace to the interface. I'm
+  > wondering if it's possible to make the album track text to have a faint shadow/indicator
+  > that does that same thing, just have the button be the track name?
+
+- Changed 12-01: the `PLAYER ↗` key is gone and the title line is the key. While capture can
+  open the player, the title draws a faint glow in the beam colour behind its letters and a
+  small `↗` at its end; a press brightens both and opens the player by the same two doors.
+  The line is plain-text height again, and the 8 dp under it belongs to the touch area. In
+  the deck and the mic the title is plain text, as before.
+  Test: `theTrackTitleIsThePlayerKey` in `StageGesturePolicyTest`.
 - Open:
-  - Ben did not ask for a change to the key's label, size or place.
-  - Unread: a long title scrolling beside the key, landscape, the other rooms, and players
+  - The touch area is the full title line but only about 27 dp tall. Unread in the hand.
+  - Whether the glow reads as "this can be pressed" is Ben's call; unread on a device.
+  - Unread: a long title scrolling under the press, landscape, the other rooms, and players
     other than VLC (Spotify, YouTube Music). The launcher door and the toast have not run on
     a device.
-  - The title line is 44 dp tall while the key shows, taller than the bare title.
   - In the 12:30 shot the mirrored transport showed paused at 0:04 although VLC had reported
     playing a few seconds earlier. Unread whether VLC paused itself at volume 0, or the
     test's own tap on the stage did it.

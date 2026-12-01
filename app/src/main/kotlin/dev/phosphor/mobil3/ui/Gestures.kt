@@ -261,10 +261,13 @@ fun Modifier.consoleSeekGesture(
 // The gesture arbiter (UX-SPEC §1.2/§1.3, core map): each pointer sequence is classified
 // ONCE and owned by exactly one verb. This layer owns drags and pinches on the stage;
 // taps fall through to the tap layer beneath it (which never sees moved sequences).
-//   1-finger drag  → GAIN (2D modes) / ORBIT (3D modes)
-//   2-finger pinch → GAIN, coarse (2D) / DOLLY (3D)
-// Zoom reads on the dial at the chrome's right edge (ZoomDial.kt); glow and the lock notes
-// keep the mono ribbon beside the thumb. A light tick marks crossing ×1.00, a firmer one
+//   1-finger drag  → GAIN
+//   2-finger pinch → GAIN
+// Two fingers do nothing else. They once stepped the mode sideways and set glow up and down;
+// Ben, 2026-12-01: "I don't want any swipe shortcut other than the one outlined in settings."
+// Mode and glow change in SETTINGS only.
+// Zoom reads on the dial at the chrome's right edge (ZoomDial.kt); the lock notes keep the
+// mono ribbon beside the thumb. A light tick marks crossing ×1.00, a firmer one
 // marks either end of the range.
 
 class RibbonState {
@@ -303,9 +306,6 @@ interface StageGestureHost {
     /** AUTO-GAIN or VIEW LOCK armed: gain gestures inform, never move. */
     fun gainLocked(): Boolean
     fun gainAutoArmed(): Boolean
-    fun modeStep(delta: Int)
-    fun currentGlow(): Float
-    fun setGlowAbsolute(g: Float)
     fun bottomPullArmed(): Boolean
     fun beginBottomChromePull()
     fun dragBottomChromePull(upwardDeltaPx: Float)
@@ -331,15 +331,11 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 }
                 return@awaitEachGesture
             }
-            // 0 undecided · 1 drag · 2 pinch · 4 mode-step (fired) · 5 glow swipe
-            // 6 bottom chrome door · 7 retired. Pull deltas use physical coordinates.
+            // 0 undecided · 1 drag · 2 pinch · 6 bottom chrome door · 7 retired. Pull deltas use physical coordinates.
             var mode = 0
             var gain = host.currentGain()
-            var glow = host.currentGlow()
             val pinchScale = StagePinchScale()
             var origin = first.position
-            var twoOrigin = Offset.Zero
-            var twoStartDist = 0f
             val bottomCandidate = host.bottomPullArmed() &&
                 physicalOrigin != null && physicalRoot != null &&
                 StageGesturePolicy.inBottomBand(physicalOrigin, physicalRoot, Dim.bottomGestureBand.toPx())
@@ -380,7 +376,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     }
                     mode = 7
                 }
-                if (pressed.size == 1 && mode in 2..5) mode = 7
+                if (pressed.size == 1 && mode == 2) mode = 7
                 if (mode == 7) {
                     pressed.filter { it.positionChanged() }.forEach { it.consume() }
                     continue
@@ -428,19 +424,13 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 if (pressed.size >= 2 && (mode == 0 || mode == 1)) {
                     mode = 2
                     pinchScale.reset()
-                    twoOrigin = (pressed[0].position + pressed[1].position) / 2f
-                    twoStartDist = (pressed[0].position - pressed[1].position).getDistance()
-                    glow = host.currentGlow()
                 }
                 if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply) {
-                    // Blocked travel never becomes a deferred pinch, swipe or drag.
+                    // Blocked travel never becomes a deferred pinch or drag.
                     gain = host.currentGain()
-                    glow = host.currentGlow()
                     origin = pressed[0].position
                     if (pressed.size >= 2) {
-                        twoStartDist = (pressed[0].position - pressed[1].position).getDistance()
-                        pinchScale.reset(twoStartDist)
-                        twoOrigin = (pressed[0].position + pressed[1].position) / 2f
+                        pinchScale.reset((pressed[0].position - pressed[1].position).getDistance())
                     } else pinchScale.reset()
                     if (pressed.size >= 2 || (pressed[0].position - first.position).getDistance() > slop) {
                         pressed.forEach { it.consume() }
@@ -451,37 +441,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     val a = pressed[0].position
                     val b = pressed[1].position
                     val dist = (a - b).getDistance()
-                    val centroid = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
-                    val travel = centroid - twoOrigin
-                    val spread = abs(dist - twoStartDist)
-                    // Classify ONCE (single-owner law): translation clearly beats spread →
-                    // a two-finger SWIPE (horizontal = mode step, vertical = glow); else pinch.
-                    if (mode == 2 && spread < slop * 1.5f) {
-                        if (abs(travel.x) > slop * 3f && abs(travel.x) > abs(travel.y) * 1.6f) {
-                            mode = 4 // mode-step swipe: one detent per gesture
-                            host.modeStep(if (travel.x < 0f) 1 else -1)
-                            Haptics.medium(host.view())
-                            pressed.forEach { it.consume() }
-                            continue
-                        } else if (abs(travel.y) > slop * 3f && abs(travel.y) > abs(travel.x) * 1.6f) {
-                            mode = 5 // glow swipe: continuous
-                        }
-                    }
-                    if (mode == 4) {
-                        pressed.forEach { it.consume() }
-                        continue
-                    }
-                    if (mode == 5) {
-                        val d = pressed[0].position - pressed[0].previousPosition
-                        glow = (glow - d.y * 0.0011f).coerceIn(0f, 0.98f)
-                        host.setGlowAbsolute(glow)
-                        ribbon.text = "glow %.0f %%".format(glow * 100)
-                        ribbon.at = centroid
-                        ribbon.visible = true
-                        ribbon.lastTouchMs = System.currentTimeMillis()
-                        pressed.forEach { it.consume() }
-                        continue
-                    }
+                    // Two fingers only pinch: travel together, with no spread, moves nothing.
                     pinchScale.sample(dist)?.let { zoom ->
                             if (host.gainLocked()) {
                                 // Auto-gain owns the viewport, so explain the lock instead of changing gain.
