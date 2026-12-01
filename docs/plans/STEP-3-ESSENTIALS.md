@@ -163,7 +163,7 @@ three wires. His four calls, saved 12:34, with no notes:
 - at rest: gone, no hairline left behind
 - landscape: the same wire
 
-State: built and tested on the house. Not on the S25 yet.
+State: built, on the S25 since 12-01 12:48, waiting for Ben's hand and eyes.
 
 - One wire, 9 dp in from the chrome's right edge, 150 dp either side of the pointer (less on
   a frame shorter than 357 dp). No ground plate: the scope is whole behind it. On the mockup
@@ -191,8 +191,22 @@ State: built and tested on the house. Not on the S25 yet.
   dial for the drag and the pinch; the dead-space rules.
 - Tests: `ZoomDialMathTest` (tape, fade, lean, pulse, figures, colour, and `DialSignal` on
   silence, a kick every half second, and a steady tone), one in the engine's tests.
+- Read on the S25, 12-01 12:48, portrait, capture mirroring Ben's own music, one scripted
+  zoom drag (350 px up over 2.6 s, then the same distance back):
+  - a shot about 1.5 s into the drag shows the wire, its lean, the ticks, the pointer with its
+    triangle at the glass edge, and `8.00×` in the figure, nothing clipped; tape figures 2
+    and 5 above the pointer and 25 below it
+  - no crash and no link error in the log after the install
+  - the tape figures (9 dp) are faint over a busy scope; the big figure reads clearly
 - Open:
-  - Unread on a device: all of it. The beat rule was tuned on drawn signals, not on music.
+  - Ben's hand and eyes: does the wire move with his music, is it bright enough, are the tape
+    figures readable.
+  - Unread on a device: landscape, the pinch, reduced motion, the stops, the other rooms, and
+    whether the lean and the beats follow real music. The beat rule was tuned on drawn
+    signals. One still cannot show motion.
+  - A second shot in the same drag showed no dial. Its time inside the drag is unknown (the
+    first shot took an unmeasured while to save), so it may simply be after the dial left.
+  - Whether the scripted drag put the zoom back exactly where it was is unread.
   - Unread whether any room draws the scope on a light ground. The wire assumes a dark one.
   - Nothing but the tape's end says MIN or MAX now.
 
@@ -270,6 +284,13 @@ Capture already mirrors another app's title, art and transport. The button opens
   unchanged.
 - Off: the same 8-bit sRGB surface as before this change.
 - A note under the rule shows the headroom the screen gives right now (`Display.hdrSdrRatio`).
+- Ben, 12-01 12:46, after looking with HDR on:
+
+  > The HDR on the beam looks nice :) weirdly enough I noticed it when the settings were
+  > pulled up over the scope the most, looks nice.
+
+  A guess, not measured: a sheet lays a 40 % black veil over the scope and the chrome is
+  drawn in standard range, so the beam is the one thing left above white.
 - Read on the S25, 12-01 12:05, fixed brightness 82 %, boost 3.0:
   - `hdr beam: true, boost 3.00, surface Some(Rgba16Float)`, no crash, 120 fps after the switch
   - SurfaceFlinger: scope layer dataspace `V0_SCRGB_LINEAR`
