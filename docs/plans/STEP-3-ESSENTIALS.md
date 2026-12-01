@@ -160,11 +160,20 @@ Capture already mirrors another app's title, art and transport. The button opens
 - No new permission and no package query. Phosphor asks Android to start the other app and
   never reads the installed-app list, so the key cannot show the player's name.
 - Rule and tests: `ExternalPlayerPolicy`, `ExternalPlayerPolicyTest`.
+- Read on the S25, 12-01 12:30, portrait, VLC playing a local file at media volume 0:
+  - the key drew at the right end of the title line, beside `BitsKrieg — Unknown Artist`,
+    no clipping
+  - one press brought VLC to the front; the log read `open external player: door=0`, the
+    now-playing door, and Android did not block the start from the service
 - Open:
-  - Not yet seen on the S25. Unread: how the key looks beside a long title, in landscape and
-    in each room; which door Ben's players answer; whether Android allows the now-playing
-    start from the service on his Android version.
+  - Ben's eyes on the key: its label, its size, its place.
+  - Unread: a long title scrolling beside the key, landscape, the other rooms, and players
+    other than VLC (Spotify, YouTube Music). The launcher door and the toast have not run on
+    a device.
   - The title line is 44 dp tall while the key shows, taller than the bare title.
+  - In the 12:30 shot the mirrored transport showed paused at 0:04 although VLC had reported
+    playing a few seconds earlier. Unread whether VLC paused itself at volume 0, or the
+    test's own tap on the stage did it.
 
 ## 5. HDR beam
 
