@@ -174,6 +174,7 @@ fun Console(
     onPlay: () -> Unit,
     onNext: () -> Unit,
     onPrev: () -> Unit,
+    onOpenPlayer: () -> Unit,
     onSeek: (Long) -> Unit,
     onSettingsSwipe: () -> Unit,
     settingsPullHost: PullGestureHost,
@@ -219,20 +220,30 @@ fun Console(
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),
         ) {
             state.trackTitle?.let { title ->
-                Mono(
-                    buildString {
-                        append(title)
-                        state.trackArtist?.let {
-                            if (it.isNotBlank() && it != "null") append("  —  $it")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Mono(
+                        buildString {
+                            append(title)
+                            state.trackArtist?.let {
+                                if (it.isNotBlank() && it != "null") append("  —  $it")
+                            }
+                        },
+                        p.ink, Type.dataLg,
+                        Modifier.weight(1f).basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            initialDelayMillis = 2200,
+                            velocity = 24.dp,
+                        ),
+                    )
+                    // Capture mirrors another app's session; this key hands the user back
+                    // to that app. It sits on the title because the title is that app's.
+                    if (capture && state.captureCanOpenPlayer) {
+                        Spacer(Modifier.width(Dim.gap))
+                        FlatKey("PLAYER ↗", p, designator = "J2") {
+                            Haptics.light(view); onOpenPlayer()
                         }
-                    },
-                    p.ink, Type.dataLg,
-                    Modifier.basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        initialDelayMillis = 2200,
-                        velocity = 24.dp,
-                    ),
-                )
+                    }
+                }
                 Spacer(Modifier.height(Dim.gap))
             }
             if (state.seekable && state.durationMs > 0) {

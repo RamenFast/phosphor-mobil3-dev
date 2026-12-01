@@ -145,6 +145,27 @@ State: built, waiting for Ben's hand on the S25.
 
 Capture already mirrors another app's title, art and transport. The button opens that app.
 
+### Built 2026-12-01
+
+> Oh yeah, and the "open in external player" button fo sho
+
+- A `PLAYER ↗` key at the right end of the title line in the console. It shows only while
+  capture mirrors another app's media session, so it needs the same NOTIFICATION ACCESS that
+  track names and cover art need. The deck and the mic never show it.
+- It sits on the title line because the title is the other app's. The transport row had no
+  room left at 360 dp.
+- Pressing it tries two doors in order: the player's own now-playing screen (the session
+  activity, the door its media notification uses), then the player's launcher screen. If
+  neither opens, a short toast says so.
+- No new permission and no package query. Phosphor asks Android to start the other app and
+  never reads the installed-app list, so the key cannot show the player's name.
+- Rule and tests: `ExternalPlayerPolicy`, `ExternalPlayerPolicyTest`.
+- Open:
+  - Not yet seen on the S25. Unread: how the key looks beside a long title, in landscape and
+    in each room; which door Ben's players answer; whether Android allows the now-playing
+    start from the service on his Android version.
+  - The title line is 44 dp tall while the key shows, taller than the bare title.
+
 ## 5. HDR beam
 
 > Is HDR also a potential button we could have in order to make the beam brighter?

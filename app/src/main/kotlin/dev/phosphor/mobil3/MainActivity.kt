@@ -702,6 +702,10 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.captureCanPlay = capture && player.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)
         ui.captureCanNext = capture && player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
         ui.captureCanPrevious = capture && player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+        val extras = player.mediaMetadata.extras
+        ui.captureCanOpenPlayer = ExternalPlayerPolicy.offered(
+            extras?.getString("source"), extras?.getString("package"), packageName,
+        )
     }
 
     private fun openDeck(path: String) {
@@ -781,6 +785,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun next() { controller?.seekToNext() }
 
     override fun prev() { controller?.seekToPrevious() }
+
+    override fun openCapturePlayer() {
+        startSourceService(Intent(this, PlaybackService::class.java)
+            .setAction(PlaybackService.ACTION_OPEN_CAPTURE_SOURCE))
+    }
 
     override fun seekTo(ms: Long) {
         controller?.seekTo(ms)

@@ -1,5 +1,6 @@
 package dev.phosphor.mobil3
 
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -15,6 +16,7 @@ import android.media.MediaMetadata as PlatformMediaMetadata
 import android.media.session.MediaController as PlatformMediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState as PlatformPlaybackState
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.ResultReceiver
@@ -309,6 +311,10 @@ class PlaybackService : MediaSessionService() {
                 }
                 return START_NOT_STICKY
             }
+            ACTION_OPEN_CAPTURE_SOURCE -> {
+                openCaptureSource()
+                return START_NOT_STICKY
+            }
             ACTION_RELEASE_LOCAL -> {
                 beginLocalSelection()
                 val reply = IntentCompat.getParcelableExtra(intent, EXTRA_RELEASE_REPLY, ResultReceiver::class.java)
@@ -529,6 +535,40 @@ class PlaybackService : MediaSessionService() {
         captureArtGeneration++
         captureTrackKey = null
         captureArtwork = null
+    }
+
+    // The "open external player" key. The mirrored app's own now-playing screen comes first
+    // (the door its media notification uses), its launcher screen second. Phosphor is on
+    // screen when the key is pressed, so both are foreground starts.
+    private fun openCaptureSource() {
+        val controller = externalCaptureController ?: return
+        fun nowPlaying(): Boolean {
+            val pending = controller.sessionActivity ?: return false
+            val options = if (Build.VERSION.SDK_INT >= 34) {
+                val mode = if (Build.VERSION.SDK_INT >= 36) {
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                } else {
+                    @Suppress("DEPRECATION")
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                }
+                ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle()
+            } else null
+            pending.send(this, 0, null, null, null, null, options)
+            return true
+        }
+        fun launcher(): Boolean {
+            startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(controller.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            return true
+        }
+        val door = ExternalPlayerPolicy.open(::nowPlaying, ::launcher)
+        Log.i(TAG, "open external player: door=$door")
+        if (door < 0 && !destroying && !stopping) {
+            Toast.makeText(this, "That player has no screen to open", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun publishCaptureMetadata(metadata: PlatformMediaMetadata?) {
@@ -1280,6 +1320,7 @@ class PlaybackService : MediaSessionService() {
         const val EXTRA_DOCUMENT_URI = "document_uri"
         const val EXTRA_QUEUE_START = "queue_start"
         const val ACTION_RELEASE_LOCAL = "dev.phosphor.mobil3.RELEASE_LOCAL"
+        const val ACTION_OPEN_CAPTURE_SOURCE = "dev.phosphor.mobil3.OPEN_CAPTURE_SOURCE"
         const val EXTRA_RELEASE_REPLY = "release_reply"
         const val ACTION_CAPTURE_STARTED = "dev.phosphor.mobil3.CAPTURE_STARTED"
         const val ACTION_CAPTURE_STOPPED = "dev.phosphor.mobil3.CAPTURE_STOPPED"

@@ -146,6 +146,8 @@ interface ScopeActions {
     fun captureConsentNeeded(): Boolean
     fun next()
     fun prev()
+    /** Capture only: bring the app that is playing to the front. */
+    fun openCapturePlayer() {}
     fun seekTo(ms: Long)
     fun setMode(index: Int)
     fun setBeam(index: Int)
@@ -629,6 +631,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onPlay = { actions.togglePlay() },
                     onNext = { actions.next() },
                     onPrev = { actions.prev() },
+                    onOpenPlayer = { actions.openCapturePlayer() },
                     onSeek = { actions.seekTo(it) },
                     onSettingsSwipe = {
                         if (!overflowComposed) sheet = Sheet.SETTINGS

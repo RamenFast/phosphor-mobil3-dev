@@ -25,6 +25,8 @@ class ScopeUiState {
     var captureCanPlay by mutableStateOf(false)
     var captureCanNext by mutableStateOf(false)
     var captureCanPrevious by mutableStateOf(false)
+    /** Capture mirrors another app's session, so the console offers a key back to that app. */
+    var captureCanOpenPlayer by mutableStateOf(false)
     var playing by mutableStateOf(false)
     var trackTitle by mutableStateOf<String?>(null)
     var trackArtist by mutableStateOf<String?>(null)
