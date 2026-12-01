@@ -428,6 +428,11 @@ Parked with the one-glass-theme redesign. His sketches come first.
   > Already did this, i believe it's working well.
 
   He gave no per-level detail, and said nothing on colour or on boost above headroom.
+- The default stays off. Ben, 12-01 14:01, after I said I would hold it off until the battery
+  cost is read:
+
+  > I'll keep my settings the way they are, I'll lyk if I notice any excess power drain. But as
+  > for the default settings the app will have, might be a good idea.
 - Open:
   - The window layer reported `desiredHdrSdrRatio=5` while the boost was 3.0, so the screen
     gave more headroom than the boost asks for. Where the 5 comes from is unread.
@@ -439,3 +444,56 @@ Parked with the one-glass-theme redesign. His sketches come first.
 
 - A developer control surface for debug builds: set source, mode and theme and read state back
   without taps. The Play build stays closed.
+
+### What the redesign has to answer, Ben 2026-12-01 14:01
+
+Ben will sketch the upright view, the sideways view and the theme in a notebook before any code.
+His sketches come first; a mockup page follows them. His words on what the interface lacks today:
+
+> The main problems I'm running into with it right now is that I think the interface rn is lacking
+> - visual distinction between settings at a glance and what they do
+> - Menus/submenus could be organized into better categories and take too many presses to get to
+> - Could incorporate the live scope rendering more into the project
+>
+> But honestly, it works well enough.
+
+Read as three tests for any design: a setting can be told from its neighbours without reading
+it; the settings a person changes most are one press away; the scope shows through the
+interface.
+
+The theme, Ben 2026-12-01 11:49. One theme in place of the three:
+
+> Going to one theme, think glass and the system interface refracting/blending/text showing as
+> a live signal pusing through to the user. Think apple liquid glass and a precise scientific
+> instrument.
+
+His third lack and this theme point the same way: the scope showing through the interface.
+His words on the sideways view are at the end of section 4b.
+
+Nothing here is built or drawn yet.
+
+## Later: clips for sharing
+
+Ben, 2026-12-01 14:01:
+
+> One more big feature I'd like to add later on, might not be possible, but one more feature
+> would be being able to record actual clips for sharing. Some sorta system to make it easy...
+> sending cool clips to friends of what your scope looks like and what you found in your
+> favorite song. Going to have to dive into screen record settings, but that's a later thing.
+> Would also be useful for making a google play demo for the app.
+
+Nexus's read, from the source and not tested:
+
+- It likely needs no screen recording. The app draws the scope itself (wgpu on an
+  `ANativeWindow`, `rust/src/render.rs`) and already holds the audio it draws from. A clip
+  would be the same frames drawn into a video encoder's input surface, muxed with that audio
+  into an mp4 and handed to the Android share sheet. No interface in the picture, no new
+  permission.
+- Unread: how the renderer would feed a second surface while the screen keeps its frame rate;
+  whether the encoder can take the frame size and rate the scope runs at.
+- Audio follows the source. A library track or the microphone is ours to record. Playback
+  capture gives silence for apps that refuse capture, and a clip would carry that silence.
+- A first version would record standard range. HDR clips are a separate question.
+- A Play listing demo needs music Ben may publish.
+
+Nothing here is built.
