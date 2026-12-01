@@ -356,7 +356,12 @@ Two causes, both from the chrome being turned while a rule still read the displa
   held the rule this replaces.
 - Device read after install, 13:37: the phone was upright by then. Upright, a drag born in
   the bottom band drew no dial, a drag born above it drew the dial, the console came and
-  went. **Nothing of the sideways fix has been read on a device.** Ben's hand is the read.
+  went. Nothing of the sideways fix was read by script.
+- Ben, 12-01 13:51, after trying it in his hand:
+
+  > Works perfectly
+
+  He did not say which of the three he tried, or which way the phone was held.
 - Open:
   - Sideways: flick the settings page both ways; zoom from the side where the dial draws;
     pull the console up from the viewer's bottom; close the sheet by flick.
