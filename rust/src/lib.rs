@@ -9,6 +9,7 @@ mod deck_close;
 #[cfg(any(target_os = "android", test))]
 mod deck_events;
 pub mod engine;
+pub mod hdr;
 pub mod selftest;
 
 #[cfg(target_os = "android")]

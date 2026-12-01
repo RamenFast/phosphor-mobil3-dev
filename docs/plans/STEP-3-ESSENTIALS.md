@@ -159,6 +159,37 @@ Capture already mirrors another app's title, art and transport. The button opens
 - Fixed brightness and HDR stack. The higher the fixed brightness, the less room HDR has above
   it; that sentence is a candidate for a "?" help tip later.
 
+### Built 2026-12-01
+
+> HDR testing, yeah that's important. We'll get that dialed in first, see if there's a difference
+
+> I'll let you know how HDR on/off feels at different brightnesses once you get that working
+
+- The driver's answer (Adreno 830, logged at start):
+  `[Rgba8UnormSrgb, Rgba8Unorm, Rgba16Float, Rgb10a2Unorm]`. Rgba16Float is the HDR surface.
+- SETTINGS, DISPLAY: HDR BEAM on/off and a BEAM BOOST rule, 1 to 8 ×. Off by default, boost
+  3 × by default. Saved as `hdr_beam` and `hdr_boost`; both ride settings export and import.
+  Moving the rule turns HDR on.
+- On: the scope surface is reconfigured live to Rgba16Float, which Android composes as scRGB
+  linear, extended range. The window asks for HDR colour mode, and on Android 14+ the scope
+  surface asks for extended-range brightness equal to the boost. Beam and flash colours are
+  scaled so they land at boost × white in linear light. Grid, background and controls are
+  unchanged.
+- Off: the same 8-bit sRGB surface as before this change.
+- A note under the rule shows the headroom the screen gives right now (`Display.hdrSdrRatio`).
+- Read on the S25, 12-01 12:05, fixed brightness 82 %, boost 3.0:
+  - `hdr beam: true, boost 3.00, surface Some(Rgba16Float)`, no crash, 120 fps after the switch
+  - SurfaceFlinger: scope layer dataspace `V0_SCRGB_LINEAR`
+  - `displayBrightnessNits=1500`, `sdrWhitePointNits=389.29`, `currentHdrSdrRatio=3.85`
+  - the app's note read `3.9 × headroom`
+- Open:
+  - Ben's eyes: on against off at several brightness levels. A screenshot cannot show it.
+  - The window layer reported `desiredHdrSdrRatio=5` while the boost was 3.0, so the screen
+    gave more headroom than the boost asks for. Where the 5 comes from is unread.
+  - Whether colours shift between the sRGB and scRGB paths.
+  - What the beam looks like when boost is set above the headroom.
+  - Battery cost of the 16-bit surface.
+
 ## Parked for step 4
 
 - A developer control surface for debug builds: set source, mode and theme and read state back

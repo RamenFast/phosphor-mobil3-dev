@@ -45,6 +45,10 @@ object PhosphorNative {
     external fun setViewRotation(quadrant: Int)
     /** Graticule on/off (desktop grid_enabled). */
     external fun setGrid(on: Boolean)
+    /** HDR beam: the float surface when the driver offers it, beam lifted to `boost` × white. */
+    external fun setHdr(on: Boolean, boost: Float)
+    /** 0 unknown, 1 not offered, 2 offered and off, 3 active (HdrBeamPolicy.STATE_*). */
+    external fun hdrState(): Int
     external fun setGlow(persistence: Float)
     external fun setReducedMotion(reduced: Boolean)
     external fun gainNow(): Float

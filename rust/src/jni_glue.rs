@@ -520,6 +520,28 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setGrid(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setHdr(
+    _env: JNIEnv,
+    _class: JClass,
+    on: jni::sys::jboolean,
+    boost: jni::sys::jfloat,
+) {
+    let _ = crate::render::sender().send(crate::render::Cmd::SetHdr {
+        on: on != 0,
+        boost,
+    });
+}
+
+/// One of `crate::hdr::STATE_*`: unknown, not offered, offered, active.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_hdrState(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jint {
+    crate::render::HDR_STATE.load(std::sync::atomic::Ordering::Relaxed) as jni::sys::jint
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_scopeStats(
     env: JNIEnv,
     _class: JClass,

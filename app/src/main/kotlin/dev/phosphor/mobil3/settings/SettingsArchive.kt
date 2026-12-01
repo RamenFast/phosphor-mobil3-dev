@@ -86,6 +86,8 @@ object SettingsArchive {
         "fullscreen" to Spec(Kind.BOOLEAN),
         "fixed_brightness" to Spec(Kind.BOOLEAN),
         "fixed_brightness_level" to floatRange(0.01f, 1f),
+        "hdr_beam" to Spec(Kind.BOOLEAN),
+        "hdr_boost" to floatRange(1f, 8f),
         "linger_background" to Spec(Kind.BOOLEAN),
         "double_tap_playback" to Spec(Kind.BOOLEAN),
         "controls_always_visible" to Spec(Kind.BOOLEAN),

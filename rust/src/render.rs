@@ -70,6 +70,12 @@ pub enum Cmd {
     },
     /// A track boundary passed (Kotlin's metadata listener) — advance a per-track cycle.
     CycleAdvance,
+    /// HDR beam: draw into the float surface when the driver offers it, and lift the beam
+    /// to `boost` times SDR white (1.0..8.0). Off is the sRGB surface, unchanged.
+    SetHdr {
+        on: bool,
+        boost: f32,
+    },
 }
 
 pub const MODE_COUNT: u8 = 11;
@@ -100,6 +106,9 @@ pub static BEAM_RGB: AtomicU32 = AtomicU32::new(0x6bff8c);
 /// Nerd-HUD stats: measured fps ×10, and segments drawn in the last frame.
 pub static FPS_X10: AtomicU32 = AtomicU32::new(0);
 pub static SEGS_LAST: AtomicU32 = AtomicU32::new(0);
+/// What the surface does about HDR, one of `crate::hdr::STATE_*`.
+pub static HDR_STATE: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(crate::hdr::STATE_UNKNOWN);
 
 pub(crate) static RAW_STEREO: std::sync::Mutex<crate::engine::StereoWindow> =
     std::sync::Mutex::new(crate::engine::StereoWindow::new());
@@ -161,6 +170,8 @@ struct Active {
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     present_caps: Vec<wgpu::PresentMode>,
+    // Every format the driver offers for this surface: the HDR switch picks from it.
+    formats: Vec<wgpu::TextureFormat>,
     // Held so the ANativeWindow outlives the wgpu Surface built on it. Field order is
     // drop order: Surface first, then the window ref.
     _window: SendWindow,
@@ -226,7 +237,14 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
     let mut grid_on = true;
     let mut glow_persistence = defaults.persistence;
     let mut focus_px = defaults.beam_focus;
+    let mut display_density = 1.0_f32;
     let mut last_present = std::time::Instant::now();
+
+    // HDR beam. The composite pipeline is built for one surface format, so the renderer
+    // is rebuilt when the format changes; `renderer_format` is the one it was built for.
+    let mut hdr_on = false;
+    let mut hdr_boost = crate::hdr::BOOST_MIN;
+    let mut renderer_format: Option<wgpu::TextureFormat> = None;
 
     // Motion envelopes.
     let mut reduced_motion = false;
@@ -276,43 +294,46 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                     // Drop any previous surface first — two swapchains on one
                     // ANativeWindow is a Vulkan conflict.
                     active = None;
-                    match bring_up(&mut gpu, window, width, height, target_fps) {
+                    match bring_up(&mut gpu, window, width, height, target_fps, hdr_on) {
                         Ok(a) => {
                             let g = gpu.as_ref().unwrap();
-                            match renderer.as_mut() {
-                                Some(r) => {
+                            display_density = density;
+                            if renderer.is_some() && renderer_format == Some(a.config.format) {
+                                // Same format: the renderer and its decay survive.
+                                if let Some(r) = renderer.as_mut() {
                                     if let Err(e) = r.resize(width, height) {
                                         log::error!("renderer resize: {e}");
                                     }
                                 }
-                                None => match phosphor_render_gpu::GpuRenderer::new_for_surface(
-                                    &g.adapter,
-                                    g.device.clone(),
-                                    g.queue.clone(),
+                            } else {
+                                let cold = renderer.is_none();
+                                // Persisted truth, not defaults: these commands may have
+                                // arrived before the first surface.
+                                renderer = make_renderer(
+                                    g,
                                     width,
                                     height,
-                                    2,
                                     a.config.format,
-                                ) {
-                                    Ok(mut r) => {
-                                        // Persisted truth, not defaults: these commands
-                                        // may have arrived before the first surface.
-                                        r.beam_focus = focus_px;
-                                        r.persistence = glow_persistence;
-                                        r.grid_enabled = grid_on;
-                                        r.display_scale = density;
-                                        r.theme = phosphor_beam::THEME_PRESETS
+                                    &Look {
+                                        focus: focus_px,
+                                        persistence: glow_persistence,
+                                        grid: grid_on,
+                                        density: display_density,
+                                        theme: phosphor_beam::THEME_PRESETS
                                             [beam_color % phosphor_beam::THEME_PRESETS.len()]
-                                        .1;
-                                        renderer = Some(r);
-                                        // Cold start: the cathode warms.
-                                        if !reduced_motion {
-                                            warmup = Some(std::time::Instant::now());
-                                        }
-                                    }
-                                    Err(e) => log::error!("GpuRenderer::new_for_surface: {e}"),
-                                },
+                                        .1,
+                                    },
+                                );
+                                renderer_format = renderer.as_ref().map(|_| a.config.format);
+                                // Cold start: the cathode warms.
+                                if cold && renderer.is_some() && !reduced_motion {
+                                    warmup = Some(std::time::Instant::now());
+                                }
                             }
+                            HDR_STATE.store(
+                                crate::hdr::state(&a.formats, a.config.format),
+                                Ordering::Relaxed,
+                            );
                             active = Some(a);
                             log::info!("surface up {width}x{height} density {density}");
                         }
@@ -447,6 +468,45 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                         cycle_t0 = std::time::Instant::now();
                     }
                 }
+                Cmd::SetHdr { on, boost } => {
+                    hdr_boost = crate::hdr::boost(boost);
+                    if on != hdr_on {
+                        hdr_on = on;
+                        if let (Some(a), Some(g)) = (active.as_mut(), gpu.as_ref()) {
+                            let format = crate::hdr::pick_format(&a.formats, hdr_on);
+                            if format != a.config.format {
+                                a.config.format = format;
+                                a.surface.configure(&g.device, &a.config);
+                                // A switch is not a cold start: no warm-up. The decay
+                                // textures are lost, so the trace redraws from black.
+                                renderer = make_renderer(
+                                    g,
+                                    a.config.width,
+                                    a.config.height,
+                                    format,
+                                    &Look {
+                                        focus: focus_px,
+                                        persistence: glow_persistence,
+                                        grid: grid_on,
+                                        density: display_density,
+                                        theme: phosphor_beam::THEME_PRESETS
+                                            [beam_color % phosphor_beam::THEME_PRESETS.len()]
+                                        .1,
+                                    },
+                                );
+                                renderer_format = renderer.as_ref().map(|_| format);
+                            }
+                            HDR_STATE.store(
+                                crate::hdr::state(&a.formats, a.config.format),
+                                Ordering::Relaxed,
+                            );
+                        }
+                        log::info!(
+                            "hdr beam: {hdr_on}, boost {hdr_boost:.2}, surface {:?}",
+                            active.as_ref().map(|a| a.config.format)
+                        );
+                    }
+                }
                 Cmd::SetReducedMotion(rm) => {
                     reduced_motion = rm;
                     if rm {
@@ -549,6 +609,10 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
         let transform_active =
             scale_xy < 1.0 || scale_y < 1.0 || (brightness - 1.0).abs() > f32::EPSILON;
 
+        // HDR beam: on the float surface the beam and flash are lifted above SDR white.
+        // The chrome's accent (BEAM_RGB) keeps the unlifted colour.
+        let hdr_live = a.config.format == crate::hdr::FLOAT_FORMAT;
+
         // Custom light: static color, or the cycle lerping slot→slot. Timer mode loops
         // continuously; per-track mode fades one leg per CycleAdvance then holds.
         if custom_count >= 1 {
@@ -574,9 +638,18 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                         a[2] + (b[2] - a[2]) * s,
                     ]
                 };
-            r.theme = phosphor_beam::Theme::custom(cur, custom_grid);
+            let theme = phosphor_beam::Theme::custom(cur, custom_grid);
+            r.theme = if hdr_live {
+                crate::hdr::boosted(theme, hdr_boost)
+            } else {
+                theme
+            };
             BEAM_RGB.store(pack_rgb(cur), Ordering::Relaxed);
         } else {
+            if hdr_live {
+                r.theme =
+                    crate::hdr::boosted(phosphor_beam::THEME_PRESETS[beam_color].1, hdr_boost);
+            }
             BEAM_RGB.store(
                 pack_rgb(phosphor_beam::THEME_PRESETS[beam_color].1.beam_color),
                 Ordering::Relaxed,
@@ -729,20 +802,65 @@ fn create_surface(
     .map_err(|e| format!("create_surface: {e}"))
 }
 
+/// The settings a new renderer starts with.
+struct Look {
+    focus: f32,
+    persistence: f32,
+    grid: bool,
+    density: f32,
+    theme: phosphor_beam::Theme,
+}
+
+fn make_renderer(
+    g: &Gpu,
+    width: u32,
+    height: u32,
+    format: wgpu::TextureFormat,
+    look: &Look,
+) -> Option<phosphor_render_gpu::GpuRenderer> {
+    match phosphor_render_gpu::GpuRenderer::new_for_surface(
+        &g.adapter,
+        g.device.clone(),
+        g.queue.clone(),
+        width,
+        height,
+        2,
+        format,
+    ) {
+        Ok(mut r) => {
+            r.beam_focus = look.focus;
+            r.persistence = look.persistence;
+            r.grid_enabled = look.grid;
+            r.display_scale = look.density;
+            r.theme = look.theme;
+            if format == crate::hdr::FLOAT_FORMAT {
+                // The float surface takes linear light. The engine gamma-encodes in the
+                // shader for every format that is not sRGB, which is wrong here.
+                r.hardware_encodes = true;
+            }
+            Some(r)
+        }
+        Err(e) => {
+            log::error!("GpuRenderer::new_for_surface: {e}");
+            None
+        }
+    }
+}
+
 fn configure(
     g: &Gpu,
     surface: &wgpu::Surface<'_>,
     width: u32,
     height: u32,
     target_fps: i32,
-) -> (wgpu::SurfaceConfiguration, Vec<wgpu::PresentMode>) {
+    hdr_on: bool,
+) -> (
+    wgpu::SurfaceConfiguration,
+    Vec<wgpu::PresentMode>,
+    Vec<wgpu::TextureFormat>,
+) {
     let caps = surface.get_capabilities(&g.adapter);
-    let format = caps
-        .formats
-        .iter()
-        .find(|f| f.is_srgb())
-        .copied()
-        .unwrap_or(caps.formats[0]);
+    let format = crate::hdr::pick_format(&caps.formats, hdr_on);
     // What the driver offers, for the HDR question: a 16-bit float entry here is the door.
     log::info!("surface formats offered: {:?}; using {:?}", caps.formats, format);
     let config = wgpu::SurfaceConfiguration {
@@ -756,7 +874,7 @@ fn configure(
         desired_maximum_frame_latency: 2,
     };
     surface.configure(&g.device, &config);
-    (config, caps.present_modes)
+    (config, caps.present_modes, caps.formats)
 }
 
 fn bring_up(
@@ -765,6 +883,7 @@ fn bring_up(
     width: u32,
     height: u32,
     target_fps: i32,
+    hdr_on: bool,
 ) -> Result<Active, String> {
     if gpu.is_none() {
         let instance = wgpu::Instance::default();
@@ -785,23 +904,27 @@ fn bring_up(
             device,
             queue,
         };
-        let (config, present_caps) = configure(&g, &surface, width, height, target_fps);
+        let (config, present_caps, formats) =
+            configure(&g, &surface, width, height, target_fps, hdr_on);
         log::info!("present modes: {present_caps:?}");
         *gpu = Some(g);
         return Ok(Active {
             surface,
             config,
             present_caps,
+            formats,
             _window: window,
         });
     }
     let g = gpu.as_ref().unwrap();
     let surface = create_surface(&g.instance, &window)?;
-    let (config, present_caps) = configure(g, &surface, width, height, target_fps);
+    let (config, present_caps, formats) =
+        configure(g, &surface, width, height, target_fps, hdr_on);
     Ok(Active {
         surface,
         config,
         present_caps,
+        formats,
         _window: window,
     })
 }

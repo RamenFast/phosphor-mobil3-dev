@@ -1176,6 +1176,19 @@ fun SettingsSheet(
                 p.muted, modifier = Modifier.padding(bottom = 6.dp),
             )
             ChipCell(
+                "HDR BEAM · " + HdrBeamPolicy.chip(state.hdrBeam, state.hdrState),
+                active = state.hdrBeam, p = p, small = true,
+            ) { actions.setHdrBeam(!state.hdrBeam) }
+            DragRule(
+                "BEAM BOOST", state.hdrBoost,
+                HdrBeamPolicy.MIN_BOOST, HdrBeamPolicy.MAX_BOOST, p,
+                { "%.1f ×".format(it) },
+            ) { actions.setHdrBoost(it) }
+            Prose(
+                HdrBeamPolicy.note(state.hdrState, state.hdrHeadroom, android.os.Build.VERSION.SDK_INT),
+                p.muted, modifier = Modifier.padding(bottom = 6.dp),
+            )
+            ChipCell(
                 "CONTROLS ALWAYS VISIBLE · " + if (state.controlsAlwaysVisible) "on" else "off",
                 active = state.controlsAlwaysVisible, p = p, small = true,
             ) { actions.setControlsAlwaysVisible(!state.controlsAlwaysVisible) }
@@ -1427,6 +1440,8 @@ interface SheetActions {
     fun setFullscreen(on: Boolean)
     fun setFixedBrightness(on: Boolean)
     fun setFixedBrightnessLevel(level: Float)
+    fun setHdrBeam(on: Boolean)
+    fun setHdrBoost(boost: Float)
     fun setLingerBackground(on: Boolean)
     fun setViewLock(on: Boolean)
     fun isScopeRotationLocked(): Boolean

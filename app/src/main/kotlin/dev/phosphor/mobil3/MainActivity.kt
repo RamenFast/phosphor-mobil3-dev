@@ -167,6 +167,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
             PhosphorNative.surfaceCreatedOrChanged(holder.surface, w, h, resources.displayMetrics.density)
             // Restore the persisted focus whenever Android recreates the surface.
             PhosphorNative.setFocus(focusPref)
+            // A new surface is a new layer: it has to be asked for the extended range again.
+            applyHdrSurfaceRatio()
             reassertSourceWake()
         }
         override fun surfaceDestroyed(holder: SurfaceHolder) {
@@ -599,6 +601,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
             ui.localAutoGain = PhosphorNative.gainAutoNow()
             ui.gain = PhosphorNative.gainNow()
             ui.autoGain = ui.localAutoGain
+            ui.hdrState = PhosphorNative.hdrState()
+            ui.hdrHeadroom =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    display?.hdrSdrRatio ?: 1f
+                } else 1f
             val stats = if (dev.phosphor.mobil3.ui.GridData.needsStats(ui.hudMode, ui.gridData)) {
                 runCatching {
                     org.json.JSONObject(PhosphorNative.scopeStats())
@@ -1008,6 +1015,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("fullscreen", ui.fullscreen)
             putBoolean(dev.phosphor.mobil3.ui.FixedBrightnessPolicy.KEY_ON, ui.fixedBrightness)
             putFloat(dev.phosphor.mobil3.ui.FixedBrightnessPolicy.KEY_LEVEL, ui.fixedBrightnessLevel)
+            putBoolean(dev.phosphor.mobil3.ui.HdrBeamPolicy.KEY_ON, ui.hdrBeam)
+            putFloat(dev.phosphor.mobil3.ui.HdrBeamPolicy.KEY_BOOST, ui.hdrBoost)
             putBoolean("linger_background", ui.lingerBackground)
             putBoolean("view_lock", ui.viewLock)
             putInt("custom_count", ui.customCount)
@@ -1106,6 +1115,17 @@ class MainActivity : ComponentActivity(), ScopeActions {
             )
         )
         applyFixedBrightness()
+        ui.hdrBeam = p.getBoolean(
+            dev.phosphor.mobil3.ui.HdrBeamPolicy.KEY_ON,
+            dev.phosphor.mobil3.ui.HdrBeamPolicy.DEFAULT_ON,
+        )
+        ui.hdrBoost = dev.phosphor.mobil3.ui.HdrBeamPolicy.boost(
+            p.getFloat(
+                dev.phosphor.mobil3.ui.HdrBeamPolicy.KEY_BOOST,
+                dev.phosphor.mobil3.ui.HdrBeamPolicy.DEFAULT_BOOST,
+            )
+        )
+        applyHdrBeam()
         ui.viewLock = p.getBoolean("view_lock", false)
         scopeRotationLockState = p.getBoolean("scope_rotation_locked", true)
         lockedScopeOrientation = p.getInt(
@@ -1373,6 +1393,43 @@ class MainActivity : ComponentActivity(), ScopeActions {
             setFixedBrightness(true)
         } else {
             applyFixedBrightness()
+        }
+    }
+
+    // HDR beam. The renderer picks the surface, the window says it shows HDR, and the
+    // scope's layer asks the system for the range above SDR white.
+    private fun applyHdrBeam() {
+        PhosphorNative.setHdr(ui.hdrBeam, ui.hdrBoost)
+        val mode = if (ui.hdrBeam) ActivityInfo.COLOR_MODE_HDR else ActivityInfo.COLOR_MODE_DEFAULT
+        if (window.colorMode != mode) window.colorMode = mode
+        applyHdrSurfaceRatio()
+    }
+
+    private fun applyHdrSurfaceRatio() {
+        val ratio = dev.phosphor.mobil3.ui.HdrBeamPolicy.surfaceRatio(
+            ui.hdrBeam, ui.hdrBoost, Build.VERSION.SDK_INT,
+        ) ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val control = scopeSurface?.surfaceControl ?: return
+        if (!control.isValid) return
+        val transaction = android.view.SurfaceControl.Transaction()
+        transaction.setExtendedRangeBrightness(control, ratio, ratio).apply()
+        transaction.close()
+    }
+
+    override fun setHdrBeam(on: Boolean) {
+        ui.hdrBeam = on
+        prefs().edit { putBoolean(dev.phosphor.mobil3.ui.HdrBeamPolicy.KEY_ON, on) }
+        applyHdrBeam()
+    }
+
+    // Moving the slider takes over, like the other rules: it also turns HDR on.
+    override fun setHdrBoost(boost: Float) {
+        ui.hdrBoost = dev.phosphor.mobil3.ui.HdrBeamPolicy.boost(boost)
+        if (!ui.hdrBeam) {
+            setHdrBeam(true)
+        } else {
+            applyHdrBeam()
         }
     }
 
