@@ -505,6 +505,39 @@ turned a quarter. The sideways sketch is a separate layout.
 The photo is kept outside this repository. Nothing here is built or decided, and the small
 changes Ben has in mind are not listed yet.
 
+Ben, 12-03 15:20, on that reading:
+
+> Yeah, that was the idea
+
+(the sideways split)
+
+> Yes to the upright one aswell, although idk if implementing album artwork would really be
+> worth it/relevant?
+
+> was trying to think of 3 symbols, the TV with the little antenna for scope view/mode, and
+> the plug/cables for source/signal source, and then a settings wheel
+
+So the three symbols are confirmed: television = scope view or mode, plug = signal source,
+wheel = settings. Nexus had read the wheel as a sun.
+
+Read from the source on 12-03, not run:
+
+- The three symbols match the three keys on today's console (`ui/Console.kt`): MODE opens the
+  mode sheet, SRC opens the source sheet, and the handle key opens the overflow. The keys
+  already carry designators with the same meaning: V for the tube on MODE, J for the input
+  jack on SRC.
+- Settings is two presses today: the handle, then SETTINGS in the overflow. MODE and SRC are
+  one press each. A settings key of its own would make it one.
+- Album art already reaches the screen's state (`ScopeUiState.artwork`, set in
+  `MainActivity.kt`). No composable reads it, so nothing on the scope screen draws it.
+
+Nexus's opinion on album art, given to Ben: no as a picture. The scope is already the picture
+of the song, the title already names the track and opens the player, and the microphone has
+no cover. If the cover is ever used, colour is the better use. Without the art, the second
+corner of the sideways layout can hold the three symbols, with transport in the first.
+
+Ben has not answered that opinion. Nothing here is built or decided.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
