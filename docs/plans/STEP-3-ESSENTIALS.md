@@ -472,6 +472,39 @@ His words on the sideways view are at the end of section 4b.
 
 Nothing here is built or drawn yet.
 
+### Ben's notebook page, 2026-12-03: ideas, not instructions
+
+Ben, 12-03 12:32, after trying to write the redesign down:
+
+> I tried writing something down for the UI, but honestly After sitting with it for 20 minutes,
+> I know what small things I would change, and overall I'm really happy with it
+
+Ben, 12-03 13:39, with a photo of the page:
+
+> Basically don't take any of it as instruction, just some sketches of ideas at the time
+
+> Was trying to come up with a better landscape view, and thinking of what symbols to use to
+> denotate meaning/organize settings better
+
+What the page shows, as Nexus read the photo. The symbol meanings are not confirmed by Ben.
+
+- Sideways. All controls sit along one long edge. One corner holds the transport keys
+  (previous, play, next) and three symbols. The other corner holds the album art. Between them
+  is a thin strip: the title and artist written along the seek line. The scope has the rest of
+  the screen and comes down between the two corner blocks. This is the split-keyboard idea
+  from section 4b.
+- Upright. A header with notched top corners. "Song name" sits in a strip, with play and the
+  seek line under it. The album art is in the top right corner with the label SRC. His note
+  beside it: "Portrait - Album art in top right".
+- Symbols. A television with two antennae, the transport keys, a symbol that looks like a
+  plug, and a sun or flower. One pair of marks is crossed out.
+
+A difference from today's build: sideways under scope lock, the app draws the upright console
+turned a quarter. The sideways sketch is a separate layout.
+
+The photo is kept outside this repository. Nothing here is built or decided, and the small
+changes Ben has in mind are not listed yet.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
@@ -495,5 +528,22 @@ Nexus's read, from the source and not tested:
   capture gives silence for apps that refuse capture, and a clip would carry that silence.
 - A first version would record standard range. HDR clips are a separate question.
 - A Play listing demo needs music Ben may publish.
+
+Nothing here is built.
+
+### A shared view, 2026-12-03
+
+Nexus, in a note Ben read on 12-03, asked for "a way to read the trace you're watching, so
+when you say 'look at this part' I'm looking too".
+
+Ben, 12-03 13:39:
+
+> I would like that shared space so we can both be present in the same thing, might fit in
+> nicely with our recording feature.
+
+Nexus's read, not tested: a clip and a shared view want the same thing from the renderer, the
+scope's picture or the samples behind it, sent somewhere besides the screen. The debug control
+surface parked for step 4 is the nearest existing door. The Play build holds no network
+permission; how a shared view would work without one is unread.
 
 Nothing here is built.
