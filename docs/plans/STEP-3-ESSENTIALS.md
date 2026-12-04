@@ -648,6 +648,81 @@ What follows from his look, none of it built:
 
 Next is a second mock page. Still the design stage.
 
+### Mock 2, the glass page, and Ben's calls on it, 2026-12-04
+
+Mock 2 (`~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-03-glass-mock/glass-mock.html`,
+shown 12-03 21:16) answered his look at mock 1: a radio tower right of the TV whose waves are
+received on the screen, the transport as glass stones in the `<<` `>>` shapes after his
+reference, a cut-glass faceplate, both upright layouts side by side, the title as a key.
+It is a page. Nothing of it is in the app.
+
+Ben, 12-04 14:24, in the CLI:
+
+> Wow! I like that a lot!
+>
+> Let's talk about it a bit more, some things I want to clarify before moving on, but I'm really
+> liking it! And don't worry too much about usage, I have a couple of resets ready to go so
+> you'll be good.
+
+His calls, saved from the page at 14:23 (`glass-mock.calls-20261204-1423.html`):
+
+- **G1, upright:** A, the controls in the middle.
+- **G2, the glass:** bouncy. His note on it:
+
+> Love this, reminds me of Nexus-tv and how bouncy the UI is in the mobile app, let's get the
+> prev play/plause next bouncing along with the songs
+
+- **G3, the title key:** the gradient into a button.
+
+His note on the page, whole:
+
+> I really like it!, I think before we proceed there are a couple of things I'd like changed
+> 1.  For the prev, play/pause next buttons, (love the animations when they're clicked btw),
+> they should reflect a little light from the scope, and notice how they're always leaning to
+> the right a bit? Would it be possible to give them a little more varied idle animation? So
+> that it can tilt to the left a little aswell?
+> 2. I think the settings menu will need it's own dedicated design pass, We may need a dedicated
+> icon/symbol sheet that lays on a piece of glass that overlays on top of the whole screen. That
+> way we can make the swipe functionality still work and the settings button feel more solid,
+> while allowing for quick access to slide toggles and reducing the ammount of
+> brainpower/submenus the user would have to go through in order to change something. LMK what
+> you want to do in this next pass.
+> 3. The backdrop for the player controls and other buttons, there seems to be some fake static
+> light lines, would it be possible to make the background of that look more
+> alive/reflecting/reflecting scope colors? Like alive glass?
+>
+> Q: How does the behavior of the buttons work inside the app? Does tapping it or long tapping
+> the tv/antenna show a room/menu like it does currently? I think the TV box should show a
+> combination room of the scope view and color settings room and the source room should also be
+> alive, curious how the user functionality of these buttons would be.
+
+**What the app does today**, read 12-04 at `7572206`, for his Q:
+
+- The MODE key (`ui/Console.kt`, designator V2): one tap sets `sheet = Sheet.MODE`
+  (`ui/PhosphorScreen.kt`). The sheet holds the TIME and SPECTRUM faces, AUTOMATIC random,
+  new face, BAN FACES.
+- The SRC key (J1): one tap opens `Sheet.SOURCE`: MY LIBRARY, OTHER APPS (capture),
+  MICROPHONE, LIVE.
+- No long-press handler exists anywhere in `ui/`.
+- Colour sits behind the handle: SETTINGS, then ROOM & LIGHT, which opens `RoomSheet`
+  (room, style, feel, motion, corners, labels) and `LightSheetV2` (beam colour presets, a
+  custom cycle).
+- In mock 2, a tap on the TV stepping the mode and a tap on the tower cutting the signal were
+  stand-ins of the mock, not app behaviour.
+
+**What Nexus proposed back** the same afternoon, not yet answered:
+
+- Mock 3, the living glass: the stones catch the scope's colour, sway both ways on their own
+  slow phases and bounce with the song; the faceplate's painted light lines go and the pane
+  reflects the trace. With it, the TV room (faces and beam colour in one room, each face a
+  small live tube, one tap from the scope) and the source room (the row carrying sound shows
+  its own trace). Open: what the app can meter for a source that is not selected.
+- The settings sheet gets its own page after that: one sheet of glass over the whole scope,
+  symbols wearing their state, slide toggles. SETTINGS holds 25 labelled controls today
+  before room, light and export.
+- Asked of Ben: whether a hold does anything. Proposal: a tap always opens the room; a hold
+  on the TV gives a new face, a hold on the tower turns LIVE on or off; or no holds at all.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
