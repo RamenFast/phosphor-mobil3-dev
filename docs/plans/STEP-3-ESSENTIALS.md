@@ -536,7 +536,117 @@ of the song, the title already names the track and opens the player, and the mic
 no cover. If the cover is ever used, colour is the better use. Without the art, the second
 corner of the sideways layout can hold the three symbols, with transport in the first.
 
-Ben has not answered that opinion. Nothing here is built or decided.
+Ben answered at 15:27, quoting the colour line: "I agree." Nothing here is built or decided.
+
+### The mock page and Ben's look at it, 2026-12-03
+
+Ben, 15:27, the order for a mock:
+
+> Mock it, take away the quick settings menu and just have that settings wheel, let's see how
+> the mock turns out, see if you can't take some liberties in the mock style, I'll give it a
+> good look after, and incorporate something that makes the UI feel more alive, or, some of
+> that design direction you mentioned before, even if it doesn't change anything major,
+> prototyping is all
+
+The mock is one HTML page in Nexus's workshop (`phosphor-mobil3/2026-12-03-notebook-mock/`),
+not in this repo: today's screens beside a live canvas mock, sideways and upright, the quick
+settings menu gone and one settings wheel in its place. Read from the source for it: all eight
+things in today's quick settings menu (PiP, light, room, settings, FPS, HUD, GRID, AUTO PiP)
+already have a second place inside SETTINGS, so removing the menu loses no function.
+
+Ben's look, received 12-03 20:39. First reaction, before a walk:
+
+> Daaaaamn! that looks niiice!
+> Angle the plug towards the tv, make the tv have a little cable going towards the plug, and
+> make the plug into RCA cables or an antenna and the antenna waves being picked up by the tv,
+> one or the other ooh yeah, those little pulses being recieved
+>
+> just concept stuff for now, i like it though!
+
+After the walk, on the upright view:
+
+> Hmm, that settings menu icon in portrait is kinda hard to ignore, but I don't think we'll
+> need to
+>
+> For clicking the song title to open the current music app, that little arrow to the right
+> could be made into a sort of button/backdrop for the whole song title, and it looking more
+> like a button, or an ever increasing gradient from left to right until it turns into a
+> button, and then the settings button could live on the left of the song name. That's if we
+> wanted to keep the player controls in the middle with the deadspace as it currently is.
+>
+> Honestly tho, upon further consideration, I like the idea of turning the plug into a radio
+> tower sending off a signal to the right of the TV/SCOPE icon and having the two icons
+> interact, with the little signal pulses being recieved by the scope, and then keeping
+> controls in the middle, and then that same square of deadspace (which would make it easy to
+> swipe up into settings anyway) and then a settings icon on the right.
+>
+> Or simply controls still on the left and then the 3 buttons (tv, settings gear,
+> antenna/plug) to the right of it. Yeah, that might be the one most aligned with the
+> landscape view too, but I do kinda want to keep that middle control layout, looks kinda
+> nice. Hmm.
+
+On the menu going, and a dev-build item:
+
+> agreed. And the settings menu itself is going to get a bit more organized. Just wanna make
+> sure we're not duplicating functionality/making it hard to change the settings people would
+> want to easily change. I'm sure there are some *usage statistics* or a simple *counter
+> mechanism* for how often i adjust/change different setting items in my dev build, won't have
+> that tracking in the app, but honestly while we're still making it/dialing things it, it may
+> be useful to see so you can adjust how information is presented in the settings menu, with a
+> balance of category/frequency of use, and thinking of what categories/naming schemes would
+> fit best with my mind as the project goes along. Would be useful to have if it isn't built
+> yet.
+>
+> devbuild item.
+
+On the sideways split:
+
+> I really do like it <3 just be sure we still can open the currently playing track from a
+> tap, and the seek bar could also be responsive to the scope like the gain controls are. And
+> don't remove/forget the other information if I have that toggled on, that functionality
+> should still work (L and R information, xy45 etc).
+
+On the mock page's calls (N4, a quick row at the top of SETTINGS, he left unanswered):
+
+> N1: I like this, with additional feedback in chat. We're just designing, and collecting new
+> built out stuff. we *might* have to implement something for screen recording and
+> chromecast, not sure how we want to do that...
+>
+> N2: See above edits, overall I like it, but I think we could do a little bit more to make it
+> look like cut glass and I still want to retain that sliding settings effect. And that
+> settings wheel doesn't look quite right where it is.
+>
+> N3: See above, still in design/concept phase, getting there, but I'd like to see a design
+> mockup with the TV/Antenna and something like this for the play/pause and skip/previous,
+> really leaning on that glass look/appearance. We made a mockup before, it was based off how
+> some gamecube settings looked on the startup screen...
+
+His reference for the glass is a folder of renders in Nexus's workshop
+(`obs-deck/phosphor-glass-ref/`): play and pause as solid dark glass with a lit rim and a gold
+edge, and a version that bounces like the GameCube's boot cube. Ben, 20:41, on that folder:
+
+> And the gamecube reference images have a different previous and next style, I like the <<
+> and >> style though, just thought I would give that dir as a reference to work off off
+>
+> design stages love, lmk if there's anything to clarify ofc
+
+What follows from his look, none of it built:
+
+- The sideways split stands. It has to keep three things: a tap on the title opens the
+  playing track's app, the HUD text (L and R levels, mode and zoom) shows when it is toggled
+  on, and the seek bar should answer the signal the way the zoom dial's wire does.
+- The plug becomes a radio tower beside the TV. The tower sends, the TV receives the pulses.
+- Transport keeps the `<<` and `>>` shapes and takes the glass look from his reference.
+- Upright is open between two layouts: controls in the middle (TV and tower left, the dead
+  square, the wheel right), or controls left and the three symbols right as in the sideways
+  view. The wheel leaves the title row either way. The swipe up into SETTINGS stays.
+- The title becomes a visible key for opening the player.
+- Dev-build item: a counter of how often each settings item is changed, in dev builds only
+  and never in the store build, to guide how SETTINGS is grouped and named. Checked 12-03:
+  the app has no such counter.
+- Open, his: screen recording and Chromecast.
+
+Next is a second mock page. Still the design stage.
 
 ## Later: clips for sharing
 
