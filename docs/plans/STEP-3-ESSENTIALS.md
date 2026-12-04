@@ -723,6 +723,65 @@ His note on the page, whole:
 - Asked of Ben: whether a hold does anything. Proposal: a tap always opens the room; a hold
   on the TV gives a new face, a hold on the tower turns LIVE on or off; or no holds at all.
 
+### Mock 3, the living glass and the two rooms, 2026-12-04
+
+Ben, 12-04 14:44, on the hold question and the go:
+
+> Probably no holds at all right now, maybe an easter egg or something but good to know it was
+> just a stand in for the mockup
+
+> Alrighty, anything else you need for this next design mockup pass?
+
+So there are no holds: a tap opens the room, and the same symbol, the × or a tap outside closes
+it. Parked, Nexus's idea and not asked for: an easter egg where holding the TV degausses the
+tube.
+
+**The page**, shown to Ben 12-04 15:30:
+`~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-04-living-glass-mock/living-glass-mock.html`,
+source in `build/` beside it (`bash build/render.sh [full]`). It is a mock; nothing in it is
+in the app.
+
+**What it holds:**
+
+- The bench: the three stones in front of a live trace, with the nine beam colours and CUSTOM
+  beside them. Tapping a colour changes the trace, the floor and the glass together.
+- The stones: each face holds the scope's picture, flipped and blurred; the top walls take the
+  beam's colour; a gold kicker lights a wall turned to the right. They turn both ways, each on
+  its own clock (8.3, 7.1 and 9.4 seconds), and hop in turn on every beat, larger on the one.
+  The stand-in song is silent, 120 beats a minute.
+- The faceplate: the painted light lines of mock 2 are gone. The scope lies mirrored in the
+  plate, flattened; the beam's colour washes under the top edge; a ring leaves each stone as it
+  lands. The walking glint from the reference stays.
+- The TV opens FACE & LIGHT, one tap from the scope: the five faces the app ships (xy, xy45,
+  wave, ring, spec, from `ui/ScopeModel.kt`) as small live tubes, the die, BAN FACES, the nine
+  `BeamColors` presets by name, and CUSTOM.
+- The tower opens SOURCE: MY LIBRARY, OTHER APPS and MICROPHONE hung on a mast, LIVE at the
+  foot. Only the source carrying sound draws a wire. Still unread: whether the app could meter
+  a source that is not selected.
+- Three uprights (at rest, TV room open, source room open) and one sideways, where the rooms
+  rise at the right.
+
+**Nexus's choices in the mock, not asked of Ben:**
+
+- The bench has no TV and no tower; the colours took their place.
+- The light defaults to a stand-in CUSTOM cycle (Amber, Vaporwave, Ultraviolet), so the colour
+  changes without a tap.
+- The rooms are drawn as panes of glass: the scope shows through, blurred, and the top edge is
+  lit by the beam. Proposed as the material for the settings sheet.
+- The HUD reads `src · capture`, `deck`, `mic` or `no source`.
+- Considered and not built: dropping a real song onto the mock, so the hop is judged by ear.
+
+**Open calls on the page** (it saves them under
+`phosphor-mobil3-living-glass-mock-2026-12-04`):
+
+- M1, the hop on the beat: bigger, as mocked, or calmer. Nexus's pick: as mocked.
+- M2, the idle turn: both ways, both ways and smaller, or leaning right and still as in mock 2.
+  Nexus's pick: both ways.
+- M3, the two rooms: both yes, the TV room yes and the source room another pass, or another
+  pass on both. Nexus's pick: both.
+
+Next after Ben's calls: the settings sheet, on its own page.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
