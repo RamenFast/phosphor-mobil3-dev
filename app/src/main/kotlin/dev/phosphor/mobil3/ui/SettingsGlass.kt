@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -353,12 +352,13 @@ internal fun DoorsGrid(
 /**
  * The way back from an open door: its icon in a half-moon on the left edge, a glow in the
  * beam's colour, an arrow under it. It is as big as what a finger can hit (the page's back
- * box) and draws past that; the glass it lies on clips it.
+ * box) and draws past that; the glass it lies on clips it. [edge] is how far left of the page
+ * the glass's own border lies: the moon's flat side stands on that border, as the mock drew it.
  */
 @Composable
 internal fun DoorMoon(
     state: DoorGlassState, clock: BarClock, page: DoorPagePlan, cream: Color, beam: Color, reduced: Boolean,
-    modifier: Modifier = Modifier, onBack: () -> Unit = {},
+    modifier: Modifier = Modifier, edge: Float = 0f, onBack: () -> Unit = {},
 ) {
     val door = state.open ?: return
     val density = LocalDensity.current
@@ -383,7 +383,7 @@ internal fun DoorMoon(
         Triple(Stroke(1.2f * d), Stroke(1.5f * d), Stroke(GlassMath.glowWidth(1.5f * d, blur)))
     }
     Canvas(
-        modifier.offset(page.back.x.dp, page.back.y.dp).size(page.back.w.dp, page.back.h.dp)
+        modifier.offset((page.back.x - edge).dp, page.back.y.dp).size((page.back.w + edge).dp, page.back.h.dp)
             .semantics { contentDescription = "Back to all settings" }
             .clickable(interactionSource = moonTouch, indication = null, role = Role.Button) {
                 state.leave(clock.now())
@@ -456,7 +456,10 @@ internal fun DoorPage(
     rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier,
 ) {
     val door = state.open ?: return
-    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
+    // No clip of its own: the columns clip their scroll, and the moon's glow runs out to the
+    // glass's border, where the glass's own shape ends it. A box clipped here cut the glow on
+    // a hard line a little inside the border (seen on Ben's phone, 2026-12-05).
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value
         val full = remember(wide, widthDp) { Doors.grid(wide, widthDp).height }
         val heightDp = if (constraints.hasBoundedHeight) minOf(full, maxHeight.value) else full
@@ -495,7 +498,7 @@ internal fun DoorPage(
                     }
                 }
             }
-            DoorMoon(state, clock, page, cream, beam, reduced)
+            DoorMoon(state, clock, page, cream, beam, reduced, edge = Dim.sheetPad.value)
         }
     }
 }
