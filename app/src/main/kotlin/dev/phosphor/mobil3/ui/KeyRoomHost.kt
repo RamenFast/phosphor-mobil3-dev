@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -51,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -212,6 +214,17 @@ internal fun KeyRoomHost(
         frame.beam = beam
     }
     val scopeStep = if (whole) null else rememberScopeStep(openState.targetState, wide)
+    // What a whole room stands over is hidden by it, as the mock's blurred glass hides it.
+    val cover = if (whole) LocalGlassCover.current else null
+    if (cover != null) {
+        SideEffect { cover.keeps = paneAlpha }
+        DisposableEffect(cover) {
+            onDispose {
+                cover.pane = null
+                cover.keeps = { 1f }
+            }
+        }
+    }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -296,6 +309,12 @@ internal fun KeyRoomHost(
                     Box(
                         Modifier
                             .matchParentSize()
+                            .then(
+                                if (cover == null) Modifier else Modifier.onGloballyPositioned {
+                                    cover.pane = it
+                                    cover.moves++
+                                }
+                            )
                             .graphicsLayer { alpha = paneAlpha() }
                             .drawBehind { drawRoomPane(frame.signal(), KeyRoomPolicy.TINT_OVER_SCOPE) },
                     )

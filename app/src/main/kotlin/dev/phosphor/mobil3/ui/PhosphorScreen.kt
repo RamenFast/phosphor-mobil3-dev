@@ -257,6 +257,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     var focusValue by remember { mutableFloatStateOf(0.3f) }
     // The settings glass outlives its room, so the faders key brings back the door that was open.
     val settingsGlass = remember { DoorGlassState() }
+    val glassCover = remember { GlassCover() }
     val ribbon = remember { RibbonState() }
     // The dial's figure is the measured zoom whenever no finger is setting it.
     LaunchedEffect(state.gain, state.autoGain, ribbon.zoomHeld) {
@@ -416,6 +417,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         LocalUiUpright provides state.uprightQuadrant,
         LocalStageGeometry provides stageGeometry,
         LocalScopeAside provides scopeAside,
+        LocalGlassCover provides glassCover,
     ) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { stageGeometry.root = it }) {
             // Layer 0: the scope, full-bleed under everything. NEVER rotated by the
@@ -547,11 +549,14 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             // Layer 1a: read-only status band.
             // Band visibility: on is persistent, auto follows the console timer, and off hides it.
             if (state.bandMode == 0 || (state.bandMode == 1 && consoleShown)) {
-                StatusBand(
-                    state, p, reduced,
-                    hudVisible = state.hudMode == 0 ||
-                        (state.hudMode == 1 && consoleShown),
-                )
+                // The settings glass hides the lines it stands over, until it clears.
+                Box(Modifier.underGlass(glassCover)) {
+                    StatusBand(
+                        state, p, reduced,
+                        hudVisible = state.hudMode == 0 ||
+                            (state.hudMode == 1 && consoleShown),
+                    )
+                }
             }
 
             // The service-bench POST rides the warm-up (Annotated rooms only).
