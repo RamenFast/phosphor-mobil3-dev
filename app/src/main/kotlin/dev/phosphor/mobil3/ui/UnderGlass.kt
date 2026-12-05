@@ -10,9 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -21,7 +20,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 //    are lost behind the glass. Nothing blurs here, and the pane is thin enough to let them
 //    through as ghosts under the glass's own words (seen in the room pictures, 2026-12-05).
 //    So the words the pane stands over are drawn only as far as the pane has cleared: gone
-//    under a standing glass, back while a finger holds a slider and the scope shows through. ──
+//    under a standing glass, back while a finger holds a slider and the scope shows through.
+//    A line goes whole or stays whole: the tower's room with a queue under it rises until its
+//    top edge crosses the readout's first line, and a clip along that edge left the upper half
+//    of the words standing on the glass's rim (seen in the room pictures, 2026-12-05). ──
 
 internal object UnderGlass {
     /** How much of a word under the pane is drawn, for a pane keeping [keeps] of itself. */
@@ -29,6 +31,10 @@ internal object UnderGlass {
 
     /** Under this, nothing is drawn at all. */
     const val FAINTEST = 0.004f
+
+    /** Whether a pane at these edges, in a line's own space, lies over any of a [w] by [h] line. */
+    fun touches(left: Float, top: Float, right: Float, bottom: Float, w: Float, h: Float): Boolean =
+        left < w && right > 0f && top < h && bottom > 0f
 }
 
 /** Where the room that is up stands now, and how much of itself its pane keeps. */
@@ -46,7 +52,7 @@ internal class GlassCover {
 
 internal val LocalGlassCover = staticCompositionLocalOf<GlassCover?> { null }
 
-/** What this draws is hidden where [cover]'s pane stands over it, as far as the pane is whole. */
+/** A line that [cover]'s pane touches is hidden whole, as far as the pane is whole. */
 @Composable
 internal fun Modifier.underGlass(cover: GlassCover): Modifier {
     val here = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -62,18 +68,17 @@ internal fun Modifier.underGlass(cover: GlassCover): Modifier {
                 return@drawWithContent
             }
             val under = self.localBoundingBoxOf(pane, clipBounds = false)
-            val shows = UnderGlass.shows(cover.keeps())
-            clipRect(under.left, under.top, under.right, under.bottom, ClipOp.Difference) {
-                this@drawWithContent.drawContent()
+            if (!UnderGlass.touches(under.left, under.top, under.right, under.bottom, size.width, size.height)) {
+                drawContent()
+                return@drawWithContent
             }
+            val shows = UnderGlass.shows(cover.keeps())
             if (shows > UnderGlass.FAINTEST) {
-                clipRect(under.left, under.top, under.right, under.bottom) {
-                    drawIntoCanvas { canvas ->
-                        paint.alpha = shows
-                        canvas.saveLayer(under, paint)
-                        this@drawWithContent.drawContent()
-                        canvas.restore()
-                    }
+                drawIntoCanvas { canvas ->
+                    paint.alpha = shows
+                    canvas.saveLayer(Rect(0f, 0f, size.width, size.height), paint)
+                    drawContent()
+                    canvas.restore()
                 }
             }
         }

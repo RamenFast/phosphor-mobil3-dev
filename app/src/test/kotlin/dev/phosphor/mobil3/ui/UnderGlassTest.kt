@@ -33,12 +33,29 @@ class UnderGlassTest {
         assertTrue("cover.pane = null" in gone)
         val screen = source("PhosphorScreen.kt")
         assertTrue("LocalGlassCover provides glassCover," in screen)
-        val band = screen.substringAfter("Box(Modifier.underGlass(glassCover)) {").substringBefore("// The service-bench POST")
+        val band = screen.substringAfter("// Layer 1a: read-only status band.").substringBefore("// The service-bench POST")
         assertTrue("StatusBand(" in band)
+        // Line by line: every line of the band stands under the glass by itself.
+        val lines = source("Console.kt").substringAfter("fun StatusBand(").substringBefore("internal fun SeekRule(")
+        assertTrue("val cover = LocalGlassCover.current" in lines)
+        assertEquals(5, Regex("Mono\\(").findAll(lines).count())
+        assertEquals(5, Regex("\\.underCover\\(cover\\)").findAll(lines.substringBefore("private fun Modifier.underCover(")).count())
         // The trace itself is never hidden: it is what the glass is held clear to see.
         assertFalse("underGlass" in screen.substringBefore("// Layer 1a: read-only status band."))
         val draw = source("UnderGlass.kt").substringAfter(".drawWithContent {")
-        assertTrue("ClipOp.Difference" in draw)
-        assertTrue(draw.indexOf("ClipOp.Difference") < draw.indexOf("canvas.saveLayer(under, paint)"))
+        // Whole or not at all: no clip runs along the pane's edge through a word.
+        assertFalse("clipRect" in draw)
+        assertTrue(draw.indexOf("UnderGlass.touches(") < draw.indexOf("canvas.saveLayer(Rect(0f, 0f, size.width, size.height), paint)"))
+    }
+
+    @Test fun aLineThePaneTouchesAtAllIsUnderIt() {
+        // A line 300 by 40. The pane's edges are given in the line's own space.
+        assertTrue(UnderGlass.touches(-5f, 22f, 995f, 2000f, 300f, 40f))     // the pane's top edge crosses the line
+        assertTrue(UnderGlass.touches(-5f, -400f, 995f, 2000f, 300f, 40f))   // the line is deep under it
+        assertTrue(UnderGlass.touches(150f, -400f, 995f, 2000f, 300f, 40f))  // the pane's side crosses it
+        assertFalse(UnderGlass.touches(-5f, 40f, 995f, 2000f, 300f, 40f))    // the pane starts where the line ends
+        assertFalse(UnderGlass.touches(-5f, 64f, 995f, 2000f, 300f, 40f))    // the pane is below
+        assertFalse(UnderGlass.touches(300f, -400f, 995f, 2000f, 300f, 40f)) // the pane is beside
+        assertFalse(UnderGlass.touches(-900f, -400f, 0f, 2000f, 300f, 40f))
     }
 }

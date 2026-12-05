@@ -81,6 +81,8 @@ fun Modifier.burnInWalk(reduced: Boolean): Modifier {
 @Composable
 fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Boolean) {
     val landscape = LocalChromeLandscape.current
+    // Each line stands under the room's glass by itself: a line the pane touches goes whole.
+    val cover = LocalGlassCover.current
     Box(
         Modifier
             .fillMaxWidth()
@@ -104,13 +106,13 @@ fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Bo
                 if (state.noSignal) append("   ·   no signal")
             }
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                Mono(left, p.ink2.copy(alpha = 0.70f), Type.dataSm)
+                Mono(left, p.ink2.copy(alpha = 0.70f), Type.dataSm, Modifier.underCover(cover))
                 if (state.gridData) {
-                    Mono(GridData.line(state.gridReading, left = true), p.ink2, Type.dataXs)
-                    Mono(GridData.line(state.gridReading, left = false), p.ink2, Type.dataXs)
+                    Mono(GridData.line(state.gridReading, left = true), p.ink2, Type.dataXs, Modifier.underCover(cover))
+                    Mono(GridData.line(state.gridReading, left = false), p.ink2, Type.dataXs, Modifier.underCover(cover))
                 }
                 if (hudVisible && state.hudLine.isNotBlank()) {
-                    Mono(state.hudLine, p.muted.copy(alpha = 0.8f), Type.dataXs)
+                    Mono(state.hudLine, p.muted.copy(alpha = 0.8f), Type.dataXs, Modifier.underCover(cover))
                 }
             }
             val rolledMark = if (state.randomModeArmed) " ⚄" else ""
@@ -119,11 +121,14 @@ fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Bo
             val right = "${state.modeTag}$rolledMark · $gainTag"
             Mono(
                 right, p.ink2.copy(alpha = 0.70f), Type.dataSm,
-                Modifier.padding(start = Dim.gapLg).widthIn(max = 280.dp),
+                Modifier.padding(start = Dim.gapLg).widthIn(max = 280.dp).underCover(cover),
             )
         }
     }
 }
+
+@Composable
+private fun Modifier.underCover(cover: GlassCover?): Modifier = if (cover != null) underGlass(cover) else this
 
 // ── The seek rule: the wire and the title share one strip, slim to look at and a full
 //    lane to touch. A sideways drag anywhere in the strip seeks. The times left the plate
