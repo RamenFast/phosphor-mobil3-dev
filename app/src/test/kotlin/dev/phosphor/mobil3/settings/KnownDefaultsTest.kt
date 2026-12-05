@@ -226,6 +226,7 @@ class KnownDefaultsTest {
             listOf("pip_auto_enter", "pipAutoEnter", "setPipAutoEnter", "PictureInPicturePolicy.KEY", "PictureInPicturePolicy.autoEnter(p.all)"),
             listOf("controls_always_visible", "controlsAlwaysVisible", "setControlsAlwaysVisible", "dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.KEY", "dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.alwaysVisible(p.all)"),
             listOf("grid_data", "gridData", "setGridData", "dev.phosphor.mobil3.ui.GridData.KEY", "p.getBoolean(dev.phosphor.mobil3.ui.GridData.KEY, dev.phosphor.mobil3.ui.GridData.DEFAULT)"),
+            listOf("channel_marks", "channelMarks", "setChannelMarks", "dev.phosphor.mobil3.ui.ChannelMarks.KEY", "p.getBoolean(dev.phosphor.mobil3.ui.ChannelMarks.KEY, dev.phosphor.mobil3.ui.ChannelMarks.DEFAULT)"),
             listOf("double_tap_playback", "doubleTapPlayback", "setDoubleTapPlayback", "\"double_tap_playback\"", "p.getBoolean(\"double_tap_playback\", true)"),
             listOf("linger_background", "lingerBackground", "setLingerBackground", "BackgroundLifecyclePolicy.LINGER_KEY", "BackgroundLifecyclePolicy.linger(p.all)"),
         )
@@ -243,7 +244,7 @@ class KnownDefaultsTest {
         // The bar carries no quick toggles at all: every one of these lives in SETTINGS only.
         assertFalse(console.contains("AUTO PiP"))
         assertFalse(console.contains("pipAutoEnter"))
-        for (field in listOf("controlsAlwaysVisible", "gridData", "doubleTapPlayback", "lingerBackground")) {
+        for (field in listOf("controlsAlwaysVisible", "gridData", "channelMarks", "doubleTapPlayback", "lingerBackground")) {
             assertFalse(console.contains("!state.$field"), "$field has no quick toggle")
         }
     }

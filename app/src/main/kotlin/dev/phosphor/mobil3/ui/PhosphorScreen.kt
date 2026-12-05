@@ -168,6 +168,7 @@ interface ScopeActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setChannelMarks(on: Boolean)
     fun setGainAuto(on: Boolean)
     fun setViewLock(on: Boolean)
     fun setHudMode(mode: Int)
@@ -319,6 +320,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 actions.setGlowRandomRange(lo, hi)
             override fun setGrid(on: Boolean) = actions.setGrid(on)
             override fun setGridData(on: Boolean) = actions.setGridData(on)
+            override fun setChannelMarks(on: Boolean) = actions.setChannelMarks(on)
             override fun setHudMode(mode: Int) = actions.setHudMode(mode)
             override fun setFullscreen(on: Boolean) = actions.setFullscreen(on)
             override fun setFixedBrightness(on: Boolean) = actions.setFixedBrightness(on)
@@ -413,6 +415,9 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             // Picture-in-picture shows only the scope.
             if (state.pip) return@Box
+
+            // Layer 0¼: the LEFT · RIGHT marks, in the scope's own space like the scope itself.
+            ChannelMarksOverlay(state, p)
 
           // The chrome overlay — band, console, sheets, ribbon, stage — as one
           // unit. In the NEW mode it rotates to gravity around the pinned scope; the

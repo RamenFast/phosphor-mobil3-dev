@@ -48,6 +48,7 @@ class ScopeUiState {
     var grid by mutableStateOf(false)
     var gridData by mutableStateOf(GridData.DEFAULT)
     var gridReading by mutableStateOf<GridData.Reading?>(null)
+    var channelMarks by mutableStateOf(ChannelMarks.DEFAULT)
     var beamRandomArmed by mutableStateOf(false)
     var beamRandomLo by mutableFloatStateOf(6.0f)
     var beamRandomHi by mutableFloatStateOf(20.0f)

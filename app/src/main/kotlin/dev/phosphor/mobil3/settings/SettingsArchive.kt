@@ -80,6 +80,7 @@ object SettingsArchive {
         "glow_random_range" to rangeString(0f, 0.98f),
         "grid" to Spec(Kind.BOOLEAN),
         "grid_data" to Spec(Kind.BOOLEAN),
+        "channel_marks" to Spec(Kind.BOOLEAN),
         "focus" to floatRange(0.3f, 3f),
         "room" to string(80) { it.matches(Regex("[a-zA-Z0-9_.-]+")) },
         "auto_gain" to Spec(Kind.BOOLEAN),

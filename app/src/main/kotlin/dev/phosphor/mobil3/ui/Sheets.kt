@@ -937,6 +937,11 @@ fun SettingsSheet(
                 }
             }
             Spacer(Modifier.height(6.dp))
+            // Which way each channel draws, marked on the scope itself.
+            ChipCell("LEFT · RIGHT MARKS · " + if (state.channelMarks) "on" else "off",
+                active = state.channelMarks, p = p, small = true,
+            ) { actions.setChannelMarks(!state.channelMarks) }
+            Spacer(Modifier.height(6.dp))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wideEnoughForOneRow = maxWidth >= 480.dp
                 val fullscreen: @Composable () -> Unit = {
@@ -1185,6 +1190,7 @@ interface SheetActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setChannelMarks(on: Boolean)
     fun setHudMode(mode: Int)
     fun openRoom()
     fun openLight()
