@@ -10,20 +10,25 @@ import kotlin.test.*
 class RoomStyleOverrideTest {
     private val styles = listOf(CarvedStyle, VoidStyle, BenchStyle, GlassStyle)
 
-    @Test fun theLookDoorHoldsTheRoomsTheFourOverridesAndTheOneSample() {
+    @Test fun theLookDoorHoldsTheThemeAndTheFourOverridesAsTheMockDrawsThem() {
         // Source structure only. The room sheet is gone: its tiles and its STYLE footer stand behind the LOOK door.
         val sheets = phase9Source("ui/Sheets.kt")
         assertFalse("fun RoomSheet(" in sheets)
         assertFalse("LazyVerticalGrid(" in sheets)
         val look = sheets.substringAfter("val lookRoom: @Composable").substringBefore("val backup: @Composable")
-        assertTrue("Rooms.forEach { room ->" in look)
-        assertTrue("RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }" in look)
+        // THEME is three plain chips, like every other choice (Ben, 2026-12-05: the mock's buttons, honestly).
+        assertTrue("GlassChoice(\"THEME\", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p) {" in look)
+        assertTrue("actions.setRoom(Rooms[it])" in look)
+        assertFalse("RoomChip(" in sheets)
         for (field in listOf("character = StyleChoices.feel[it]", "motion = StyleChoices.motion[it]",
             "radiusDp = StyleChoices.corners[it]", "designators = StyleChoices.labels[it]")) {
             assertTrue("state.styleOverride = state.styleOverride.copy($field)" in look, field)
         }
-        assertEquals(1, Regex("LiveStyleSample\\(theme, reduced, state.styleOverride\\)").findAll(look).count())
-        assertTrue("SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookSample)" in sheets)
+        // The sample card is gone: it wore a dress that only the manual still wears. The note says what each choice reaches.
+        assertFalse("LiveStyleSample" in sheets)
+        assertFalse("fun LiveStyleSample(" in phase9Source("ui/Controls.kt"))
+        assertTrue("CORNERS rounds the manual's card." in look)
+        assertTrue("SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookLight)" in sheets)
     }
 
     @Test fun everyValueOfAChoiceGoesByTheWordTheDesignShowed() {
@@ -31,14 +36,6 @@ class RoomStyleOverrideTest {
         assertEquals(listOf("match", "eased", "cut", "detented", "springy"), StyleChoices.motion.map(StyleChoices::motionWord))
         assertEquals(listOf("match", "0dp", "8dp", "12dp"), StyleChoices.corners.map(StyleChoices::cornersWord))
         assertEquals(listOf("match", "part-nos", "plain"), StyleChoices.labels.map(StyleChoices::labelsWord))
-    }
-
-    @Test fun sampleReadsAnimatedOffsetDuringPlacementInsteadOfComposition() {
-        val sample = phase9Source("ui/Controls.kt").substringAfter("internal fun LiveStyleSample(")
-            .substringBefore("internal fun Modifier.sliderTrack")
-        assertTrue(".offset { IntOffset(travel.roundToPx(), 0) }" in sample)
-        assertFalse(".offset(x = travel)" in sample)
-        assertTrue("if (active && !reduced) 8.dp else 0.dp" in sample)
     }
 
     @Test fun nullOverridesFollowEachRoomAndUnknownRoomsKeepFallback() {
@@ -127,23 +124,11 @@ class RoomStyleOverrideTest {
         }
     }
 
-    @Test fun productionProviderAndSingleSampleReadEffectiveStyleAndCurrentState() {
+    @Test fun productionProviderReadsEffectiveStyleAndCurrentState() {
         val screen = phase9Source("ui/PhosphorScreen.kt")
         assertTrue(".style.overridden(state.styleOverride)" in screen)
         assertTrue("LocalRoomStyle provides style" in screen)
         val sheets = phase9Source("ui/Sheets.kt")
         assertEquals(4, Regex("state.styleOverride = state.styleOverride.copy\\(").findAll(sheets).count())
-        assertEquals(1, Regex("LiveStyleSample\\(theme, reduced, state.styleOverride\\)").findAll(sheets).count())
-        val sample = phase9Source("ui/Controls.kt").substringAfter("internal fun LiveStyleSample(").substringBefore("internal fun Modifier.sliderTrack")
-        assertTrue("val style = LocalRoomStyle.current" in sample)
-        assertTrue("LaunchedEffect(overrides)" in sample)
-        assertTrue("active && !reduced" in sample)
-        assertTrue("styleSpec(reduced, style, Motion.settle)" in sample)
-        assertTrue("style.cornerRadius" in sample)
-        assertTrue("style.panelAlphaScale" in sample)
-        assertTrue("style.densityScale" in sample)
-        assertTrue("style.designators" in sample)
-        assertFalse("PhosphorNative" in sample)
-        assertFalse("rememberInfiniteTransition" in sample)
     }
 }

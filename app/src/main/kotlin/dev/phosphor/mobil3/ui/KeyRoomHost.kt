@@ -214,8 +214,9 @@ internal fun KeyRoomHost(
         frame.beam = beam
     }
     val scopeStep = if (whole) null else rememberScopeStep(openState.targetState, wide)
-    // What a whole room stands over is hidden by it, as the mock's blurred glass hides it.
-    val cover = if (whole) LocalGlassCover.current else null
+    // What a room stands over is hidden by it, as the mock's blurred glass hides it: the settings
+    // glass always, and the tower's room when it has grown up into the readout's lines.
+    val cover = LocalGlassCover.current
     if (cover != null) {
         SideEffect { cover.keeps = paneAlpha }
         DisposableEffect(cover) {

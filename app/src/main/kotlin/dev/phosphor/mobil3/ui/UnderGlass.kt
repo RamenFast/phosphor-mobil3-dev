@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 
-// ── Under the settings glass. The mock's pane blurs what lies under it, so the readout's lines
+// ── Under a room's glass. The mock's pane blurs what lies under it, so the readout's lines
 //    are lost behind the glass. Nothing blurs here, and the pane is thin enough to let them
 //    through as ghosts under the glass's own words (seen in the room pictures, 2026-12-05).
 //    So the words the pane stands over are drawn only as far as the pane has cleared: gone
@@ -31,10 +31,10 @@ internal object UnderGlass {
     const val FAINTEST = 0.004f
 }
 
-/** Where a room that takes the glass whole stands now, and how much of itself its pane keeps. */
+/** Where the room that is up stands now, and how much of itself its pane keeps. */
 @Stable
 internal class GlassCover {
-    /** The pane, or null while no such room is up. */
+    /** The pane, or null while no room is up. */
     var pane: LayoutCoordinates? by mutableStateOf(null)
 
     /** Counts the pane's moves, so what is under it is drawn again as it rises and leaves. */

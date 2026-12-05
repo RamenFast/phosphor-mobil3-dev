@@ -23,9 +23,10 @@ class UnderGlassTest {
         assertTrue(UnderGlass.shows(0.999f) < UnderGlass.FAINTEST)
     }
 
-    @Test fun onlyARoomThatTakesTheGlassWholeCoversAndTheBandIsWhatItCovers() {
+    @Test fun theRoomThatIsUpCoversAndTheBandIsWhatItCovers() {
         val room = source("KeyRoomHost.kt")
-        assertTrue("val cover = if (whole) LocalGlassCover.current else null" in room)
+        // Every room: the tower's grows up into the readout's lines when a queue stands under it.
+        assertTrue("val cover = LocalGlassCover.current" in room)
         assertTrue("SideEffect { cover.keeps = paneAlpha }" in room)
         // A room that has left covers nothing.
         val gone = room.substringAfter("DisposableEffect(cover) {").substringBefore("BoxWithConstraints(")

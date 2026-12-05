@@ -804,13 +804,9 @@ internal fun SettingsRoom(
         // sheet these lived in is gone: a room is one tap from the door now, and FEEL, MOTION,
         // CORNERS and LABELS no longer cycle blind. The beam's colour keeps its place in the TV key's room.
         val lookRoom: @Composable () -> Unit = {
-            Column(Modifier.glassRow().padding(top = 4.dp)) {
-                Mono("THEME", p.ink, glassSp(GlassType.NAME))
-                ChipRows(Modifier.fillMaxWidth()) {
-                    Rooms.forEach { room ->
-                        RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }
-                    }
-                }
+            // Three plain chips, as the mock draws them: the chrome behind the glass shows the theme at one tap.
+            GlassChoice("THEME", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p) {
+                actions.setRoom(Rooms[it])
             }
         }
         val lookFeel: @Composable () -> Unit = {
@@ -831,17 +827,19 @@ internal fun SettingsRoom(
                 state.styleOverride = state.styleOverride.copy(designators = StyleChoices.labels[it])
             }
         }
-        val lookSample: @Composable () -> Unit = {
+        val lookLight: @Composable () -> Unit = {
             GlassKey("light · beam color", p, glyph = SettingsGlyph.BeamColor, leads = true) {
                 actions.openLight()
             }
-            // The sample wears the room's own palette, not the glass's: it is a window onto the dress being chosen.
-            LiveStyleSample(theme, reduced, state.styleOverride)
+            // What each choice reaches now that the bar and the rooms are drawn one way (2026-12-05).
             GlassNote(
-                "FEEL sets the chrome defaults. MOTION, CORNERS and LABELS override them. Match follows FEEL, or the room when FEEL matches.",
+                "FEEL sets how things move, the bar's see-through and the notes' type. MOTION and LABELS " +
+                    "override it: LABELS writes part numbers on the bar's keys. CORNERS rounds the manual's card. " +
+                    "match follows FEEL, or the theme where FEEL matches too.",
                 p,
             )
         }
+
         val backup: @Composable () -> Unit = {
             GlassKey("EXPORT SETTINGS", p) { actions.exportSettings() }
             GlassKey("IMPORT SETTINGS", p) { actions.importSettings() }
@@ -893,7 +891,7 @@ internal fun SettingsRoom(
             SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
             SettingsDoor.AWAY -> listOf(pip, linger)
             SettingsDoor.RATE -> listOf(frameRate, beamRate)
-            SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookSample)
+            SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookLight)
             SettingsDoor.CAMERA -> listOf(camera)
             SettingsDoor.BACKUP -> listOf(backup)
             SettingsDoor.HELP -> listOf(help)
