@@ -213,7 +213,6 @@ internal class PlateScratch {
 private object PlateInk {
     val PINK = Color(0xFFFFC4DA)
     val GOLD = Color(0xFFF1BF40)
-    val SPARK = Color(0xFFFFF6E8)
 }
 
 /** The faceplate: glass that takes the beam's colour under its top edge, and a cut bevel. */
@@ -305,15 +304,8 @@ private fun DrawScope.drawPlate(
             else PlateInk.PINK.copy(alpha = 0.08f + 0.36f * pink),
         )
     }
-    // Where two facets of the top edge meet, the cut throws a spark.
-    val sparkInk = PlateInk.SPARK.copy(alpha = (0.34f + 0.5f * env).coerceAtMost(1f))
-    val sparkR = (3.4f + 2.2f * env) * d
-    for (i in 0 until plan.topCount) {
-        val mx = (o[2 * i] + inn[2 * i]) / 2f * d
-        val my = (o[2 * i + 1] + inn[2 * i + 1]) / 2f * d
-        drawLine(sparkInk, Offset(mx - sparkR, my), Offset(mx + sparkR, my), 0.8f * d)
-        drawLine(sparkInk, Offset(mx, my - sparkR), Offset(mx, my + sparkR), 0.8f * d)
-    }
+    // The mock threw a small cross of light where two facets of the top edge meet. Ben,
+    // 2026-12-05, circling them on his phone: "remove the cross stuff". The corners are plain.
     drawPath(s.outline, ink.copy(alpha = 0.4f), style = hair)
     drawPath(s.top, ink.copy(alpha = 0.8f), style = hair)
     drawPath(s.inner, ink.copy(alpha = 0.15f), style = hair)
