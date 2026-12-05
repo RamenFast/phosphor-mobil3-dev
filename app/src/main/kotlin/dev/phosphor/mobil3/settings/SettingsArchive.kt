@@ -114,6 +114,7 @@ object SettingsArchive {
         },
         "cycle_seconds" to floatRange(0.1f, 60f),
         "cycle_per_track" to Spec(Kind.BOOLEAN),
+        "cycle_on" to Spec(Kind.BOOLEAN),
     )
 
     private fun rangeString(min: Float, max: Float) = string(80) { text ->

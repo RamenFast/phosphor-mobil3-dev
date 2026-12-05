@@ -32,6 +32,7 @@ class KnownDefaultsTest {
         assertEquals(3f, state.cycleSeconds)
         assertEquals(0, state.customCount)
         assertFalse(state.cyclePerTrack)
+        assertTrue(state.cycleOn)
         // Picker samples remain inactive. They are not recovered user colors.
         assertEquals(3, state.customColors.size)
     }
@@ -98,6 +99,7 @@ class KnownDefaultsTest {
             "putInt(\"custom_count\", ui.customCount)",
             "putFloat(\"cycle_seconds\", ui.cycleSeconds)",
             "putBoolean(\"cycle_per_track\", ui.cyclePerTrack)",
+            "putBoolean(\"cycle_on\", ui.cycleOn)",
         )) assertTrue(save.contains(write), write)
         assertFalse(save.contains("putString(\"custom_rgb\""))
     }
@@ -200,7 +202,10 @@ class KnownDefaultsTest {
         assertTrue(custom.contains("if (customRgb != null) {\n            ui.customColors ="))
         assertTrue(custom.contains("ui.customCount = if (customRgb != null) customCount else 0"))
         assertTrue(custom.contains("PhosphorNative.setCustomBeam(customRgb?.toFloatArray() ?: FloatArray(9), ui.customCount)"))
-        assertTrue(custom.contains("PhosphorNative.setBeamCycle(ui.cycleSeconds, ui.cyclePerTrack)"))
+        // The CYCLE switch (Ben, 2026-12-05): off reaches the engine as a held colour.
+        assertTrue(custom.contains("PhosphorNative.setBeamCycle(ui.cycleSeconds, CycleClock.nativePerTrack(ui.cycleOn, ui.cyclePerTrack))"))
+        assertTrue(custom.contains("ui.cycleOn = p.getBoolean(\"cycle_on\", true)"))
+        assertTrue(custom.contains("p.contains(\"cycle_on\"), p.getBoolean(\"cycle_per_track\", false),"))
         assertTrue(custom.indexOf("ui.customCount =") < custom.indexOf("PhosphorNative.setCustomBeam("))
         assertFalse(custom.contains("putString(\"custom_rgb\""))
         assertFalse(custom.contains("setCustomBeam(ui.customColors"))

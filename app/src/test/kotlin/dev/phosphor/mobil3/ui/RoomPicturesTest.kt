@@ -302,6 +302,7 @@ internal class StillActions(
     override fun setFocus(focus: Float) {}
     override fun setCustomBeam(colors: List<Color>, count: Int) { state.customColors = colors; state.customCount = count }
     override fun setBeamCycle(seconds: Float, perTrack: Boolean) { state.cycleSeconds = seconds; state.cyclePerTrack = perTrack }
+    override fun setCycleOn(on: Boolean) { state.cycleOn = on }
     override fun setBeamEnergy(e: Float) { state.beamEnergy = e }
     override fun setGlow(g: Float) { state.glow = g }
     override fun tapBeamRandom() { state.beamRandomArmed = !state.beamRandomArmed }

@@ -10,7 +10,7 @@ import kotlin.math.pow
 //    may land for it. One source for the drawing, the taps and the tests. (0, 0) is the pane's
 //    own top-left corner. ──
 
-internal enum class RoomKey { Face, FaceDie, Ban, Light, LightDie, Slot, Count, Sv, Hue, Timer, Track, Leg }
+internal enum class RoomKey { Face, FaceDie, Ban, Light, LightDie, Slot, Count, Sv, Hue, CycleSwitch, Timer, Track, Leg }
 
 /** One pressable thing: where it is drawn and where a finger may land for it. dp, pane space. */
 internal class RoomCell(val key: RoomKey, val index: Int, val box: BarBox, val touch: BarBox)
@@ -98,8 +98,10 @@ internal object FaceLightLayout {
             add(RoomKey.Sv, 0, x0, 248f, iw, 68f)
             add(RoomKey.Hue, 0, x0, 322f, iw, 12f)
             labels.add(RoomLabel("CYCLE", x0, 361f))
-            add(RoomKey.Timer, 0, x0 + 50f, 346f, 56f, 22f)
-            add(RoomKey.Track, 0, x0 + 106f, 346f, 56f, 22f)
+            // The switch stands right of the word and left of TIMER (Ben, 2026-12-05).
+            add(RoomKey.CycleSwitch, 0, x0 + 36f, 346f, 22f, 22f)
+            add(RoomKey.Timer, 0, x0 + 62f, 346f, 50f, 22f)
+            add(RoomKey.Track, 0, x0 + 112f, 346f, 50f, 22f)
             add(RoomKey.Leg, 0, x0 + 176f, 346f, iw - 176f, 22f)
         } else {
             val fw = WIDE_FACE_W + max(0f, width - WIDE_DRAWN_W) * 0.25f
@@ -122,8 +124,9 @@ internal object FaceLightLayout {
             add(RoomKey.Sv, 0, rx, 138f, rw, 60f)
             add(RoomKey.Hue, 0, rx, 203f, rw, 11f)
             labels.add(RoomLabel("CYCLE", rx, 239f))
-            add(RoomKey.Timer, 0, rx + 50f, 224f, 56f, 22f)
-            add(RoomKey.Track, 0, rx + 106f, 224f, 56f, 22f)
+            add(RoomKey.CycleSwitch, 0, rx + 36f, 224f, 22f, 22f)
+            add(RoomKey.Timer, 0, rx + 62f, 224f, 50f, 22f)
+            add(RoomKey.Track, 0, rx + 112f, 224f, 50f, 22f)
             add(RoomKey.Leg, 0, rx + 176f, 224f, rw - 176f, 22f)
         }
         val height = if (wide) WIDE_HEIGHT else UPRIGHT_HEIGHT

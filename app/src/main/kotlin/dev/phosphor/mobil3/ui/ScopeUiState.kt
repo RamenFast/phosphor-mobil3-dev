@@ -110,6 +110,7 @@ var bestiaryFound by mutableStateOf(false)
     var customCount by mutableIntStateOf(0)
     var cycleSeconds by mutableFloatStateOf(3.0f)
     var cyclePerTrack by mutableStateOf(false)
+    var cycleOn by mutableStateOf(true)
 
     private var randomModeRequest: (() -> Unit)? = null
     fun bindRandomModeRequest(request: () -> Unit) { randomModeRequest = request }

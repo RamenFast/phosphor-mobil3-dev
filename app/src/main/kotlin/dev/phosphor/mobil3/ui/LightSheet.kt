@@ -29,7 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +71,7 @@ internal fun LightCells(
     onLightDie: () -> Unit,
     onCustomChange: (List<Color>, Int) -> Unit,
     onCycleChange: (Float, Boolean) -> Unit,
+    onCycleOn: (Boolean) -> Unit,
     epilepsyAcknowledged: () -> Boolean,
     ackEpilepsy: () -> Unit,
 ) {
@@ -82,7 +87,10 @@ internal fun LightCells(
     }
     val customChange by rememberUpdatedState(onCustomChange)
     val custom = state.customCount > 0
-    val cycles = state.customCount >= 2
+    // The clock has work when there are two colours to walk between or a die is armed, and
+    // it does that work while its switch is on.
+    val alive = CycleClock.alive(state.customCount, state.lightRandomArmed, state.randomModeArmed)
+    val cycles = alive && state.cycleOn
     val presets = remember { BeamColors.map { it.color } }
     val d = LocalDensity.current.density
 
@@ -244,29 +252,44 @@ internal fun LightCells(
             .drawBehind { drawHueRule(hueBox, shown[0], fade) },
     )
 
-    // ── CYCLE: it needs two colours to walk between. TIMER walks on its own clock, one LEG
-    //    a colour; TRACK holds a colour and steps when the song changes. ──
+    // ── CYCLE: the clock for two or three colours of one's own and for any armed die.
+    //    Its switch turns it on and off. TIMER steps on its own clock, one LEG a step;
+    //    TRACK holds and steps when the song changes. A tap on either turns the clock on. ──
+    RoomCellNode(
+        plan.cell(RoomKey.CycleSwitch), frame, if (cycles) "Cycle, on" else "Cycle, off",
+        enabled = alive, dim = !alive,
+        onClick = { onCycleOn(!state.cycleOn) },
+    ) { box, s, flash ->
+        drawRoomKey(box, cycles, s, flash)
+        drawPowerSign(box, if (cycles) s.beam.copy(alpha = 0.95f) else roomCream(0.6f))
+    }
     val timer = plan.cell(RoomKey.Timer)
     val onTimer = cycles && !state.cyclePerTrack
     RoomCellNode(
         timer, frame, if (onTimer) "Cycle on a timer, chosen" else "Cycle on a timer",
-        enabled = cycles, dim = !cycles,
-        onClick = { requestCycle(state.cycleSeconds, false) },
-    ) { box, s, flash -> drawRoomKey(box, state.customCount >= 2 && !state.cyclePerTrack, s, flash) }
+        enabled = alive, dim = !alive,
+        onClick = {
+            if (!state.cycleOn) onCycleOn(true)
+            requestCycle(state.cycleSeconds, false)
+        },
+    ) { box, s, flash -> drawRoomKey(box, onTimer, s, flash) }
     RoomWord(
         "TIMER", timer.box.cx, timer.box.cy + 3.5f, 9.5f,
-        (if (onTimer) beam else roomCream(0.72f)).faded(if (cycles) 1f else DIM), anchor = 0.5f,
+        (if (onTimer) beam else roomCream(0.72f)).faded(if (alive) 1f else DIM), anchor = 0.5f,
     )
     val track = plan.cell(RoomKey.Track)
     val onTrack = cycles && state.cyclePerTrack
     RoomCellNode(
         track, frame, if (onTrack) "Cycle by track, chosen" else "Cycle by track",
-        enabled = cycles, dim = !cycles,
-        onClick = { requestCycle(state.cycleSeconds, true) },
-    ) { box, s, flash -> drawRoomKey(box, state.customCount >= 2 && state.cyclePerTrack, s, flash) }
+        enabled = alive, dim = !alive,
+        onClick = {
+            if (!state.cycleOn) onCycleOn(true)
+            requestCycle(state.cycleSeconds, true)
+        },
+    ) { box, s, flash -> drawRoomKey(box, onTrack, s, flash) }
     RoomWord(
         "TRACK", track.box.cx, track.box.cy + 3.5f, 9.5f,
-        (if (onTrack) beam else roomCream(0.72f)).faded(if (cycles) 1f else DIM), anchor = 0.5f,
+        (if (onTrack) beam else roomCream(0.72f)).faded(if (alive) 1f else DIM), anchor = 0.5f,
     )
     LegRule("LEG", state.cycleSeconds, 0.1f, 60f, leg, frame, beam, enabled = onTimer) { v ->
         requestCycle(v, state.cyclePerTrack)
@@ -274,6 +297,17 @@ internal fun LightCells(
 }
 
 private fun Color.faded(by: Float): Color = copy(alpha = alpha * by)
+
+/** The power sign: a ring open at the top, and the bar standing in the opening. */
+private fun DrawScope.drawPowerSign(box: Rect, ink: Color) {
+    val dp = 1.dp.toPx()
+    val cx = (box.left + box.right) / 2f
+    val cy = (box.top + box.bottom) / 2f + 0.5f * dp
+    val r = 4.5f * dp
+    val stroke = Stroke(1.3f * dp, cap = StrokeCap.Round)
+    drawArc(ink, -50f, 280f, false, Offset(cx - r, cy - r), Size(2f * r, 2f * r), style = stroke)
+    drawLine(ink, Offset(cx, cy - 6f * dp), Offset(cx, cy - 0.5f * dp), 1.3f * dp, StrokeCap.Round)
+}
 
 /** How long each colour holds on the timer, on a rule that reads evenly from 0.1 s to a minute. */
 @Composable

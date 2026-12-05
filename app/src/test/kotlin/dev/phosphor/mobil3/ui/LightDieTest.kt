@@ -16,10 +16,11 @@ class LightDieTest {
         assertEquals(1, Regex(Regex.escape("\"light_random_armed\" to Spec(Kind.BOOLEAN)")).findAll(archive).count())
     }
 
-    @Test fun anArmedDieRollsNowAndOnEveryNewTrackAmongThePresets() {
+    @Test fun anArmedDieRollsNowAndThenWithTheCycleClockAmongThePresets() {
         val activity = phase9Source("MainActivity.kt")
         val track = activity.substringAfter("private fun acceptTrackTitle(").substringBefore("private fun armAndRollRandomMode(")
-        assertTrue("if (ui.lightRandomArmed) rollLight()" in track)
+        // Since 2026-12-05 the CYCLE row's clock decides when: TRACK is each new song.
+        assertTrue("if (onTrack && ui.lightRandomArmed) rollLight()" in track)
         val tap = activity.substringAfter("override fun tapLightRandom() {").substringBefore("override fun setFps(")
         assertTrue("ui.lightRandomArmed = !ui.lightRandomArmed" in tap)
         assertTrue("if (ui.lightRandomArmed) rollLight()" in tap)

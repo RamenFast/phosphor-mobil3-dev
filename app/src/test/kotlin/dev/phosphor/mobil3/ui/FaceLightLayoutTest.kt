@@ -32,13 +32,13 @@ class FaceLightLayoutTest {
     @Test fun everyKeyIsPresentExactlyOnce() {
         val counts = mapOf(
             RoomKey.Face to 5, RoomKey.FaceDie to 1, RoomKey.Ban to 1, RoomKey.Light to 9, RoomKey.LightDie to 1,
-            RoomKey.Slot to 3, RoomKey.Count to 3, RoomKey.Sv to 1, RoomKey.Hue to 1, RoomKey.Timer to 1,
+            RoomKey.Slot to 3, RoomKey.Count to 3, RoomKey.Sv to 1, RoomKey.Hue to 1, RoomKey.CycleSwitch to 1, RoomKey.Timer to 1,
             RoomKey.Track to 1, RoomKey.Leg to 1,
         )
-        assertEquals(12, counts.size)
+        assertEquals(13, counts.size)
         assertEquals(RoomKey.entries.toSet(), counts.keys)
         for (p in plans()) {
-            assertEquals(28, p.cells.size, name(p))
+            assertEquals(29, p.cells.size, name(p))
             for ((key, n) in counts) {
                 val mine = p.cells.filter { it.key == key }
                 assertEquals(n, mine.size, "${name(p)} $key")
@@ -127,8 +127,10 @@ class FaceLightLayoutTest {
         assertBox("Count3", p.cell(RoomKey.Count, 3).box, 14f + 328f - 32f, 215f, 32f, 22f)
         assertBox("Sv", p.cell(RoomKey.Sv).box, 14f, 248f, 328f, 68f)
         assertBox("Hue", p.cell(RoomKey.Hue).box, 14f, 322f, 328f, 12f)
-        assertBox("Timer", p.cell(RoomKey.Timer).box, 64f, 346f, 56f, 22f)
-        assertBox("Track", p.cell(RoomKey.Track).box, 120f, 346f, 56f, 22f)
+        // Ben, 2026-12-05: the switch stands "to the left of timer and right of cycle".
+        assertBox("CycleSwitch", p.cell(RoomKey.CycleSwitch).box, 50f, 346f, 22f, 22f)
+        assertBox("Timer", p.cell(RoomKey.Timer).box, 76f, 346f, 50f, 22f)
+        assertBox("Track", p.cell(RoomKey.Track).box, 126f, 346f, 50f, 22f)
         assertBox("Leg", p.cell(RoomKey.Leg).box, 190f, 346f, 152f, 22f)
     }
 
@@ -157,8 +159,9 @@ class FaceLightLayoutTest {
         assertBox("Count1", p.cell(RoomKey.Count, 1).box, 94f + 282f - 96f, 105f, 32f, 22f)
         assertBox("Sv", p.cell(RoomKey.Sv).box, 94f, 138f, 282f, 60f)
         assertBox("Hue", p.cell(RoomKey.Hue).box, 94f, 203f, 282f, 11f)
-        assertBox("Timer", p.cell(RoomKey.Timer).box, 144f, 224f, 56f, 22f)
-        assertBox("Track", p.cell(RoomKey.Track).box, 200f, 224f, 56f, 22f)
+        assertBox("CycleSwitch", p.cell(RoomKey.CycleSwitch).box, 130f, 224f, 22f, 22f)
+        assertBox("Timer", p.cell(RoomKey.Timer).box, 156f, 224f, 50f, 22f)
+        assertBox("Track", p.cell(RoomKey.Track).box, 206f, 224f, 50f, 22f)
         assertBox("Leg", p.cell(RoomKey.Leg).box, 270f, 224f, 106f, 22f)
     }
 

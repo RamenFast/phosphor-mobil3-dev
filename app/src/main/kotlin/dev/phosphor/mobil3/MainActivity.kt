@@ -44,6 +44,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
+import dev.phosphor.mobil3.ui.CycleClock
 import dev.phosphor.mobil3.ui.Palette
 import dev.phosphor.mobil3.ui.PhosphorScreen
 import dev.phosphor.mobil3.ui.RotationDetent
@@ -529,7 +530,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
                         ui.playing = sessionPlaying(c)
                         // Track boundary: advance a per-song light cycle (engine ignores
                         // it unless per-track cycling is active).
-                        PhosphorNative.cycleAdvance()
+                        if (CycleClock.stepsOnTrack(ui.cycleOn, ui.cyclePerTrack)) PhosphorNative.cycleAdvance()
                     }
                 })
                 // Initial sync: the world may have moved while the Activity slept
@@ -540,6 +541,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             }
         }, MoreExecutors.directExecutor())
         tick.post(uiTick)
+        armDiceClock()
     }
 
     override fun onStop() {
@@ -548,6 +550,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         controllerBinding.cancel()
         saveTuning()
         tick.removeCallbacks(uiTick)
+        tick.removeCallbacks(diceLeg)
         PhosphorNative.setRenderPaused(true)
         if (captureStatusReceiverRegistered) {
             unregisterReceiver(captureStatusReceiver)
@@ -1043,6 +1046,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putInt("custom_count", ui.customCount)
             putFloat("cycle_seconds", ui.cycleSeconds)
             putBoolean("cycle_per_track", ui.cyclePerTrack)
+            putBoolean("cycle_on", ui.cycleOn)
             putBoolean("double_tap_playback", ui.doubleTapPlayback)
             putBoolean(dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.KEY, ui.controlsAlwaysVisible)
             putBoolean(PictureInPicturePolicy.KEY, ui.pipAutoEnter)
@@ -1186,7 +1190,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
             ?.takeIf { values -> values.size == 9 && values.all { it != null && it.isFinite() && it in 0f..1f } }
             ?.map { requireNotNull(it) }
         ui.cycleSeconds = p.getFloat("cycle_seconds", 3.0f)
-        ui.cyclePerTrack = p.getBoolean("cycle_per_track", false)
+        ui.cycleOn = p.getBoolean("cycle_on", true)
+        ui.cyclePerTrack = CycleClock.inheritedPerTrack(
+            p.contains("cycle_on"), p.getBoolean("cycle_per_track", false),
+            if (customRgb != null) customCount else 0, ui.lightRandomArmed, ui.randomModeArmed,
+        )
         if (customRgb != null) {
             ui.customColors = (0..2).map {
                 androidx.compose.ui.graphics.Color(
@@ -1197,7 +1205,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.customCount = if (customRgb != null) customCount else 0
         // SetBeamColor alone does not retire native custom mode. Zero count selects the preset.
         PhosphorNative.setCustomBeam(customRgb?.toFloatArray() ?: FloatArray(9), ui.customCount)
-        PhosphorNative.setBeamCycle(ui.cycleSeconds, ui.cyclePerTrack)
+        PhosphorNative.setBeamCycle(ui.cycleSeconds, CycleClock.nativePerTrack(ui.cycleOn, ui.cyclePerTrack))
     }
     override fun captureConsentNeeded(): Boolean = !RootCaptureSettings.enabled(this) && !runtimePrefs().getBoolean("consent_seen", false)
     private fun markConsentSeen() {
@@ -1268,8 +1276,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.trackTitle = title
         if (title != null && title != lastRandomTrackTitle) {
             lastRandomTrackTitle = title
-            if (ui.randomModeArmed) rollRandomMode()
-            if (ui.lightRandomArmed) rollLight()
+            // The face and colour dice keep the CYCLE row's clock; the beam and glow dice
+            // roll with every song as before.
+            val onTrack = CycleClock.stepsOnTrack(ui.cycleOn, ui.cyclePerTrack)
+            if (onTrack && ui.randomModeArmed) rollRandomMode()
+            if (onTrack && ui.lightRandomArmed) rollLight()
             if (ui.beamRandomArmed) applyBeamEnergy(rollIn(ui.beamRandomLo, ui.beamRandomHi))
             if (ui.glowRandomArmed) applyGlow(rollIn(ui.glowRandomLo, ui.glowRandomHi))
         }
@@ -1278,6 +1289,25 @@ class MainActivity : ComponentActivity(), ScopeActions {
     private fun armAndRollRandomMode() {
         ui.randomModeArmed = true
         rollRandomMode()
+        armDiceClock()
+    }
+
+    // The armed dice on TIMER: one roll a LEG while the room is on the glass. It checks
+    // its own reason each time, so a die disarmed or a clock switched off ends it.
+    private val diceLeg = object : Runnable {
+        override fun run() {
+            if (!CycleClock.diceOnTimer(ui.cycleOn, ui.cyclePerTrack, ui.lightRandomArmed, ui.randomModeArmed)) return
+            if (ui.randomModeArmed) rollRandomMode()
+            if (ui.lightRandomArmed) rollLight()
+            tick.postDelayed(this, CycleClock.legMs(ui.cycleSeconds))
+        }
+    }
+
+    private fun armDiceClock() {
+        tick.removeCallbacks(diceLeg)
+        if (activityStarted &&
+            CycleClock.diceOnTimer(ui.cycleOn, ui.cyclePerTrack, ui.lightRandomArmed, ui.randomModeArmed)
+        ) tick.postDelayed(diceLeg, CycleClock.legMs(ui.cycleSeconds))
     }
 
     private fun rollRandomMode() = applyMode(rollModeExcluding(ui.modeIndex, ui.randomBanModes))
@@ -1310,6 +1340,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun tapLightRandom() {
         ui.lightRandomArmed = !ui.lightRandomArmed
         if (ui.lightRandomArmed) rollLight()
+        armDiceClock()
     }
     // Written at once: the open that reads it may follow a kill, not a stop.
     override fun setCaptureOnStartup(on: Boolean) {
@@ -1740,13 +1771,23 @@ class MainActivity : ComponentActivity(), ScopeActions {
     }
 
     override fun setBeamCycle(seconds: Float, perTrack: Boolean) {
-        PhosphorNative.setBeamCycle(seconds, perTrack)
+        PhosphorNative.setBeamCycle(seconds, CycleClock.nativePerTrack(ui.cycleOn, perTrack))
         ui.cycleSeconds = seconds
         ui.cyclePerTrack = perTrack
         prefs().edit {
             putFloat("cycle_seconds", seconds)
             putBoolean("cycle_per_track", perTrack)
         }
+        armDiceClock()
+    }
+
+    // The CYCLE row's switch (Ben, 2026-12-05). Off holds the colours and the dice where
+    // they stand; TIMER and TRACK keep their place for when it comes back on.
+    override fun setCycleOn(on: Boolean) {
+        ui.cycleOn = on
+        PhosphorNative.setBeamCycle(ui.cycleSeconds, CycleClock.nativePerTrack(on, ui.cyclePerTrack))
+        prefs().edit { putBoolean("cycle_on", on) }
+        armDiceClock()
     }
 
     // Photosensitivity acceptance persists forever, as on desktop.

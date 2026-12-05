@@ -169,6 +169,7 @@ interface ScopeActions {
     fun setFocus(focus: Float)
     fun setCustomBeam(colors: List<androidx.compose.ui.graphics.Color>, count: Int)
     fun setBeamCycle(seconds: Float, perTrack: Boolean)
+    fun setCycleOn(on: Boolean)
     fun setBeamEnergy(e: Float)
     fun setGlow(g: Float)
     fun tapBeamRandom()
@@ -596,6 +597,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                         onLightDie = { actions.tapLightRandom() },
                         onCustomChange = { colors, count -> actions.setCustomBeam(colors, count) },
                         onCycleChange = { secs, perTrack -> actions.setBeamCycle(secs, perTrack) },
+                        onCycleOn = { actions.setCycleOn(it) },
                         epilepsyAcknowledged = { actions.epilepsyAcknowledged() },
                         ackEpilepsy = { actions.ackEpilepsy() },
                     )

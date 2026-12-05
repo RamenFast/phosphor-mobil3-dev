@@ -25,6 +25,7 @@ internal fun FaceLightRoom(
     onLightDie: () -> Unit,
     onCustomChange: (List<Color>, Int) -> Unit,
     onCycleChange: (Float, Boolean) -> Unit,
+    onCycleOn: (Boolean) -> Unit,
     epilepsyAcknowledged: () -> Boolean,
     ackEpilepsy: () -> Unit,
 ) {
@@ -112,6 +113,7 @@ internal fun FaceLightRoom(
         onLightDie = onLightDie,
         onCustomChange = onCustomChange,
         onCycleChange = onCycleChange,
+        onCycleOn = onCycleOn,
         epilepsyAcknowledged = epilepsyAcknowledged,
         ackEpilepsy = ackEpilepsy,
     )
@@ -128,5 +130,6 @@ private fun FaceWord(text: String, cell: RoomCell, wide: Boolean, color: Color) 
 private fun lightName(state: ScopeUiState): String = when {
     state.customCount == 0 -> BeamColors.getOrNull(state.beamIndex)?.label ?: "?"
     state.customCount == 1 -> "custom"
+    !state.cycleOn -> "cycle of ${state.customCount} · off"
     else -> "cycle of ${state.customCount} · " + if (state.cyclePerTrack) "track" else "timer"
 }
