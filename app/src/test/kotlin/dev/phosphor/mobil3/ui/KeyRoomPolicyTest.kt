@@ -62,12 +62,14 @@ class KeyRoomPolicyTest {
     @Test fun aRoomIsNotASheet() {
         // A sheet hides the bar; a key's room keeps it, since the same key closes it.
         val screen = phase9Source("ui/PhosphorScreen.kt")
-        assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
+        assertTrue("visible = consoleShown && sheet == Sheet.NONE," in screen)
         assertTrue("if (keyRoom == KeyRoom.FACE_LIGHT) keyRoomClose++ else keyRoom = KeyRoom.FACE_LIGHT" in screen)
         assertTrue("onSrc = { if (keyRoom == KeyRoom.SOURCE) keyRoomClose++ else keyRoom = KeyRoom.SOURCE }" in screen)
         assertTrue("LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }" in screen)
-        // SOURCE left the sheets when the tower key got its room; ROOM left when its tiles went behind the LOOK door.
-        assertEquals(listOf("NONE", "SETTINGS", "MANUAL"), Sheet.entries.map { it.name })
-        assertEquals(listOf("NONE", "FACE_LIGHT", "SOURCE"), KeyRoom.entries.map { it.name })
+        assertTrue("onSettings = { if (keyRoom == KeyRoom.SETTINGS) keyRoomClose++ else keyRoom = KeyRoom.SETTINGS }" in screen)
+        // SOURCE left the sheets when the tower key got its room; ROOM left when its tiles went behind the LOOK door;
+        // SETTINGS left when the faders key got its room (Ben, 2026-12-05: the mock's look, honestly). The manual stays.
+        assertEquals(listOf("NONE", "MANUAL"), Sheet.entries.map { it.name })
+        assertEquals(listOf("NONE", "FACE_LIGHT", "SOURCE", "SETTINGS"), KeyRoom.entries.map { it.name })
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -43,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = Application::class, qualifiers = RoomPicturesTest.GLASS)
-class RoomPicturesTest(private val hold: String, private val chromeQuadrant: Int) {
+class RoomPicturesTest(private val hold: String, private val held: RotationDetent.Presentation) {
 
     /** The compose rule opens a plain ComponentActivity; only this test's package manager knows it. */
     @get:Rule(order = 0)
@@ -145,14 +146,15 @@ class RoomPicturesTest(private val hold: String, private val chromeQuadrant: Int
         picture("look-in-another-room")
         // The column is asked to scroll through its own semantics and the clock is then stepped by hand.
         // performScrollTo never came back with the clock held still: the run hung until it was ended (2026-12-05).
-        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("light · beam color")))
+        // The room scrolls too, on a glass too short for it: the column is the inner of the two.
+        compose.onAllNodes(hasScrollAction() and hasAnyDescendant(hasText("light · beam color"))).onLast()
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 4_000f) }
         settle()
         picture("look-foot")
     }
 
     private fun show(state: ScopeUiState) {
-        state.rotationPresentation = RotationDetent.Presentation(chromeQuadrant = chromeQuadrant)
+        state.rotationPresentation = held
         compose.mainClock.autoAdvance = false
         val context = ApplicationProvider.getApplicationContext<Context>()
         compose.setContent { PhosphorScreen(state, StillActions(context, state), reduced = false) }
@@ -180,10 +182,16 @@ class RoomPicturesTest(private val hold: String, private val chromeQuadrant: Int
         /**
          * Upright, and held sideways the way Ben's phone is set: the display stays portrait and
          * the chrome takes a quarter turn (scope rotation locked, interface placement free).
+         * And the other way to hold it sideways, which his phone does not use: the interface
+         * keeps its place, and only words, keys and the settings glass turn to the reader.
          */
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun holds(): List<Array<Any>> = listOf(arrayOf("upright", 0), arrayOf("sideways", 1))
+        fun holds(): List<Array<Any>> = listOf(
+            arrayOf("upright", RotationDetent.Presentation()),
+            arrayOf("sideways", RotationDetent.Presentation(chromeQuadrant = 1)),
+            arrayOf("kept", RotationDetent.Presentation(uiPlacementLocked = true, uprightQuadrant = 1)),
+        )
 
         /** The settings Ben's phone held on 2026-12-05, as far as the chrome shows them. */
         fun benState() = ScopeUiState().apply {

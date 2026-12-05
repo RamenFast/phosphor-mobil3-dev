@@ -62,7 +62,8 @@ class ControlsVisibilityPolicyTest {
         assertTrue("ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)" in screen)
         assertTrue("LaunchedEffect(consoleShown, sheet, keyRoom, barHeld, state.controlsVisibilityRevision)" in screen)
         assertTrue("state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision" in screen)
-        assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
+        // Only the manual hides the bar now: the settings glass is a key's room, and the bar stands under it.
+        assertTrue("visible = consoleShown && sheet == Sheet.NONE," in screen)
         assertTrue("sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible" in screen)
         val activity = phase9Source("MainActivity.kt")
         assertTrue("putBoolean(dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.KEY, on)" in activity)

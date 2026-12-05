@@ -92,6 +92,12 @@ internal object Doors {
     const val SIDE_PAGE_TOP = 42f
     const val PAGE_COLUMN_GAP = 24f
 
+    /** The pane the glass is drawn on, as the mock draws it: 594 tall upright, 282 sideways. */
+    const val UP_PANE_H = 594f
+    const val SIDE_PANE_H = 282f
+
+    fun paneHeight(wide: Boolean): Float = if (wide) SIDE_PANE_H else UP_PANE_H
+
     /** The strip over the first row of doors: the glass's title stands in it. */
     fun head(wide: Boolean): Float = if (wide) SIDE_HEAD else UP_HEAD
 

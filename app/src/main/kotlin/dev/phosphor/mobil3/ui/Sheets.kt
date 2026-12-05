@@ -49,8 +49,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +75,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -87,7 +84,7 @@ import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
-enum class Sheet { NONE, SETTINGS, MANUAL }
+enum class Sheet { NONE, MANUAL }
 
 private fun sheetCurlProgress(
     fillFraction: Float,
@@ -298,13 +295,6 @@ fun SheetHost(
     onDismiss: () -> Unit,
     entryReveal: PullRevealState? = null,
     glyph: SettingsGlyph? = null,
-    // How much of itself the sheet's pane and scrim keep, read where they are drawn: the
-    // settings glass clears while a finger holds a slider, so the scope shows through.
-    pane: () -> Float = { 1f },
-    // A body that lays the whole pane out itself, from the pane's own corner (the settings
-    // glass): no padding and no title row. The top [ownHead] of the pane still pulls the
-    // sheet away, and the ✕ stands at its end.
-    ownHead: Dp? = null,
     body: @Composable () -> Unit,
 ) {
     val style = LocalRoomStyle.current
@@ -380,7 +370,7 @@ fun SheetHost(
                 drawRect(
                     Color.Black,
                     alpha = Dim.scrimAlpha * (entryReveal?.progress ?: 1f) *
-                        (1f - pulled) * scrimExit * pane(),
+                        (1f - pulled) * scrimExit,
                 )
             }
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
@@ -474,13 +464,13 @@ fun SheetHost(
                         )
                         .nestedScroll(dismissNestedScroll)
                         .clip(sheetShape)
-                        .drawBehind { drawRect(p.surface.copy(alpha = Dim.sheetAlpha * style.panelAlphaScale * pane())) }
+                        .drawBehind { drawRect(p.surface.copy(alpha = Dim.sheetAlpha * style.panelAlphaScale)) }
                         .border(Dim.hairline, p.lineStrong, sheetShape)
-                        .then(if (ownHead == null) Modifier.padding(Dim.sheetPad) else Modifier)
+                        .padding(Dim.sheetPad)
                         // Swallow taps so only the surrounding scrim dismisses.
                         .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 ) {
-                    // The head of a sheet pulls it away, whichever way the head is drawn.
+                    // The head of a sheet pulls it away.
                     val pull = Modifier
                         .pointerInput(style.motion, reduced) {
                             detectVerticalDragGestures(
@@ -494,42 +484,26 @@ fun SheetHost(
                                 }
                             }
                         }
-                    if (ownHead != null) {
-                        Box {
-                            body()
-                            Row(
-                                Modifier.fillMaxWidth().height(ownHead).then(pull),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Mono(
-                                    "✕", p.ink2, Type.dataXl,
-                                    Modifier.clickable(onClick = dismiss).padding(horizontal = 14.dp, vertical = 4.dp),
-                                )
+                    Row(
+                        Modifier.fillMaxWidth().then(pull),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        // A sheet is one coherent pinned document: the header stays with
+                        // the body (a lone rotated title read as "messed up" — Ben).
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            glyph?.let {
+                                SettingsGlyphIcon(it, p, 15.dp)
+                                Spacer(Modifier.width(8.dp))
                             }
+                            Mono(title, p.ink2, Type.data)
                         }
-                    } else {
-                        Row(
-                            Modifier.fillMaxWidth().then(pull),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            // A sheet is one coherent pinned document: the header stays with
-                            // the body (a lone rotated title read as "messed up" — Ben).
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                glyph?.let {
-                                    SettingsGlyphIcon(it, p, 15.dp)
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                                Mono(title, p.ink2, Type.data)
-                            }
-                            Mono(
-                                "✕", p.ink2, Type.dataXl,
-                                Modifier.clickable(onClick = dismiss).padding(horizontal = 6.dp),
-                            )
-                        }
-                        Spacer(Modifier.height(Dim.gapLg))
-                        body()
+                        Mono(
+                            "✕", p.ink2, Type.dataXl,
+                            Modifier.clickable(onClick = dismiss).padding(horizontal = 6.dp),
+                        )
                     }
+                    Spacer(Modifier.height(Dim.gapLg))
+                    body()
                 }
             }
         }
@@ -625,21 +599,25 @@ fun RangeDragRule(
     }
 }
 
-// ── SETTINGS: the glass of doors. Every row stands behind one of the twelve (ui/Doors.kt). ──
+// ── SETTINGS: the glass of doors, the faders key's room. It rises from behind the bar on the same
+//    pane as the other two keys' rooms and the bar stays up under it; it is wider than they are, and
+//    the scope keeps the whole glass under it (Ben, 2026-12-05: the mock's look, as honestly as it
+//    can be built). Every row stands behind one of the twelve (ui/Doors.kt). ──
 @Composable
-internal fun SettingsSheet(
+internal fun SettingsRoom(
+    link: BarLink,
     state: ScopeUiState,
     theme: Palette,
     reduced: Boolean,
+    closeRequest: Int,
     actions: SheetActions,
     glass: DoorGlassState,
     focusValue: Float,
     onFocus: (Float) -> Unit,
     entryReveal: PullRevealState? = null,
+    turn: Int = 0,
     onDismiss: () -> Unit,
 ) {
-    val scroll = rememberScrollState()
-    val landscape = LocalChromeLandscape.current
     val beam = theme.liveAccent
     // The glass is dark in every theme, like a key's room, so the rows on it take cream inks.
     val p = remember(theme, beam) {
@@ -652,16 +630,24 @@ internal fun SettingsSheet(
     // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
     DisposableEffect(glass) { onDispose { glass.rest() } }
     val open = glass.open
-    // The glass is its own pane: the twelve say SETTINGS and a page says its door's name, so the
-    // sheet's title row is not drawn, and Doors.kt's lengths start at the pane's corner as the mock's do.
-    SheetHost(
-        p, "", reduced, onDismiss, entryReveal,
-        pane = {
+    // The glass is its own pane: the twelve say SETTINGS and a page says its door's name, and
+    // Doors.kt's lengths start at the pane's corner as the mock's do. The pane clears while a
+    // finger holds a slider, so the scope shows through.
+    KeyRoomHost(
+        link, theme, reduced,
+        live = state.sourceLabel != "no source",
+        closeRequest = closeRequest,
+        contentHeight = { wide -> Doors.paneHeight(wide) },
+        minWidth = { 0f },
+        onDismiss = onDismiss,
+        whole = true,
+        paneAlpha = {
             clock.read()
             GlassOfDoors.paneAlpha(glass.clear)
         },
-        ownHead = Doors.head(landscape).dp,
-    ) {
+        entryReveal = entryReveal,
+        turn = turn,
+    ) { _, landscape, _ ->
         // Every row stands behind one of the twelve doors. The old groups are cut where the
         // doors divide them; the rows themselves are as they were.
         val focus: @Composable () -> Unit = {
@@ -925,13 +911,8 @@ internal fun SettingsSheet(
             SettingsDoor.HELP -> listOf(help)
         }
         if (open == null) {
-            // The twelve keep the sheet's one scroll, so the top-curl and the pull that closes it still work.
-            Column(
-                Modifier
-                    .verticalScroll(scroll, overscrollEffect = null)
-            ) {
-                DoorsGrid(glass, clock, landscape, roomCream(1f), beam, reduced)
-            }
+            // On a glass too short for the twelve, the room's own scroll carries them.
+            DoorsGrid(glass, clock, landscape, roomCream(1f), beam, reduced)
         } else {
             DoorPage(glass, clock, landscape, p, roomCream(1f), beam, reduced, rows)
         }

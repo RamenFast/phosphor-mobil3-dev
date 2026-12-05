@@ -191,7 +191,7 @@ class GlassOfDoorsTest {
     // One home for every option (Ben, 2026-12-01: "Menus/submenus could be organized into better categories").
     @Test fun everyRowStandsBehindExactlyOneDoor() {
         val sheets = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt").readText()
-        val sheet = sheets.substringAfter("fun SettingsSheet(").substringBefore("interface SheetActions")
+        val sheet = sheets.substringAfter("fun SettingsRoom(").substringBefore("interface SheetActions")
         val homes = sheet.substringAfter("val rows: List<@Composable () -> Unit> = when (open) {").substringBefore("if (open == null)")
         for (door in SettingsDoor.entries) {
             assertEquals(1, Regex("SettingsDoor\\.${door.name} -> listOf\\(").findAll(homes).count(), "${door.name} has one page")

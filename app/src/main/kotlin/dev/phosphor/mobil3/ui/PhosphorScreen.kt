@@ -247,19 +247,15 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     var keyRoom by remember { mutableStateOf(KeyRoom.NONE) }
     var keyRoomClose by remember { mutableIntStateOf(0) }
     val barLink = remember { BarLink() }
-    // A sheet takes the glass whole: a key's room steps out for it.
+    // The manual is the one sheet left, and it takes the glass whole: a key's room steps out for it.
     LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }
-    var manualFrom by remember { mutableStateOf(Sheet.SETTINGS) } // where MANUAL returns to
-    var manualFromRoom by remember { mutableStateOf(KeyRoom.NONE) } // or the key's room it left
+    var manualFromRoom by remember { mutableStateOf(KeyRoom.NONE) } // the key's room MANUAL returns to
     var settingsPullActive by remember { mutableStateOf(false) }
     var bottomEdgePullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
-    // Width matters as well as height now: a locked-landscape sheet slides in sideways,
-    // so its pull travel is measured across the screen rather than up it.
-    var rootWidthPx by remember { mutableIntStateOf(0) }
     var consoleHeightPx by remember { mutableIntStateOf(0) }
     var focusValue by remember { mutableFloatStateOf(0.3f) }
-    // The settings glass outlives its sheet, so the faders key brings back the door that was open.
+    // The settings glass outlives its room, so the faders key brings back the door that was open.
     val settingsGlass = remember { DoorGlassState() }
     val ribbon = remember { RibbonState() }
     // The dial's figure is the measured zoom whenever no finger is setting it.
@@ -285,8 +281,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val settingsReveal = remember(revealScope) { PullRevealState(revealScope) }
     val currentStyle = rememberUpdatedState(style)
     val currentReduced = rememberUpdatedState(reduced)
-    val currentChromeLandscape = rememberUpdatedState(chromeLandscape)
-    val currentUiLocked = rememberUpdatedState(uiLocked)
     val flickVelocityPx = with(density) { Dim.chromeFlickVelocity.toPx() }
 
     // Predictive back peels one layer at a time: sheet → console → system.
@@ -373,21 +367,17 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             private var ignored = false
 
             override fun begin() {
-                ignored = currentReduced.value || sheet != Sheet.NONE
+                // The glass already standing has nothing to be pulled up.
+                ignored = currentReduced.value || sheet != Sheet.NONE || keyRoom == KeyRoom.SETTINGS
                 if (ignored) return
+                // The glass rises from behind the plate along the chrome's own height. Its pane
+                // gives the true travel as soon as it is measured.
                 settingsReveal.setTravelPx(
-                    // Locked landscape slides the card in sideways, so the travel is a
-                    // width. Using height there made the drag feel like it had to cover
-                    // the whole screen before the card appeared.
-                    if (currentChromeLandscape.value && currentUiLocked.value) {
-                        if (rootWidthPx > 0) rootWidthPx * 0.82f
-                        else with(density) { 560.dp.toPx() }
-                    } else if (rootHeightPx > 0) rootHeightPx * 0.82f
-                    else with(density) { 560.dp.toPx() }
+                    if (rootHeightPx > 0) rootHeightPx * 0.82f else with(density) { 560.dp.toPx() }
                 )
                 settingsReveal.begin(resetClosed = true)
                 settingsPullActive = true
-                sheet = Sheet.SETTINGS
+                keyRoom = KeyRoom.SETTINGS
             }
 
             override fun dragBy(upwardDeltaPx: Float) {
@@ -403,7 +393,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     currentReduced.value,
                 ) { open ->
                     settingsPullActive = false
-                    if (!open) sheet = Sheet.NONE
+                    if (!open && keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
                 }
             }
 
@@ -413,7 +403,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     false, currentStyle.value, currentReduced.value,
                 ) {
                     settingsPullActive = false
-                    sheet = Sheet.NONE
+                    if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
                 }
             }
         }
@@ -448,7 +438,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             Box(
                 Modifier
                     .fillMaxSize()
-                    .onSizeChanged { rootHeightPx = it.height; rootWidthPx = it.width }
+                    .onSizeChanged { rootHeightPx = it.height }
             ) {
             // Layer 0.5: the stage — gesture arbiter (drags/pinches) + tap layer.
             // Sits BELOW the console so console controls win hit-testing in their bounds.
@@ -509,7 +499,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                         if (!settingsHandedOff && edgeTravelPx >= handoffAt) {
                                             settingsHandedOff = true
                                             if (currentReduced.value) {
-                                                sheet = Sheet.SETTINGS
+                                                keyRoom = KeyRoom.SETTINGS
                                             } else {
                                                 settingsPullHost.begin()
                                                 settingsPullHost.dragBy(edgeTravelPx - handoffAt)
@@ -530,7 +520,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                             settingsPullHost.cancel()
                                         }
                                         settingsPullActive = false
-                                        sheet = Sheet.NONE
+                                        if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
                                         consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
                                     }
                                     override fun view() = view
@@ -614,7 +604,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     SourceRoom(
                         state, frame, p, p.liveAccent, wide, width, reduced, actions,
                         openManual = {
-                            manualFrom = Sheet.NONE
                             manualFromRoom = KeyRoom.SOURCE
                             sheet = Sheet.MANUAL
                         },
@@ -622,10 +611,35 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     )
                 }
             }
+            if (keyRoom == KeyRoom.SETTINGS) {
+                SettingsRoom(
+                    barLink, state, p, reduced,
+                    closeRequest = keyRoomClose,
+                    actions = sheetActions.withSheetRouting(
+                        // The light lives in the TV key's room.
+                        openLight = {
+                            settingsPullActive = false
+                            consoleVisible = true
+                            keyRoom = KeyRoom.FACE_LIGHT
+                        },
+                        openManual = { manualFromRoom = KeyRoom.SETTINGS; sheet = Sheet.MANUAL },
+                    ),
+                    glass = settingsGlass,
+                    focusValue = focusValue,
+                    onFocus = { focusValue = it; actions.setFocus(it) },
+                    entryReveal = if (settingsPullActive) settingsReveal else null,
+                    // While the interface keeps its place and the phone is turned, the glass faces
+                    // the reader whole (Ben: "portrait view again instead of the side view").
+                    turn = if (uiLocked) state.uprightQuadrant else 0,
+                ) {
+                    settingsPullActive = false
+                    if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
+                }
+            }
 
             // Layer 1b: console strip, auto-hiding, with the settle-down exit.
             AnimatedVisibility(
-                visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive),
+                visible = consoleShown && sheet == Sheet.NONE,
                 enter = fadeIn(motionSpec(reduced, Motion.summon)),
                 exit = fadeOut(motionSpec(reduced, Motion.settle)) +
                     slideOutVertically(motionSpec(reduced, Motion.settle)) { it / 12 },
@@ -635,13 +649,13 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     state, p, reduced,
                     onMode = { if (keyRoom == KeyRoom.FACE_LIGHT) keyRoomClose++ else keyRoom = KeyRoom.FACE_LIGHT },
                     onSrc = { if (keyRoom == KeyRoom.SOURCE) keyRoomClose++ else keyRoom = KeyRoom.SOURCE },
-                    onSettings = { sheet = Sheet.SETTINGS },
+                    onSettings = { if (keyRoom == KeyRoom.SETTINGS) keyRoomClose++ else keyRoom = KeyRoom.SETTINGS },
                     onPlay = { actions.togglePlay() },
                     onNext = { actions.next() },
                     onPrev = { actions.prev() },
                     onOpenPlayer = { actions.openCapturePlayer() },
                     onSeek = { actions.seekTo(it) },
-                    onSettingsSwipe = { sheet = Sheet.SETTINGS },
+                    onSettingsSwipe = { keyRoom = KeyRoom.SETTINGS },
                     settingsPullHost = settingsPullHost,
                     onHeightChanged = { consoleHeightPx = it },
                     chromeMoving = transition.isRunning,
@@ -649,6 +663,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     link = barLink,
                     tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
                     towerOpen = keyRoom == KeyRoom.SOURCE,
+                    fadersOpen = keyRoom == KeyRoom.SETTINGS,
                 )
             }
 
@@ -663,11 +678,11 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 ),
             )
 
-            // Layer 2: sheets. Under UI PLACEMENT lock a sideways-held phone presents
-            // the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —
+            // Layer 2: the manual, the one sheet. Under UI PLACEMENT lock a sideways-held phone
+            // presents the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —
             // which is exactly the landscape layout (Ben: "portrait view again instead
             // of the side view"). The upright primitive re-measures with swapped
-            // constraints, so SettingsSheet's two-column profile engages naturally.
+            // constraints. The settings glass turns the same way, in its own room.
             val sheetQuadrant = if (uiLocked) state.uprightQuadrant else 0
             val sheetLandscape = chromeLandscape != (sheetQuadrant % 2 != 0)
             CompositionLocalProvider(
@@ -679,26 +694,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
                 Box(Modifier.uprightRotate(sheetQuadrant)) {
                     when (sheet) {
-                Sheet.SETTINGS -> SettingsSheet(
-                    state, p, reduced,
-                    sheetActions.withSheetRouting(
-                        // The light lives in the TV key's room, and a room wants the bar up.
-                        openLight = {
-                            settingsPullActive = false
-                            sheet = Sheet.NONE
-                            consoleVisible = true
-                            keyRoom = KeyRoom.FACE_LIGHT
-                        },
-                        openManual = { manualFrom = Sheet.SETTINGS; manualFromRoom = KeyRoom.NONE; sheet = Sheet.MANUAL },
-                    ),
-                    glass = settingsGlass,
-                    focusValue = focusValue,
-                    onFocus = { focusValue = it; actions.setFocus(it) },
-                    entryReveal = if (settingsPullActive) settingsReveal else null,
-                ) {
-                    settingsPullActive = false
-                    sheet = Sheet.NONE
-                }
                 Sheet.MANUAL -> ManualSheet(
                     p, reduced,
                     bestiaryFound = state.bestiaryFound,
@@ -710,8 +705,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onBestiaryFound = { actions.markBestiaryFound() },
                     onOpenLink = { actions.openLink(it) },
                 ) {
-                    sheet = manualFrom
-                    // Opened from a key's room, the manual hands back to that room, bar up.
+                    sheet = Sheet.NONE
+                    // The manual hands back to the key's room it was opened from, bar up.
                     if (manualFromRoom != KeyRoom.NONE) {
                         consoleVisible = true
                         keyRoom = manualFromRoom

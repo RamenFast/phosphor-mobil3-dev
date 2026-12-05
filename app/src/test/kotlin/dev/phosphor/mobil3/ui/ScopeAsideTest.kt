@@ -66,11 +66,16 @@ class ScopeAsideTest {
 
     @Test fun onlyAKeysRoomSendsTheScopeAsideAndTheRendererIsToldOnceItIsStill() {
         val room = source("app/src/main/kotlin/dev/phosphor/mobil3/ui/KeyRoomHost.kt")
-        assertTrue("val scopeStep = rememberScopeStep(openState.targetState, wide)" in room)
-        assertTrue(".then(scopeStep.chrome)" in room)
-        assertTrue("modifier = scopeStep.pane," in room)
-        // The settings glass stands over the scope and clears while a slider is held.
-        assertFalse("ScopeStep" in source("app/src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt"))
+        // The settings glass is a room that takes the glass whole: it stands over the scope and
+        // clears while a slider is held, so it sends the scope nowhere.
+        assertTrue("val scopeStep = if (whole) null else rememberScopeStep(openState.targetState, wide)" in room)
+        assertTrue(".then(scopeStep?.chrome ?: Modifier)" in room)
+        assertTrue("modifier = scopeStep?.pane ?: Modifier," in room)
+        val sheets = source("app/src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt")
+        assertFalse("ScopeStep" in sheets)
+        val settings = sheets.substringAfter("internal fun SettingsRoom(").substringBefore("interface SheetActions")
+        assertTrue("whole = true," in settings)
+        assertTrue("GlassOfDoors.paneAlpha(glass.clear)" in settings)
 
         val screen = source("app/src/main/kotlin/dev/phosphor/mobil3/ui/PhosphorScreen.kt")
         assertTrue("LocalScopeAside provides scopeAside," in screen)

@@ -457,8 +457,9 @@ private const val PAGE_HEAD_ROW = -2
 
 /**
  * An open door's page: its name and what it holds, its rows in the page's columns, and the
- * half-moon back. It stands as tall as the twelve did, or as tall as the glass has room for,
- * so the glass keeps its size when a door opens. Sideways the rows are dealt over two columns.
+ * half-moon back. It stands as tall as the pane it is given (the mock measures the moon from
+ * the pane's own foot), or as tall as the twelve where nothing bounds it. Sideways the rows are
+ * dealt over two columns.
  */
 @Composable
 internal fun DoorPage(
@@ -472,7 +473,7 @@ internal fun DoorPage(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value
         val full = remember(wide, widthDp) { Doors.grid(wide, widthDp).height }
-        val heightDp = if (constraints.hasBoundedHeight) minOf(full, maxHeight.value) else full
+        val heightDp = if (constraints.hasBoundedHeight) maxHeight.value else full
         val page = remember(wide, widthDp, heightDp) { Doors.page(wide, widthDp, heightDp) }
         // Read where it is drawn: a frame moves the layers' alpha and composes nothing again.
         fun lit(row: Int): Modifier = Modifier.graphicsLayer {

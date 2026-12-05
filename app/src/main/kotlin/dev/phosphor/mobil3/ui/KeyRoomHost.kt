@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -44,11 +45,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,7 +66,7 @@ import kotlin.math.roundToInt
 //    is pressed. It is not a sheet. The bar stays up under it, and the same key closes it;
 //    so does the grab line pulled down, a tap outside, or Back. ──
 
-internal enum class KeyRoom { NONE, FACE_LIGHT, SOURCE }
+internal enum class KeyRoom { NONE, FACE_LIGHT, SOURCE, SETTINGS }
 
 /** Where a key's room stands on the glass, in dp. */
 internal object KeyRoomPolicy {
@@ -87,6 +90,9 @@ internal object KeyRoomPolicy {
     const val UPRIGHT_MAX_W = 420f
     const val WIDE_MAX_W = 470f
 
+    /** The settings glass is drawn 804 wide on the widest glass it was drawn for. */
+    const val WHOLE_MAX_W = 804f
+
     /** Upright the room takes the glass's width, less its margins. Never under what its layout needs. */
     fun uprightWidth(glassW: Float, minW: Float): Float =
         (glassW - 2f * SIDE_MARGIN).coerceIn(minW, maxOf(minW, UPRIGHT_MAX_W))
@@ -94,6 +100,19 @@ internal object KeyRoomPolicy {
     /** Sideways the scope keeps a whole square of the glass and the room takes what is left. */
     fun wideWidth(glassW: Float, glassH: Float, minW: Float): Float =
         (glassW - glassH - 2f * WIDE_MARGIN).coerceIn(minW, maxOf(minW, WIDE_MAX_W))
+
+    /**
+     * A room that takes the glass whole (the settings glass) is as wide as the place it stands
+     * in, both ways: the scope stays under it, so no square is kept for the scope.
+     */
+    fun wholeWidth(slotW: Float): Float = slotW.coerceAtMost(WHOLE_MAX_W)
+
+    /** The side glass a room keeps clear: a whole room keeps the upright margin both ways. */
+    fun sideMargin(chromeWide: Boolean, whole: Boolean): Float =
+        if (whole || !chromeWide) SIDE_MARGIN else WIDE_MARGIN
+
+    /** A pane turned a quarter to face its reader is laid out the other way from the chrome it stands in. */
+    fun wide(chromeWide: Boolean, turn: Int): Boolean = chromeWide != (Math.floorMod(turn, 2) != 0)
 }
 
 /**
@@ -139,14 +158,27 @@ internal fun KeyRoomHost(
     contentHeight: (wide: Boolean) -> Float,
     minWidth: (wide: Boolean) -> Float,
     onDismiss: () -> Unit,
+    // The settings glass: as wide as the place it stands in, and over the scope, which keeps
+    // the whole glass under it. A key's room is narrower and sends the scope aside.
+    whole: Boolean = false,
+    // How much of itself the pane keeps, read where it is drawn. The room's keys are not
+    // touched by it: the settings glass clears under a held slider and that slider stays.
+    paneAlpha: () -> Float = { 1f },
+    // A finger pulling the room up from the plate: the pane follows it out from behind the bar.
+    entryReveal: PullRevealState? = null,
+    // Quarter turns from the chrome to the reader, while the interface keeps its place and
+    // the phone is turned: the pane faces the reader whole, in the place the chrome leaves it.
+    turn: Int = 0,
     body: @Composable (frame: RoomFrame, wide: Boolean, width: Float) -> Unit,
 ) {
     val style = LocalRoomStyle.current
-    val wide = LocalChromeLandscape.current
+    val chromeWide = LocalChromeLandscape.current
+    val quarter = Math.floorMod(turn, 2) != 0
+    val wide = KeyRoomPolicy.wide(chromeWide, turn)
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    // Kept composed until its close has played.
-    val openState = remember { MutableTransitionState(false).apply { targetState = true } }
+    // Kept composed until its close has played. A pulled room is already on its way in.
+    val openState = remember { MutableTransitionState(entryReveal != null).apply { targetState = true } }
     val dismissal = remember { SheetDismissState(scope) }
     val commitDismiss: (Boolean) -> Unit = { fromDrag ->
         if (openState.targetState && dismissal.commit(SheetEntry.FROM_BOTTOM, fromDrag)) {
@@ -179,19 +211,19 @@ internal fun KeyRoomHost(
         frame.live = live
         frame.beam = beam
     }
-    val scopeStep = rememberScopeStep(openState.targetState, wide)
+    val scopeStep = if (whole) null else rememberScopeStep(openState.targetState, wide)
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .then(scopeStep.chrome)
+            .then(scopeStep?.chrome ?: Modifier)
             // A tap outside closes. The stage's own gestures rest under this while a room stands.
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
     ) {
-        val width =
-            if (wide) KeyRoomPolicy.wideWidth(maxWidth.value, maxHeight.value, minWidth(true))
-            else KeyRoomPolicy.uprightWidth(maxWidth.value, minWidth(false))
+        val glassW = if (quarter) maxHeight.value else maxWidth.value
+        val glassH = if (quarter) maxWidth.value else maxHeight.value
         val height = contentHeight(wide)
-        val margin = (if (wide) KeyRoomPolicy.WIDE_MARGIN else KeyRoomPolicy.SIDE_MARGIN).dp
+        val margin = (if (chromeWide) KeyRoomPolicy.WIDE_MARGIN else KeyRoomPolicy.SIDE_MARGIN).dp
+        val side = KeyRoomPolicy.sideMargin(chromeWide, whole).dp
         // The room's foot stands a gap above the plate, wherever the console has put it: the
         // console's own bottom inset and margin, then the plate as it was last laid out.
         val plate = remember { FloatArray(1) }
@@ -199,21 +231,26 @@ internal fun KeyRoomHost(
         val barInsets = chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)
         val foot = with(density) { barInsets.getBottom(this).toDp() } + Dim.cardMarginBottom +
             (plate[0] + KeyRoomPolicy.FOOT_GAP).dp
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 // The foot below already holds the bottom inset.
                 .windowInsetsPadding(
-                    chromeSafeDrawingInsets(margin, margin)
+                    chromeSafeDrawingInsets(side, margin)
                         .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
                 )
-                .padding(start = margin, end = margin, top = margin, bottom = foot),
-            contentAlignment = if (wide) Alignment.BottomEnd else Alignment.BottomCenter,
+                .padding(start = side, end = side, top = margin, bottom = foot),
+            contentAlignment = if (chromeWide && !whole) Alignment.BottomEnd else Alignment.BottomCenter,
         ) {
+            val width = when {
+                whole -> KeyRoomPolicy.wholeWidth(if (quarter) maxHeight.value else maxWidth.value)
+                wide -> KeyRoomPolicy.wideWidth(glassW, glassH, minWidth(true))
+                else -> KeyRoomPolicy.uprightWidth(glassW, minWidth(false))
+            }
             AnimatedVisibility(
                 visibleState = openState,
                 // Where the pane settles, outside its slide: the scope steps aside for it at once.
-                modifier = scopeStep.pane,
+                modifier = scopeStep?.pane ?: Modifier,
                 enter = if (reduced) fadeIn() else if (style.motion == MotionFeel.Springy)
                     slideInVertically(
                         spring(dampingRatio = 0.72f, stiffness = 380f,
@@ -226,6 +263,26 @@ internal fun KeyRoomHost(
                     slideOutVertically(styleSpec(false, style, Motion.settle, Motion.accelerate)) { it / 2 } +
                         fadeOut(styleSpec(false, style, Motion.settle, Motion.accelerate)),
             ) {
+              // The rise from the plate is along the chrome, so it stands outside the turn; the pull
+              // that sends the pane away is along the reader's own down, so it stands inside it.
+              Box(
+                  Modifier
+                      .then(
+                          if (entryReveal == null) Modifier else Modifier
+                              .onSizeChanged { entryReveal.setTravelPx(it.height.toFloat()) }
+                              .graphicsLayer {
+                                  val risen = entryReveal.progress
+                                  alpha = risen
+                                  translationY = (1f - risen) * size.height
+                              }
+                      )
+                      .uprightRotate(turn),
+              ) {
+               CompositionLocalProvider(
+                   LocalChromeLandscape provides wide,
+                   // A turned pane already faces its reader.
+                   LocalUiUpright provides if (Math.floorMod(turn, 4) == 0) LocalUiUpright.current else 0,
+               ) {
                 Box(
                     Modifier
                         .offset { IntOffset(0, dismissal.offsetPx.roundToInt()) }
@@ -233,10 +290,15 @@ internal fun KeyRoomHost(
                         .requiredWidth(width.dp)
                         .heightIn(max = height.dp)
                         .nestedScroll(pull)
-                        .drawBehind { drawRoomPane(frame.signal(), KeyRoomPolicy.TINT_OVER_SCOPE) }
                         // Swallow taps, so only the glass around the pane closes it.
                         .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 ) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = paneAlpha() }
+                            .drawBehind { drawRoomPane(frame.signal(), KeyRoomPolicy.TINT_OVER_SCOPE) },
+                    )
                     // On a short glass the pane is shorter than its room, and the room scrolls.
                     Box(Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)) {
                         Box(Modifier.size(width.dp, height.dp)) { body(frame, wide, width) }
@@ -260,6 +322,8 @@ internal fun KeyRoomHost(
                             },
                     )
                 }
+               }
+              }
             }
         }
     }

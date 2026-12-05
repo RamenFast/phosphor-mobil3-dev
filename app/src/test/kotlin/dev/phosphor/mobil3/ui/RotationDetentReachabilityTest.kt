@@ -196,21 +196,25 @@ class RotationDetentReachabilityTest {
     @Test
     fun sourceOnlyStableSettingsPullHostReadsCurrentAppliedFrameAtBegin() {
         val screen = source("ui/PhosphorScreen.kt")
-        assertTrue(screen.contains("val currentChromeLandscape = rememberUpdatedState(chromeLandscape)"))
-        assertTrue(screen.contains("val currentUiLocked = rememberUpdatedState(uiLocked)"))
+        assertTrue(screen.contains("val currentReduced = rememberUpdatedState(reduced)"))
         assertTrue(screen.contains("val settingsPullHost = remember(settingsReveal) {"))
         val host = screen.substringAfter("val settingsPullHost = remember(settingsReveal) {")
             .substringBefore("CompositionLocalProvider(")
         assertTrue(host.contains("object : PullGestureHost"))
         val begin = host.substringAfter("override fun begin() {").substringBefore("override fun dragBy(")
-        assertTrue(begin.contains("if (currentChromeLandscape.value && currentUiLocked.value)"))
-        assertTrue(begin.contains("if (rootWidthPx > 0) rootWidthPx * 0.82f"))
-        assertTrue(begin.contains("else if (rootHeightPx > 0) rootHeightPx * 0.82f"))
+        // The glass is the faders key's room now: it rises from behind the plate along the chrome's own
+        // height whichever way the reader holds the phone, so the pull's first travel is a height.
+        assertTrue(begin.contains("ignored = currentReduced.value || sheet != Sheet.NONE || keyRoom == KeyRoom.SETTINGS"))
+        assertTrue(begin.contains("if (rootHeightPx > 0) rootHeightPx * 0.82f else with(density) { 560.dp.toPx() }"))
+        assertTrue(begin.contains("keyRoom = KeyRoom.SETTINGS"))
+        assertFalse(begin.contains("rootWidthPx"))
         assertFalse(begin.contains("if (chromeLandscape && uiLocked)"))
         assertFalse(begin.contains("sheetLandscape"))
         assertFalse(begin.contains("actions.isUiPlacementLocked()"))
         assertTrue(begin.indexOf("settingsReveal.setTravelPx(") < begin.indexOf("settingsReveal.begin("))
         assertTrue(screen.contains("settingsPullHost.begin()\n                                                settingsPullHost.dragBy("))
+        // The pane gives the true travel as soon as it is measured.
+        assertTrue(source("ui/KeyRoomHost.kt").contains(".onSizeChanged { entryReveal.setTravelPx(it.height.toFloat()) }"))
         val measured = source("ui/Sheets.kt").substringAfter("sheetWidthPx = it.width")
             .substringBefore(".graphicsLayer {")
         assertTrue(measured.contains("entryReveal?.setTravelPx("))
