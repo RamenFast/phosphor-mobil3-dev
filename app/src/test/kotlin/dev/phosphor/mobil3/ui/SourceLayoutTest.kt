@@ -29,9 +29,13 @@ class SourceLayoutTest {
     private fun share(a: BarBox, b: BarBox): Boolean =
         a.x < b.right - eps && b.x < a.right - eps && a.y < b.bottom - eps && b.y < a.bottom - eps
 
-    /** The one pair that may share glass: the Why sits inside the Permit. */
+    /** The pairs that may share glass: the Why inside the Permit, a file key inside the LOCAL FILES card. */
     private fun whyInPermit(a: SourceCell, b: SourceCell): Boolean =
-        (a.key == SourceKey.Why && b.key == SourceKey.Permit) || (a.key == SourceKey.Permit && b.key == SourceKey.Why)
+        (a.key == SourceKey.Why && b.key == SourceKey.Permit) || (a.key == SourceKey.Permit && b.key == SourceKey.Why) ||
+            fileInCard(a, b) || fileInCard(b, a)
+
+    private fun fileInCard(a: SourceCell, b: SourceCell): Boolean =
+        a.key == SourceKey.File && b.key == SourceKey.Card && b.index == 2
 
     /** The tower's box as the contract states it: nothing may grow into it. */
     private fun towerBox(p: SourcePlan): BarBox {
@@ -59,10 +63,12 @@ class SourceLayoutTest {
             SourceKey.Card to 0, SourceKey.Card to 1, SourceKey.Card to 2,
             SourceKey.Live to 0, SourceKey.Permit to 0, SourceKey.Why to 0, SourceKey.Startup to 0,
         )
-        assertEquals(5, SourceKey.entries.size)
+        assertEquals(6, SourceKey.entries.size)
+        // Sideways the two file keys follow the cards they stand in (Ben's snip place-inside, 2026-12-05).
+        val wideOrder = order.take(3) + listOf(SourceKey.File to 0, SourceKey.File to 1) + order.drop(3)
         for (p in plans()) {
-            assertEquals(7, p.cells.size, name(p))
-            assertEquals(order, p.cells.map { it.key to it.index }, name(p))
+            assertEquals(if (p.wide) 9 else 7, p.cells.size, name(p))
+            assertEquals(if (p.wide) wideOrder else order, p.cells.map { it.key to it.index }, name(p))
             for (c in p.cells) assertSame(c, p.cell(c.key, c.index))
             assertSame(p.cells[0], p.cell(SourceKey.Card))
             assertFailsWith<IllegalArgumentException> { p.cell(SourceKey.Card, 3) }
@@ -159,8 +165,9 @@ class SourceLayoutTest {
     @Test fun noTwoDrawnBoxesOverlapExceptTheWhyInsideThePermit() {
         for (p in plans()) for ((i, a) in p.cells.withIndex()) for (b in p.cells.drop(i + 1)) {
             if (whyInPermit(a, b)) {
-                val permit = if (a.key == SourceKey.Permit) a.box else b.box
-                val why = if (a.key == SourceKey.Why) a.box else b.box
+                val outer = a.key == SourceKey.Permit || a.key == SourceKey.Card
+                val permit = if (outer) a.box else b.box
+                val why = if (outer) b.box else a.box
                 assertTrue(why.x >= permit.x && why.right <= permit.right && why.y >= permit.y && why.bottom <= permit.bottom, "${name(p)} why leaves the permit")
             } else {
                 assertFalse(share(a.box, b.box), "${name(p)} ${a.key}${a.index} over ${b.key}${b.index}")
@@ -226,6 +233,12 @@ class SourceLayoutTest {
         // the cards are wide enough already: nothing grows left or right
         for (p in sweep()) for (c in p.cells) {
             if (c.key == SourceKey.Why) continue
+            if (c.key == SourceKey.File) {
+                // a file key's touch is its own width with its card's top and height
+                val card = p.cell(SourceKey.Card, 2).touch
+                near(card.y, c.touch.y, "${name(p)} File${c.index} touch y")
+                near(card.h, c.touch.h, "${name(p)} File${c.index} touch h")
+            }
             near(c.box.x, c.touch.x, "${name(p)} ${c.key}${c.index} touch x")
             near(c.box.w, c.touch.w, "${name(p)} ${c.key}${c.index} touch w")
         }

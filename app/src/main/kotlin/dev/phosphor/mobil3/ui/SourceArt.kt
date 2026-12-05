@@ -176,6 +176,7 @@ internal fun DrawScope.drawSourceMark(
  */
 internal fun DrawScope.drawSourceCard(
     box: Rect, row: Int, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
+    mark: Boolean = true,
 ) {
     val dp = 1.dp.toPx()
     val my = (box.top + box.bottom) / 2f
@@ -205,7 +206,7 @@ internal fun DrawScope.drawSourceCard(
             val r = (if (q == 2) 6f else 7f) * dp
             sourceMark(mark, box.right - (15f + 19f * q) * dp, markY, r, ink, 1.1f * dp, blur, scratch)
         }
-    } else {
+    } else if (mark) {
         val r = if (tall) 8.5f * dp else (box.bottom - box.top) * 0.27f
         sourceMark(
             if (row == 0) SourceMark.Mic else SourceMark.Files, box.right - 17f * dp, markY, r, ink, 1.25f * dp,
@@ -260,6 +261,45 @@ internal fun DrawScope.drawSourceCord(
         val at = ph * 0.7f + q / 3f
         val u = at - floor(at)
         writtenDot(Offset(cordAt(cord, 0, u), cordAt(cord, 1, u)), 2f * dp, bead, SourceInk.BLUR * dp, scratch)
+    }
+}
+
+/**
+ * A file key inside the LOCAL FILES card: a page opens one file, a folder with lines
+ * waiting beside it opens a folder into the queue. A short rule on its left makes it a
+ * key of its own.
+ */
+internal fun DrawScope.drawFileKey(
+    box: Rect, folder: Boolean, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
+) {
+    val dp = 1.dp.toPx()
+    val cx = (box.left + box.right) / 2f
+    val my = (box.top + box.bottom) / 2f
+    if (flash > 0f) sourceWash(box, s.beam.copy(alpha = GlassMath.clamp(0.2f * flash)))
+    val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
+    drawLine(
+        SourceInk.CREAM.copy(alpha = 0.3f), Offset(box.left, box.top + 7f * dp), Offset(box.left, box.bottom - 7f * dp), dp,
+    )
+    val w = 1.2f * dp
+    if (folder) {
+        sourceMark(SourceMark.Files, cx - 4f * dp, my, 7f * dp, ink, w, 0f, scratch)
+        for (q in 0..2) {
+            val y = my - 4f * dp + q * 4f * dp
+            drawLine(ink, Offset(cx + 7f * dp, y), Offset(cx + 12f * dp, y), 1.1f * dp)
+        }
+    } else {
+        val l = cx - 5f * dp
+        val r = cx + 5f * dp
+        val t = my - 6.5f * dp
+        val b = my + 6.5f * dp
+        val ear = 4f * dp
+        drawLine(ink, Offset(l, t), Offset(r - ear, t), w)
+        drawLine(ink, Offset(r - ear, t), Offset(r, t + ear), w)
+        drawLine(ink, Offset(r, t + ear), Offset(r, b), w)
+        drawLine(ink, Offset(r, b), Offset(l, b), w)
+        drawLine(ink, Offset(l, b), Offset(l, t), w)
+        drawLine(ink, Offset(r - ear, t), Offset(r - ear, t + ear), w)
+        drawLine(ink, Offset(r - ear, t + ear), Offset(r, t + ear), w)
     }
 }
 

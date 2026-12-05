@@ -164,13 +164,30 @@ internal fun SourceRoom(
                         else -> actions.openFile()
                     }
                 },
-            ) { box, s, flash -> drawSourceCard(box, row, carries(row), s, flash, cardScratch) }
+            ) { box, s, flash ->
+                // Sideways the LOCAL FILES card holds its two file keys where its mark stood.
+                drawSourceCard(box, row, carries(row), s, flash, cardScratch, mark = !(plan.wide && row == 2))
+            }
             RoomWord(
                 SOURCE_NAMES[row], cell.box.x + 10f,
                 if (cell.box.h > 36f) cell.box.y + 17f else cell.box.cy + 3.5f,
                 9.5f, roomCream(if (on) 0.96f else 0.74f),
             )
         }
+    }
+
+    // Sideways there is no glass under the rows: the two file keys stand inside the LOCAL
+    // FILES card (Ben's snip place-inside, 2026-12-05). Upright they stay under the drawing.
+    if (plan.wide) for (i in 0..1) key(i) {
+        val cell = plan.cell(SourceKey.File, i)
+        val fileScratch = remember { SourceScratch() }
+        RoomCellNode(
+            cell.box, cell.touch, frame, if (i == 0) "Open a file" else "Open a folder into the queue",
+            onClick = {
+                Haptics.medium(view)
+                if (i == 0) actions.openFile() else actions.openFolder()
+            },
+        ) { box, s, flash -> drawFileKey(box, i == 1, carries(2), s, flash, fileScratch) }
     }
 
     // The master switch is the plinth the tower stands on.
@@ -311,8 +328,8 @@ internal fun SourceRoom(
     }
 
     SourceDetail(
-        state, rp, beam, capturing, actions, openManual,
-        Modifier
+        state, rp, beam, capturing, actions, openManual, fileKeys = !plan.wide,
+        modifier = Modifier
             .offset(y = plan.height.dp)
             .width(width.dp)
             .wrapContentHeight(Alignment.Top, unbounded = true)
@@ -393,6 +410,7 @@ private fun SourceDetail(
     capturing: Boolean,
     actions: ScopeActions,
     openManual: () -> Unit,
+    fileKeys: Boolean,
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dim.gap)) {
@@ -405,7 +423,7 @@ private fun SourceDetail(
                 if (state.live) beam else rp.muted,
             )
         }
-        Row(
+        if (fileKeys) Row(
             horizontalArrangement = Arrangement.spacedBy(Dim.gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
