@@ -115,8 +115,9 @@ pub(crate) fn frame_rms(samples: &[f32]) -> f32 {
     if rms.is_finite() { rms } else { 0.0 }
 }
 
-/// The zoom dial's level read: the loudest frame since the last read, so a reader on
-/// its own clock never falls between two frames. One reader; a read empties it.
+/// A level read for the glass: the loudest frame since the last read, so a reader on
+/// its own clock never falls between two frames. One reader each; a read empties it.
+/// The zoom dial has one and the bar has one, so neither takes the other's frames.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(crate) struct LevelHold(std::sync::atomic::AtomicU32);
 
@@ -535,11 +536,16 @@ mod tests {
         hold.observe(99.0);
         assert!((hold.take() - 4.0).abs() < 1e-3);
 
-        // The level rides the frame the renderer already drains: no second audio tap.
+        // The level rides the frame the renderer already drains: no second audio tap, and
+        // one measure of that frame for both readers.
         let render = include_str!("render.rs");
-        assert!(render.contains("DIAL_LEVEL.observe(crate::engine::frame_rms(&samples))"));
+        assert_eq!(render.matches("frame_rms(&samples)").count(), 1);
+        assert!(render.contains("let frame_level = crate::engine::frame_rms(&samples);"));
+        assert!(render.contains("DIAL_LEVEL.observe(frame_level);"));
+        assert!(render.contains("BAR_LEVEL.observe(frame_level);"));
         let glue = include_str!("jni_glue.rs");
-        assert!(glue.contains("crate::render::DIAL_LEVEL.take()"));
+        assert_eq!(glue.matches("crate::render::DIAL_LEVEL.take()").count(), 1);
+        assert_eq!(glue.matches("crate::render::BAR_LEVEL.take()").count(), 1);
     }
 
     #[test]

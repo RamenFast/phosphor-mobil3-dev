@@ -150,6 +150,11 @@ interface ScopeActions {
     fun openCapturePlayer() {}
     /** The loudest frame energy since the last call; the zoom dial reads it while it is up. */
     fun dialLevel(): Float = 0f
+    /**
+     * The same measure for the bar, read once a frame while the bar is up. A host with no
+     * ear answers [BarSignal.UNHEARD], and the bar is then simply lit while sound flows.
+     */
+    fun barLevel(): Float = BarSignal.UNHEARD
     /** Where the scope stands on the glass, in px; no width or no height is the whole glass. */
     fun setScopeRect(x: Int, y: Int, width: Int, height: Int) {}
     fun seekTo(ms: Long)
@@ -669,6 +674,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
                     towerOpen = keyRoom == KeyRoom.SOURCE,
                     fadersOpen = keyRoom == KeyRoom.SETTINGS,
+                    level = actions::barLevel,
                 )
             }
 

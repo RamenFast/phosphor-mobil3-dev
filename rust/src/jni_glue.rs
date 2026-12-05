@@ -564,6 +564,14 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_levelSinceLastRea
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_barLevelSinceLastRead(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jfloat {
+    crate::render::BAR_LEVEL.take()
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_scopeStats(
     env: JNIEnv,
     _class: JClass,

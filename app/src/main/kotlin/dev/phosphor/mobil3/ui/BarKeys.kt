@@ -410,6 +410,18 @@ internal fun GlassStoneKey(
                 )
                 val center = Offset((key.cx - box.x) * d, (plan.stoneCenterY(seat) - box.y) * d)
                 rotate(upright * -90f, center) {
+                    // Where a hop lands, a ring runs out over the plate and is gone.
+                    val age = BarMotion.landed(seat, t, signal.beatAt)
+                    val ring = if (reduced) 0f else BarMotion.rippleAlpha(age, signal.env)
+                    if (ring > 0.004f) {
+                        val r = BarMotion.rippleRadius(age) * d
+                        val flat = 0.26f * r
+                        drawOval(
+                            p.liveAccent.copy(alpha = ring),
+                            Offset(center.x - r, center.y + (height / 2f + 1f) * d - flat),
+                            Size(2f * r, 2f * flat), style = Stroke(1.2f * d),
+                        )
+                    }
                     drawStone(frame.kind, center, height * d, frame.pose, look, scratch)
                 }
             },
@@ -499,8 +511,9 @@ internal fun DoorKey(
 }
 
 // ── The seek wire, alive like the dial: the played part carries a wave that runs toward the
-//    head, the rest is a still hairline with its ticks. Drawn on the same inset track the
-//    seek gesture reads, so the head is where the finger put it. ──
+//    head, and on each beat a pulse leaves the head and runs back along it, lighting the
+//    ticks it passes. The rest is a still hairline with its ticks. Drawn on the same inset
+//    track the seek gesture reads, so the head is where the finger put it. ──
 
 internal fun Modifier.seekWire(
     p: Palette,
@@ -523,21 +536,27 @@ internal fun Modifier.seekWire(
     val beam = sliderAccent(p)
     val env = if (reduced) 0f else bar.signal.env
     val sig = bar.signal.sig
+    val beatAge = now - bar.signal.beatAt
+    val pulse = if (env > BarSignal.DARK * 2f) BarMotion.pulse(beatAge) else 0f
+    val pulseX = head - BarMotion.PULSE_DP_S * beatAge * d
 
     drawLine(ink.copy(alpha = 0.42f), Offset(head, y), Offset(x1, y), d)
     for (i in 0..10) {
         val x = x0 + (x1 - x0) * i / 10f
         val major = i % 5 == 0
+        val lit = if (x <= head) pulse * BarMotion.bell((x - pulseX) / (10f * d)) else 0f
         drawLine(
-            ink.copy(alpha = if (major) 0.62f else 0.26f),
+            if (lit > 0.06f) beam.copy(alpha = 0.35f + 0.65f * lit) else ink.copy(alpha = if (major) 0.62f else 0.26f),
             Offset(x, y + 3.5f * d), Offset(x, y + (if (major) 7f else 5.5f) * d), d,
         )
     }
-    // How far the wave lifts the wire at x: nothing at the left post, most near the head.
+    // How far the wave lifts the wire at x: nothing at the left post, most near the head,
+    // and a bump upward where the beat's pulse is passing.
     fun lift(x: Float): Float {
         val back = (head - x) / d
-        return min(1f, (x - x0) / (14f * d)) *
-            sin(back * 0.21f - sig * 8f) * 3f * env * (0.3f + 0.7f * exp(-back / 70f)) * d
+        val wave = sin(back * 0.21f - sig * 8f) * 3f * env * (0.3f + 0.7f * exp(-back / 70f))
+        val bump = 4f * env * pulse * BarMotion.bell((x - pulseX) / (8f * d))
+        return min(1f, (x - x0) / (14f * d)) * (wave - bump) * d
     }
     if (head > x0) {
         val steps = max(2, ((head - x0) / (2.5f * d)).roundToInt())
@@ -556,6 +575,15 @@ internal fun Modifier.seekWire(
             listOf(beam.copy(alpha = 0f), beam.copy(alpha = 0.22f)), startX = head - 90f * d, endX = head,
         ), style = Stroke(5f * d, cap = StrokeCap.Round))
         drawPath(scratch, played, style = Stroke(1.4f * d, cap = StrokeCap.Round))
+        if (pulse > 0.05f && pulseX > x0 - 24f * d) {
+            // The pulse is the wire itself, brighter for the width of a fingertip.
+            fun lamp(alpha: Float) = Brush.horizontalGradient(
+                0f to beam.copy(alpha = 0f), 0.5f to beam.copy(alpha = alpha), 1f to beam.copy(alpha = 0f),
+                startX = pulseX - 16f * d, endX = pulseX + 16f * d,
+            )
+            drawPath(scratch, lamp(0.3f * pulse), style = Stroke(5f * d, cap = StrokeCap.Round))
+            drawPath(scratch, lamp(0.7f * pulse), style = Stroke(1.4f * d, cap = StrokeCap.Round))
+        }
     }
     val at = Offset(head, y + lift(head))
     drawCircle(beam.copy(alpha = 0.25f), 5.5f * d, at)

@@ -77,6 +77,25 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
+    fun playingOnTheBeat() {
+        // A kick every half second, handed over the way the engine hands it. The picture is
+        // taken three tenths of a second after one: the first stone is down and its ring is
+        // leaving, the last is still in the air, and the pulse is a thumb back along the wire.
+        var frame = 0
+        var sinceKick = 1_000
+        show(benState().playingFromAnotherApp()) {
+            if (frame++ % 31 == 0) sinceKick = 0 else sinceKick++
+            if (sinceKick < 4) 0.6f else 0.05f
+        }
+        var waited = 0
+        while (sinceKick != 19) {
+            settle(16)
+            check(++waited < 400) { "the bar never asked for its level" }
+        }
+        picture("playing-on-the-beat")
+    }
+
+    @Test
     fun marksOverTheScopeInXy() {
         show(benState().apply { channelMarks = true; modeIndex = 0 })
         picture("marks-xy")
@@ -161,11 +180,11 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
         picture("look-foot")
     }
 
-    private fun show(state: ScopeUiState) {
+    private fun show(state: ScopeUiState, level: (() -> Float)? = null) {
         state.rotationPresentation = held
         compose.mainClock.autoAdvance = false
         val context = ApplicationProvider.getApplicationContext<Context>()
-        compose.setContent { PhosphorScreen(state, StillActions(context, state), reduced = false) }
+        compose.setContent { PhosphorScreen(state, StillActions(context, state, level), reduced = false) }
         settle()
     }
 
@@ -253,7 +272,13 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
 }
 
 /** A host that does nothing but keep the state the keys set, so a pressed key shows as pressed. */
-internal class StillActions(private val context: Context, private val state: ScopeUiState) : ScopeActions {
+internal class StillActions(
+    private val context: Context,
+    private val state: ScopeUiState,
+    /** What the bar hears, asked once a frame; with none, this host cannot hear. */
+    private val level: (() -> Float)? = null,
+) : ScopeActions {
+    override fun barLevel(): Float = level?.invoke() ?: BarSignal.UNHEARD
     private var scopeLocked = true
     private var uiLocked = false
     override fun togglePlay() { state.playing = !state.playing }

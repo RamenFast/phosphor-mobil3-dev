@@ -59,6 +59,8 @@ object PhosphorNative {
     external fun gainNow(): Float
     /** The loudest frame energy (RMS, before gain) since this was last called. The zoom dial reads it. */
     external fun levelSinceLastRead(): Float
+    /** The same measure, held apart for the bar, which listens on every frame. */
+    external fun barLevelSinceLastRead(): Float
     external fun gainAutoNow(): Boolean
     /** True when an active source has been silent past the sleep window (resting beam up). */
     external fun scopeSilent(): Boolean

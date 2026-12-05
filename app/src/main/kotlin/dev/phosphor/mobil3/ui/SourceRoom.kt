@@ -129,7 +129,7 @@ internal fun SourceRoom(
             val ph = frame.wavePhase()
             val door = DoorSignal(
                 t = s.t, sig = s.sig, env = s.env, mode = 0, live = s.live, beam = s.beam,
-                ph = ph, rxAt = frame.waveLeftAt(), beatAt = BarMotion.NEVER, lit = s.lit,
+                ph = ph, rxAt = frame.waveLeftAt(), beatAt = frame.beatAt(), lit = s.lit,
                 press = 0f, open = 0f,
                 turn = 0.6f * (if (reduced) 1f else BarMotion.swing(BarSeat.Tower, s.t)),
                 // Up and out, away from the cards.

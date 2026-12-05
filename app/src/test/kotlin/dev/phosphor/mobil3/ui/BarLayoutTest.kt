@@ -251,7 +251,7 @@ class BarLayoutTest {
         assertEquals(BarMotion.NEVER, away.pressAt)
     }
 
-    @Test fun theGlassIsLitWhileSoundFlowsAndNeverReportsABeat() {
+    @Test fun withNoEarTheGlassIsLitWhileSoundFlowsAndReportsNoBeat() {
         val s = BarSignal()
         assertEquals(BarSignal.DARK, s.env)
         var t = 0f
@@ -272,7 +272,7 @@ class BarLayoutTest {
         assertEquals(sig, s.sig)
         s.snap(true)
         assertEquals(BarSignal.LIT, s.env)
-        // No beat exists yet, so no stone hops: the pose at rest has no lift whenever it is asked.
+        // No beat was heard, so no stone hops: the pose at rest has no lift whenever it is asked.
         val still = StoneTouch(from = StoneKind.Prev, to = StoneKind.Prev)
         for (i in 0..40) {
             assertEquals(0f, BarMotion.pose(BarSeat.Prev, true, still, i * 0.37f, s.env, s.beatAt, s.beatAcc, false).pose.y)

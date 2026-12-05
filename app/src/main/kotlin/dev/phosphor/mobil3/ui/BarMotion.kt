@@ -46,6 +46,12 @@ internal object BarMotion {
     /** A press is over after this long; the beat hop waits for it. */
     private const val PRESS_SPAN = 1.4f
 
+    /** A beat hop is up and down again in this long. */
+    const val HOP_S = 0.24f
+
+    /** How fast a beat's pulse runs back along the seek wire, in dp a second. */
+    const val PULSE_DP_S = 170f
+
     // ── the curves ──
 
     fun clamp(u: Float, a: Float = 0f, b: Float = 1f): Float = if (u < a) a else if (u > b) b else u
@@ -87,6 +93,24 @@ internal object BarMotion {
         BarSeat.Next -> 0.09f
         else -> 0f
     }
+
+    // ── what a beat leaves behind ──
+
+    /** Seconds since [seat]'s stone came down from the hop of the beat at [beatAt]; negative before. */
+    fun landed(seat: BarSeat, t: Float, beatAt: Float): Float = t - beatAt - stagger(seat) - HOP_S
+
+    /** The ring a landing leaves on the plate: how bright [age] seconds on, under level [env]. */
+    fun rippleAlpha(age: Float, env: Float): Float =
+        if (age <= 0f || age >= 0.6f) 0f else 0.5f * exp(-age / 0.16f) * clamp((env - 0.08f) * 2.4f)
+
+    /** And how wide, in dp: it leaves from under the stone and runs out. */
+    fun rippleRadius(age: Float): Float = 9f + age * 80f
+
+    /** How much of a beat's pulse is left on the seek wire [age] seconds after the beat. */
+    fun pulse(age: Float): Float = if (age < 0f) 0f else exp(-age / 0.55f)
+
+    /** A bell one unit wide: 1 at the middle, a third of a percent at 2.4. */
+    fun bell(u: Float): Float = exp(-u * u)
 
     /** Each stone turns on its own slow clock: period in seconds. */
     fun period(seat: BarSeat): Float = when (seat) {
@@ -301,12 +325,12 @@ internal object BarMotion {
         val bt = t - beatAt - stagger(seat)
         val a = lv * (0.1f + 0.14f * beatAcc)
         if (bt >= 0f && a > 0.004f && !touch.hov && tp >= PRESS_SPAN) {
-            if (bt < 0.24f) {
-                val u = bt / 0.24f
+            if (bt < HOP_S) {
+                val u = bt / HOP_S
                 p.y += hop(u, a)
                 p.sy *= stretch(u, 0.5f * a)
             } else {
-                p.sy *= 1f - dcos(bt - 0.24f, 0.7f * a, 4.4f, 0.1f)
+                p.sy *= 1f - dcos(bt - HOP_S, 0.7f * a, 4.4f, 0.1f)
             }
             if (beatAcc > 0.9f) p.rz += dsin(bt, 22f * a * (if (seat == BarSeat.Prev) -1f else 1f), 3.1f, 0.2f)
         }

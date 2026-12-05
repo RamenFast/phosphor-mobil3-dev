@@ -168,6 +168,14 @@ internal class DialSignal {
         private set
     val env: Float get() = exp(-age / BEAT_FADE_S)
 
+    /** The sound against its own recent loudest, 0..1: [level] without the wire's rest. */
+    var swell: Float = 0f
+        private set
+
+    /** How far over its bar the last beat rose: 1 just cleared it, 2 doubled it. */
+    var hit: Float = 0f
+        private set
+
     private var fast = 0f
     private var slow = 0f
     private var loudest = FLOOR
@@ -179,9 +187,12 @@ internal class DialSignal {
         age += step
         fast = max(x, fast * exp(-step / FAST_S))
         loudest = max(max(fast, loudest * exp(-step / LOUDEST_S)), FLOOR)
-        level = REST + (1f - REST) * (fast / loudest).coerceIn(0f, 1f)
-        if (x > slow * BEAT_RATIO + BEAT_MARGIN && age >= BEAT_GAP_S) {
+        swell = (fast / loudest).coerceIn(0f, 1f)
+        level = REST + (1f - REST) * swell
+        val bar = slow * BEAT_RATIO + BEAT_MARGIN
+        if (x > bar && age >= BEAT_GAP_S) {
             age = 0f
+            hit = x / bar
             // The same loudness again is not a new beat: the next one has to rise over this
             // one, or wait until the average has fallen back.
             slow = max(slow, x / BEAT_RATIO)

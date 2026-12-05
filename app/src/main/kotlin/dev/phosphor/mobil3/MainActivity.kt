@@ -791,6 +791,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun prev() { controller?.seekToPrevious() }
 
     override fun dialLevel(): Float = PhosphorNative.levelSinceLastRead()
+    override fun barLevel(): Float = PhosphorNative.barLevelSinceLastRead()
     override fun setScopeRect(x: Int, y: Int, width: Int, height: Int) =
         PhosphorNative.setScopeRect(x, y, width, height)
 

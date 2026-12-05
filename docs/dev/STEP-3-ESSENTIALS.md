@@ -184,6 +184,18 @@ State: built, on the S25 since 12-01 12:48, waiting for Ben's hand and eyes.
   up to 4.5 dp; a beat sends a pulse out along the ticks at 420 dp a second.
 - The music is read only while the dial is up. At rest nothing is drawn and nothing is read.
 - Reduced motion: the wire stands still and no pulse runs.
+- The bar listens with the same ear (2026-12-05). The renderer keeps a second hold of the
+  same measure (`BAR_LEVEL`, `PhosphorNative.barLevelSinceLastRead`), so the bar hears every
+  frame whether or not the dial is up, and neither reader empties the other's. `BarSignal`
+  feeds it to a `DialSignal` once a frame while the bar is on the glass: the glass is as lit
+  as the sound is loud against its own recent loudest (0.24 when it has gone soft, 1 at its
+  loudest, 0.03 when the engine says the beam has come to rest), and a beat lifts the three
+  transport stones, leaves a ring where each lands, enlarges the tower's lamp and sends a
+  pulse back along the seek wire from the head at 170 dp a second. How hard a beat lands is
+  how far it rose over its bar (`BarSignal.accent`): an even kick hops, the hit that stands
+  out of its song also rocks the stones. The constants were set on eight songs fed frame by
+  frame outside the project; `BarSignalTest` holds them with synthetic series. With motion
+  reduced nothing listens: the glass is lit or dark and nothing hops.
 - Gone with the oval: the ground plate, the inner arcs and spokes, the bars at 0.1 and 25,
   and the ZOOM / MIN / MAX caption. At a stop the tape simply ends at the pointer; the firmer
   tick in the hand stays.

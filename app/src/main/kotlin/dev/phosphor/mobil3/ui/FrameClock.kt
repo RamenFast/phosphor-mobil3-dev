@@ -31,14 +31,18 @@ internal object FrameStep {
 }
 
 /**
- * What the frames carry besides time. Until the engine hands the bar its own level, the
- * glass knows one true thing about the sound: whether any is flowing. So the level here has
- * two places to rest, lit and dark, and no beat is ever reported.
+ * What the frames carry besides time: how loud the sound is against its own recent loudest,
+ * and when it last struck. The bar listens with the zoom dial's ear ([DialSignal]), fed the
+ * engine's level once a frame, so the stones hop on the hits the dial's wire jumps on. A
+ * host that cannot hear ([UNHEARD]) knows one true thing, whether sound is flowing: its
+ * glass is lit or dark and reports no beat.
  */
 internal class BarSignal {
-    /** 0..1, eased toward lit or dark. */
+    /** 0..1: dark with no sound, [QUIET] under a sound that has gone soft, 1 at its loudest. */
     var env = DARK
         private set
+
+    private val ear = DialSignal()
 
     /** Seconds of sound so far: what moves the wave along the wire. */
     var sig = 0f
@@ -52,14 +56,39 @@ internal class BarSignal {
     var rxAt = BarMotion.NEVER
         private set
 
-    val beatAt: Float get() = BarMotion.NEVER
-    val beatAcc: Float get() = 1f
+    /** When the sound last struck, on the bar's clock. */
+    var beatAt = BarMotion.NEVER
+        private set
+
+    /** How hard: 0.5 for a hit that just cleared its bar, 1 for a full one ([FULL_HIT]). */
+    var beatAcc = 1f
+        private set
+
     val lit: Float get() = BarMotion.clamp(env * 1.25f)
 
-    /** One frame of [dt] seconds ending at bar time [t]. [flowing]: the scope is not silent. */
-    fun step(dt: Float, t: Float, flowing: Boolean) {
+    /**
+     * One frame of [dt] seconds ending at bar time [t]. [flowing]: the scope is not silent.
+     * [level]: the loudest frame energy since the last frame, or [UNHEARD]. The first frame
+     * after a rest has no length and moves nothing, so what piled up while the bar was away
+     * is read and dropped.
+     */
+    fun step(dt: Float, t: Float, flowing: Boolean, level: Float = UNHEARD) {
         if (dt <= 0f) return
-        env += ((if (flowing) LIT else DARK) - env) * (1f - exp(-dt / EASE_S))
+        val heard = level >= 0f
+        if (heard) {
+            val before = ear.age
+            ear.step(level, dt)
+            if (flowing && ear.age < before) {
+                beatAt = t
+                beatAcc = accent(ear.hit)
+            }
+        }
+        val rest = when {
+            !flowing -> DARK
+            heard -> QUIET + (1f - QUIET) * ear.swell
+            else -> LIT
+        }
+        env += (rest - env) * (1f - exp(-dt / EASE_S))
         if (!flowing) return
         sig += dt
         val was = floor(ph * 3f)
@@ -76,6 +105,22 @@ internal class BarSignal {
         const val LIT = 0.62f
         const val DARK = 0.03f
         const val EASE_S = 0.2f
+
+        /** Where the glass rests under sound that has fallen far below its recent loudest. */
+        const val QUIET = 0.24f
+
+        /**
+         * A hit this many times over its bar is a full one, and the stones rock as well as
+         * hop. An even kick lands near 1.8 times its bar, so it hops and does not rock; the
+         * hit that stands out of its song does. Measured on eight songs fed frame by frame,
+         * 2026-12-05: between 4 and 21 beats in a hundred were full ones.
+         */
+        const val FULL_HIT = 2.2f
+
+        /** A level no ear gave: the answer of a host that cannot hear. */
+        const val UNHEARD = -1f
+
+        fun accent(hit: Float): Float = 0.5f + 0.5f * BarMotion.clamp((hit - 1f) / (FULL_HIT - 1f))
     }
 }
 

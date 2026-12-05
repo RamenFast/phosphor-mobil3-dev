@@ -143,6 +143,7 @@ internal class RoomFrame(private val link: BarLink, live: Boolean, beam: Color) 
     /** Where the tower's waves are on their way out, and when one last left the lamp. */
     fun wavePhase(): Float = link.bar?.signal?.ph ?: 0f
     fun waveLeftAt(): Float = link.bar?.signal?.rxAt ?: BarMotion.NEVER
+    fun beatAt(): Float = link.bar?.signal?.beatAt ?: BarMotion.NEVER
 
     /** With motion reduced the clock sleeps: a press wakes it long enough to fade. */
     fun nudge() {

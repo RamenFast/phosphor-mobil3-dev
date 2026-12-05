@@ -201,6 +201,7 @@ internal fun Console(
     tvOpen: Boolean = false,
     towerOpen: Boolean = false,
     fadersOpen: Boolean = false,
+    level: () -> Float = { BarSignal.UNHEARD },
 ) {
     val view = LocalView.current
     val hasTransport = state.trackTitle != null
@@ -212,7 +213,11 @@ internal fun Console(
     val pxPerDp = LocalDensity.current.density
     // The engine's own word for sound: a source is live and its beam has not come to rest.
     val flowing = state.sourceLabel != "no source" && !state.noSignal
-    val clock = rememberBarClock(reduced) { dt, t -> bar.signal.step(dt, t, flowing) }
+    // Read on every frame, the first one after a rest included: that read empties what piled
+    // up while the bar was away. With motion reduced nothing listens.
+    val clock = rememberBarClock(reduced) { dt, t ->
+        bar.signal.step(dt, t, flowing, if (reduced) BarSignal.UNHEARD else level())
+    }
     LaunchedEffect(reduced, flowing) {
         // With motion reduced no frames run: the glass is lit or dark, and says so once.
         if (reduced) {
