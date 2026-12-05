@@ -179,9 +179,11 @@ internal fun KeyRoomHost(
         frame.live = live
         frame.beam = beam
     }
+    val scopeStep = rememberScopeStep(openState.targetState, wide)
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
+            .then(scopeStep.chrome)
             // A tap outside closes. The stage's own gestures rest under this while a room stands.
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
     ) {
@@ -211,7 +213,7 @@ internal fun KeyRoomHost(
             AnimatedVisibility(
                 visibleState = openState,
                 // Where the pane settles, outside its slide: the scope steps aside for it at once.
-                modifier = Modifier.scopeStepsAside(openState.targetState),
+                modifier = scopeStep.pane,
                 enter = if (reduced) fadeIn() else if (style.motion == MotionFeel.Springy)
                     slideInVertically(
                         spring(dampingRatio = 0.72f, stiffness = 380f,

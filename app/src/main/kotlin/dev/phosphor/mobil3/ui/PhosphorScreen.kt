@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.phosphor.mobil3.PhosphorNative
@@ -270,17 +269,13 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val stageGeometry = remember { StageGeometry() }
     val currentActions by rememberUpdatedState(actions)
     // The scope steps aside for a key's room and takes the whole glass back as the room leaves.
-    // Each change starts the trail over, so the first step and the step back go at once, and a
-    // pane that changes size while it stands is followed only once it has held still.
+    // Each change starts the trail over, so the step back goes at once and a pane is followed
+    // only once it has held still: briefly as a room opens, longer while the scope stands aside.
     val scopeAside = remember(stageGeometry) { ScopeAsideState(stageGeometry) }
-    var glassSize by remember { mutableStateOf(IntSize.Zero) }
-    val scopeSeat = ScopeAside.beside(
-        glassSize.width, glassSize.height, scopeAside.pane,
-        with(density) { ScopeAside.MIN_SIDE_DP.dp.roundToPx() },
-    )
+    val scopeSeat = scopeAside.seat
     var scopeRect by remember { mutableStateOf<IntRect?>(null) }
     LaunchedEffect(scopeSeat) {
-        if (scopeRect != null && scopeSeat != null) delay(ScopeAside.SETTLE_MS)
+        if (scopeSeat != null) delay(if (scopeRect != null) ScopeAside.SETTLE_MS else ScopeAside.OPEN_MS)
         currentActions.setScopeRect(
             scopeSeat?.left ?: 0, scopeSeat?.top ?: 0, scopeSeat?.width ?: 0, scopeSeat?.height ?: 0,
         )
@@ -432,11 +427,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         LocalStageGeometry provides stageGeometry,
         LocalScopeAside provides scopeAside,
     ) {
-        Box(
-            Modifier.fillMaxSize()
-                .onSizeChanged { glassSize = it }
-                .onGloballyPositioned { stageGeometry.root = it },
-        ) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { stageGeometry.root = it }) {
             // Layer 0: the scope, full-bleed under everything. NEVER rotated by the
             // chrome container — the SurfaceView owns its own beam-rotation verb.
             AndroidView(factory = { actions.makeSurface() }, modifier = Modifier.fillMaxSize())
