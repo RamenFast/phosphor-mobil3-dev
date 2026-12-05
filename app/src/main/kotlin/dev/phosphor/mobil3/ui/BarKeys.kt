@@ -576,10 +576,16 @@ internal fun Modifier.seekWire(
             listOf(beam.copy(alpha = 0.33f), beam.copy(alpha = 0.56f), beam),
             startX = head - 180f * d, endX = head,
         )
-        drawPath(scratch, Brush.horizontalGradient(
-            listOf(beam.copy(alpha = 0f), beam.copy(alpha = 0.22f)), startX = head - 90f * d, endX = head,
-        ), style = Stroke(5f * d, cap = StrokeCap.Round))
-        drawPath(scratch, played, style = Stroke(1.4f * d, cap = StrokeCap.Round))
+        // Its glow grows toward the head: a bloom in three soft steps, as every written line has.
+        val pen = 1.4f * d
+        val blur = 9f * d
+        for (g in 0 until GlassMath.GLOW_LAYERS) {
+            drawPath(scratch, Brush.horizontalGradient(
+                listOf(beam.copy(alpha = 0f), beam.copy(alpha = GlassMath.glowAlpha(pen, blur, g))),
+                startX = head - 90f * d, endX = head,
+            ), style = Stroke(GlassMath.glowWidth(pen, blur, g), cap = StrokeCap.Round))
+        }
+        drawPath(scratch, played, style = Stroke(pen, cap = StrokeCap.Round))
         if (pulse > 0.05f && pulseX > x0 - 24f * d) {
             // The pulse is the wire itself, brighter for the width of a fingertip.
             fun lamp(alpha: Float) = Brush.horizontalGradient(
@@ -590,8 +596,10 @@ internal fun Modifier.seekWire(
             drawPath(scratch, lamp(0.7f * pulse), style = Stroke(1.4f * d, cap = StrokeCap.Round))
         }
     }
+    // The head: a dot the beam writes, with its bloom fading out around it.
     val at = Offset(head, y + lift(head))
-    drawCircle(beam.copy(alpha = 0.25f), 5.5f * d, at)
+    val reach = 9.3f * d
+    drawCircle(Brush.radialGradient(listOf(beam.copy(alpha = 0.29f), beam.copy(alpha = 0f)), at, reach), reach, at)
     drawCircle(beam, 2.3f * d, at)
 }
 
