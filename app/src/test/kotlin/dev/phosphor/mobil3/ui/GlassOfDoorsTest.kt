@@ -161,6 +161,33 @@ class GlassOfDoorsTest {
         assertEquals(1f, GlassOfDoors.arrive(0f - s.openedAt, reduced = false), 1e-6f)
     }
 
+    @Test fun theRowUnderTheFingerStaysLitWhileTheGlassClears() {
+        val s = DoorGlassState()
+        s.enter(SettingsDoor.TRACE, 0f)
+        s.hold(1, true)
+        assertTrue(s.held)
+        assertEquals(1, s.heldRow)
+        repeat(120) { s.step(1f / 60f) }
+        assertEquals(1f, GlassOfDoors.rowAlpha(1f, s.clear, held = true), 1e-6f)
+        assertTrue(GlassOfDoors.rowAlpha(1f, s.clear, held = false) < 0.12f, "the other rows step aside")
+        assertTrue(GlassOfDoors.paneAlpha(s.clear) < 0.09f, "and the pane lets the scope through")
+        s.hold(0, false)
+        assertTrue(s.held, "another row letting go does not end this hold")
+        s.hold(1, false)
+        assertTrue(!s.held)
+        assertEquals(1, s.heldRow, "the row stays lit while the rest come back")
+        s.leave(5f)
+        assertEquals(DoorGlassState.NO_ROW, s.heldRow)
+        // A slider reports through the lane it is drawn in, and the page gives every row its own ear.
+        val lane = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Controls.kt").readText()
+            .substringAfter("internal fun SliderLane(").substringBefore("// ── Haptics map")
+        assertTrue("onStart = { hold(true); onStart(it) }" in lane)
+        assertTrue("onCommit = { onChange(it); hold(false) }" in lane)
+        assertTrue("onCancel = { hold(false) }" in lane)
+        val glass = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/SettingsGlass.kt").readText()
+        assertTrue("CompositionLocalProvider(LocalSliderHold provides holds[k]) { rows[k]() }" in glass)
+    }
+
     // One home for every option (Ben, 2026-12-01: "Menus/submenus could be organized into better categories").
     @Test fun everyRowStandsBehindExactlyOneDoor() {
         val sheets = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt").readText()

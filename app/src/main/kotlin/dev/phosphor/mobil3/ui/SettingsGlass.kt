@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -103,6 +104,9 @@ internal object GlassOfDoors {
     fun gridAlpha(arrived: Float): Float = 0.25f + 0.75f * arrived
     fun pageAlpha(arrived: Float): Float = 0.2f + 0.8f * arrived
 
+    /** A row of an open page: it arrives with the page, and clears with the glass unless the finger is on it. */
+    fun rowAlpha(arrived: Float, clear: Float, held: Boolean): Float = pageAlpha(arrived) * (if (held) 1f else dim(clear))
+
     /**
      * The glass clearing while a slider is held, and coming back when it is let go: the
      * mock's 0.22 of the way each frame at sixty frames a second, for a frame of any length.
@@ -156,6 +160,10 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
 
     var clear = 0f
         private set
+
+    /** The page's row the finger is on, or was last on: it stays lit while the rest clear and come back. */
+    var heldRow = NO_ROW
+        private set
     var openedAt = GlassOfDoors.NEVER
         private set
     var backAt = GlassOfDoors.NEVER
@@ -175,7 +183,19 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
         clear = if (held) 1f else 0f
     }
 
+    /** A slider in [row] is taken, or let go. Letting go of another row than the held one changes nothing. */
+    fun hold(row: Int, on: Boolean) {
+        if (on) {
+            heldRow = row
+            held = true
+        } else if (row == heldRow) {
+            held = false
+        }
+    }
+
     fun enter(door: SettingsDoor, t: Float) {
+        heldRow = NO_ROW
+        held = false
         tileFlashAt[door.ordinal] = t
         open = door
         openedAt = t
@@ -186,6 +206,7 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
         backFlashAt = t
         backAt = t
         held = false
+        heldRow = NO_ROW
         open = Doors.afterMoon()
     }
 
@@ -196,12 +217,17 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
     /** The glass comes down. The door stays; every stamp goes, because the next clock starts from nothing. */
     fun rest() {
         held = false
+        heldRow = NO_ROW
         clear = 0f
         openedAt = GlassOfDoors.NEVER
         backAt = GlassOfDoors.NEVER
         backFlashAt = GlassOfDoors.NEVER
         tileFlashAt.fill(GlassOfDoors.NEVER)
         quickFlashAt.fill(GlassOfDoors.NEVER)
+    }
+
+    companion object {
+        const val NO_ROW = -1
     }
 }
 
@@ -404,6 +430,9 @@ internal fun DoorMoon(
 /** How far above its columns a page writes its name. */
 private const val PAGE_HEAD_RISE = 38f
 
+/** The page's name is no row a finger can hold: it clears with the rest. */
+private const val PAGE_HEAD_ROW = -2
+
 /**
  * An open door's page: its name and what it holds, its rows in the page's columns, and the
  * half-moon back. It stands as tall as the twelve did, or as tall as the glass has room for,
@@ -420,25 +449,35 @@ internal fun DoorPage(
         val full = remember(wide, widthDp) { Doors.grid(wide, widthDp).height }
         val heightDp = if (constraints.hasBoundedHeight) minOf(full, maxHeight.value) else full
         val page = remember(wide, widthDp, heightDp) { Doors.page(wide, widthDp, heightDp) }
-        val arriving = Modifier.graphicsLayer {
-            alpha = GlassOfDoors.pageAlpha(GlassOfDoors.arrive(clock.read() - state.openedAt, reduced)) *
-                GlassOfDoors.dim(state.clear)
+        // Read where it is drawn: a frame moves the layers' alpha and composes nothing again.
+        fun lit(row: Int): Modifier = Modifier.graphicsLayer {
+            alpha = GlassOfDoors.rowAlpha(
+                GlassOfDoors.arrive(clock.read() - state.openedAt, reduced), state.clear, row == state.heldRow,
+            )
+        }
+        val holds = remember(state, clock, rows.size) {
+            List(rows.size) { row -> { on: Boolean -> state.hold(row, on); clock.nudge() } }
         }
         Box(Modifier.fillMaxWidth().height(heightDp.dp)) {
             // A door's own scroll: the next door starts at its top.
             key(door) {
                 val first = page.columns.first()
-                Column(Modifier.offset(first.x.dp, (first.y - PAGE_HEAD_RISE).dp).then(arriving)) {
+                Column(Modifier.offset(first.x.dp, (first.y - PAGE_HEAD_RISE).dp).then(lit(PAGE_HEAD_ROW))) {
                     Mono(door.title, p.ink, Type.dataLg)
                     Mono(door.holds, p.muted, Type.dataXs)
                 }
                 val cut = if (page.columns.size > 1) (rows.size + 1) / 2 else rows.size
                 page.columns.forEachIndexed { i, box ->
                     Column(
-                        Modifier.offset(box.x.dp, box.y.dp).size(box.w.dp, box.h.dp).then(arriving)
+                        Modifier.offset(box.x.dp, box.y.dp).size(box.w.dp, box.h.dp)
                             .verticalScroll(rememberScrollState(), overscrollEffect = null),
                     ) {
-                        for (k in (if (i == 0) 0 else cut) until (if (i == 0) cut else rows.size)) rows[k]()
+                        for (k in (if (i == 0) 0 else cut) until (if (i == 0) cut else rows.size)) {
+                            // A slider in this row tells the glass which row the finger is on.
+                            Column(Modifier.fillMaxWidth().then(lit(k))) {
+                                CompositionLocalProvider(LocalSliderHold provides holds[k]) { rows[k]() }
+                            }
+                        }
                         // Upright, the half-moon lies over the foot of the column: a long page can be drawn clear of it.
                         if (!wide) Spacer(Modifier.height((heightDp - page.back.y).dp))
                     }

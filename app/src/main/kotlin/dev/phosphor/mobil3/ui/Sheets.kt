@@ -298,6 +298,9 @@ fun SheetHost(
     onDismiss: () -> Unit,
     entryReveal: PullRevealState? = null,
     glyph: SettingsGlyph? = null,
+    // How much of itself the sheet's pane and scrim keep, read where they are drawn: the
+    // settings glass clears while a finger holds a slider, so the scope shows through.
+    pane: () -> Float = { 1f },
     body: @Composable () -> Unit,
 ) {
     val style = LocalRoomStyle.current
@@ -373,7 +376,7 @@ fun SheetHost(
                 drawRect(
                     Color.Black,
                     alpha = Dim.scrimAlpha * (entryReveal?.progress ?: 1f) *
-                        (1f - pulled) * scrimExit,
+                        (1f - pulled) * scrimExit * pane(),
                 )
             }
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
@@ -467,7 +470,7 @@ fun SheetHost(
                         )
                         .nestedScroll(dismissNestedScroll)
                         .clip(sheetShape)
-                        .background(p.surface.copy(alpha = Dim.sheetAlpha * style.panelAlphaScale))
+                        .drawBehind { drawRect(p.surface.copy(alpha = Dim.sheetAlpha * style.panelAlphaScale * pane())) }
                         .border(Dim.hairline, p.lineStrong, sheetShape)
                         .padding(Dim.sheetPad)
                         // Swallow taps so only the surrounding scrim dismisses.
@@ -809,11 +812,17 @@ internal fun SettingsSheet(
             line = roomCream(0.3f), lineStrong = roomCream(0.5f), accent = beam,
         )
     }
-    val clock = rememberBarClock(reduced) { dt, _ -> glass.step(dt) }
+    val clock = rememberBarClock(reduced) { dt, _ -> if (reduced) glass.snap() else glass.step(dt) }
     // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
     DisposableEffect(glass) { onDispose { glass.rest() } }
     val open = glass.open
-    SheetHost(p, if (open == null) "" else "SETTINGS", reduced, onDismiss, entryReveal, glyph = SettingsGlyph.Knob) {
+    SheetHost(
+        p, if (open == null) "" else "SETTINGS", reduced, onDismiss, entryReveal, glyph = SettingsGlyph.Knob,
+        pane = {
+            clock.read()
+            GlassOfDoors.paneAlpha(glass.clear)
+        },
+    ) {
         // Every row stands behind one of the twelve doors. The old groups are cut where the
         // doors divide them; the rows themselves are as they were.
         val focus: @Composable () -> Unit = {

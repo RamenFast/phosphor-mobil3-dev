@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -80,6 +81,9 @@ internal fun Modifier.sliderTrack(p: Palette, lo: Float, hi: Float? = null): Mod
     }
 }
 
+/** Who is told that a finger holds a slider. The settings glass listens, and clears; by default nobody does. */
+internal val LocalSliderHold = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
 @Composable
 internal fun SliderLane(
     p: Palette,
@@ -89,14 +93,16 @@ internal fun SliderLane(
     onStart: (Float) -> Unit = {},
     onChange: (Float) -> Unit,
 ) {
+    val hold = LocalSliderHold.current
     Box(
         modifier.height(SliderGeometry.HIT_LANE_DP.dp)
             .consoleSeekGesture(
                 durationMs = 1L,
-                onStart = onStart,
+                // The gesture ends every sequence it started with exactly one commit or one cancel.
+                onStart = { hold(true); onStart(it) },
                 onScrub = onChange,
-                onCommit = onChange,
-                onCancel = {},
+                onCommit = { onChange(it); hold(false) },
+                onCancel = { hold(false) },
             )
             .sliderTrack(p, fraction, highFraction),
     )
