@@ -1231,6 +1231,44 @@ layout and drawing. They do not show the native scope, touch, or anything that n
 - CORNERS now reaches only the manual's card. The row is kept because mock 5 draws it.
 - The settings pane's tint is 0.86. The mock has 0.6 over a blur, and nothing blurs here.
 
+### After the build: Ben's return notes and Spotify's wall, 2026-12-05
+
+Four notes from Ben after his first hand test of build 83d9e76, each built and installed on his
+S25 the same afternoon as build fc81277. Seen in host pictures only when this was written.
+
+- The plate's corner crosses are gone (3685659).
+- A tap on the scope: the zoom dial used to rise at finger down, ahead of the bar, and leave
+  later than the bar. It now waits out a tap (150 ms), leaves the dial to the bar the tap
+  calls, and fades at the console's two speeds (946811e). A resting thumb gets the dial 0.15 s
+  later than before.
+- FACE & LIGHT: the CYCLE row has a switch, and an armed face or colour die keeps the row's
+  clock: TRACK rolls per song, TIMER every LEG, off holds (7bc8e55). Before, only two colours
+  of one's own woke the row.
+- SOURCE, sideways: the two file keys stand inside the LOCAL FILES card as glyph keys
+  (fc81277). Upright they stay under the drawing.
+
+**Spotify no longer reaches the scope.** Measured on Ben's S25 on 2026-12-05 with `dumpsys
+media.audio_policy`: Spotify 9.2.4.2659 and 9.2.2.2589 both play music on a native AAudio
+stream (PCM float, 44100) whose attribute flags read 0x600. The 0x400 bit is
+FLAG_NO_MEDIA_PROJECTION: the player allows capture by the system only, so the standard
+MediaProjection capture hears silence. YouTube in the same minute read 0xa00 and was routed to
+the capture mix. Others report the same from Spotify 9.1.88 on (community.spotify.com
+discussion 7559908); 9.1.86 and older use the Java AudioTrack renderer, which allows capture.
+Podcasts and videos inside Spotify are reported still capturable.
+
+What follows for the app:
+
+- Nothing in the standard capture path can undo it. This is the player's own setting.
+- The tower room's EVERYTHING PLAYING card still draws the Spotify mark. On current Spotify
+  that is a promise the app cannot keep. Not changed yet; it needs a decision (drop the mark,
+  or say plainly that Spotify music needs the root door).
+- The existing root capture (root helper, AudioPolicy mix with privileged playback capture) is
+  the kind of capture such a stream allows. It is fixed at 16 kHz mono and has not been tried
+  against Spotify. Stereo by root is the open probe in `docs/plans/mobile-
+  expansion/section-02-stereo-probe.md`.
+- Ben, 2026-12-05: "Root door seems like something we'll unfortunetly need before I feel
+  comfortable releasing it", and later the same hour: finish the app first, then root capture.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
