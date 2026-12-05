@@ -782,6 +782,72 @@ in the app.
 
 Next after Ben's calls: the settings sheet, on its own page.
 
+### Ben's calls on mock 3, and what pass 4 holds, 2026-12-04
+
+Ben saved his calls 12-04 15:55 (`living-glass-mock.calls-20261204-1555.html`): M1, the hop, as
+mocked. M2, the idle turn, both ways. M3, the rooms, both yes, with this note:
+
+> Couple of things...
+> TV room:
+> - Need parity with old options, a random scope and random color button
+> - Need to have custom colors/picker available
+> - Timer or track color switch option
+> - Landscape might need a slight redesign
+> - Instead of face and light maybe call it beam?
+>
+> Source tower room:
+> - Tower is a bit skinny, those 3 options could be smaller and the tower more align with the proportions inside the image in the button
+> - Maybe those buttons could have symbols to the right of them, for mic, music (spotify), or local files (vlc logo), and cords going towards the base of the tower and climbing up the tower. Could also be in the icon in the bar below.
+> - And when it comes to source, there should be an option for screen recording permissions without excess text beside it explaining why, maybe a slight ? icon they could tap to understand why screen recording permissions are needed. A toggle for "record on startup" where the first thing the app does is ask the user for screen recording permissions would be a BIG QOL feature. It could be a toggle.
+>
+> Other:
+> The x in the top right of those windows are a bit redundant
+
+And in the CLI at 15:55:
+
+> Alright, calls are in. We are getting closer, but there are a couple more things not listed in the doc I want to put here:
+>
+> I feel like our TV, Tower, And settings icon could use a dedicated design lane for each one, I really like the style we've got going on with the player keys and those buttons, but maybe they could be a little more 3d/depth visibility while keeping that vector style graphic? Keep in mind the source tower redesign away from it being skinny while doing so
+>
+> The settings menu will need work, a lot of it. Think of the full settings menu as a placeholder for now, expect it to be redesigned later on but for now focus on all the other aspects as I think we can dial that in for this pass.
+>
+> I'll do some work sorting out the settings menu, if you could list out all the options and their suboptions for what would be in the settings menu in a .csv file, I could assign them to icons for a later design pass. Have some ideas brewing on how I want to organize/design the settings menu, what you have now (or just a basic port of what the current full settings menu looks like) would be nice. And one thing we're going to do is make sure settings/options only live in one place, if something is in the tower or TV menu, it's not going to be in the full settings page.
+
+So the order changed. The settings sheet is not the next page: it stays a placeholder, Ben sorts
+its options himself, and pass 4 is everything else. Pass 4 holds the three icons (TV, tower,
+settings), each studied on its own with more depth in the same vector style and a tower that is
+no longer skinny; the TV room with a die for the face and one for the colour, custom colours
+with their picker, the timer-or-track switch, a re-laid sideways view, and BEAM tried as its
+name; the source room with a tower in the button's proportions, three smaller keys with symbols
+and cords that run to the tower's foot and climb it, a capture-permission row with a small ?,
+and a RECORD ON STARTUP toggle; and no × on the rooms.
+
+**One home for every option.** His rule, above: what lives in the TV room or the tower room is
+not on the settings page.
+
+**The inventory for his sorting:**
+`~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-04-settings-inventory/settings-inventory.csv`,
+129 rows read from `ui/Sheets.kt`, `ui/LightSheet.kt`, `ui/ScopeModel.kt`, `ui/RoomStyle.kt` and
+`ui/Palette.kt` on 12-04: the SETTINGS sheet top to bottom (32 controls, 26 of them before ROOM
+& LIGHT), then ROOM, LIGHT, MODE and SOURCE, then three rows for what he asked for that the app
+does not have. Every choice has a row of its own. `home_proposed` is Nexus's reading of his
+rule (78 rows settings, 36 tv, 15 tower); `icon` and `ben_notes` are empty and his;
+`what_it_does` is Nexus's plain wording, to be corrected.
+
+**What the app holds today that his notes touch:**
+
+- A random face: MODE has the die (`⚄ random`) and BAN FACES.
+- No random colour. The app's dice roll the face, BEAM and GLOW; a colour die is new.
+- Custom colours: LIGHT's CUSTOM, one to three slots, each with its own picker.
+- Timer or track: LIGHT's CYCLE, with LEG (0.1 to 60 seconds) and TIMER / TRACK. Under one
+  second on TIMER the app asks the photosensitivity question once.
+- BEAM is already a name on the settings page: the beam-brightness slider in SIGNAL, and BEAM
+  RATE, BEAM BOOST and HDR BEAM in DISPLAY. A room called BEAM means one of them moves or is
+  renamed.
+- SOURCE already draws small marks for Spotify, Apple Music, VLC and mpv, as apps known to feed
+  the beam, not as buttons.
+- Capture consent is a card of two paragraphs today. No record-on-startup setting exists.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
