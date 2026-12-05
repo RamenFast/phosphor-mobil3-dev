@@ -27,7 +27,9 @@ import kotlin.math.min
 //   ring  left is the inner ring, right the outer; both grow outward
 //   spec  one mixed trace: it has no left or right, so it gets no marks
 // The beam's quarter turn moves them with the figure, by the renderer's own endpoint map.
-// The letters stand upright to the viewer.
+// The letters stand upright to the viewer, whichever lock carries the viewer's turn: the room
+// pictures of 2026-12-05 showed them lying on their side with the scope locked and the phone
+// held sideways, because only the interface lock's turn was read.
 
 internal object ChannelMarks {
     const val KEY = "channel_marks"
@@ -99,8 +101,16 @@ internal object ChannelMarks {
         else -> m
     }
 
-    /** Degrees to turn a letter so it reads upright to a viewer [uprightQuadrant] quarter turns round. */
-    fun letterTurn(uprightQuadrant: Int): Float = (-90 * Math.floorMod(uprightQuadrant, 4)).toFloat()
+    /**
+     * Quarter turns from the display to the viewer. With the interface placement locked the
+     * turn is the upright quadrant, with only the scope locked it is the chrome's, and a
+     * presentation never carries both.
+     */
+    fun viewerQuadrant(presentation: RotationDetent.Presentation): Int =
+        Math.floorMod(presentation.uprightQuadrant + presentation.chromeQuadrant, 4)
+
+    /** Degrees to turn a letter so it reads upright to a viewer [viewerQuadrant] quarter turns round. */
+    fun letterTurn(viewerQuadrant: Int): Float = (-90 * Math.floorMod(viewerQuadrant, 4)).toFloat()
 }
 
 /** Drawn straight over the scope, in the scope's own space, under every piece of chrome. */
@@ -118,7 +128,7 @@ internal fun ChannelMarksOverlay(state: ScopeUiState, p: Palette, modifier: Modi
         val marks = ChannelMarks.marks(
             state.modeIndex, state.rotationPresentation.beamQuadrant, size.width, size.height,
         )
-        val turn = ChannelMarks.letterTurn(state.uprightQuadrant)
+        val turn = ChannelMarks.letterTurn(ChannelMarks.viewerQuadrant(state.rotationPresentation))
         for (m in marks) {
             val at = Offset(m.x, m.y)
             val way = Offset(m.dx, m.dy)

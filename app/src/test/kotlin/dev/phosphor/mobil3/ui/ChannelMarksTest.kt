@@ -129,6 +129,21 @@ class ChannelMarksTest {
         assertEquals(-270f, ChannelMarks.letterTurn(-1))
     }
 
+    @Test fun theViewersTurnIsReadFromWhicheverLockCarriesIt() {
+        val p = RotationDetent::presentation
+        // Scope locked, interface free (Ben's phone): the chrome carries the turn.
+        for (cardinal in listOf(0, 90, 180, 270)) {
+            val scopeLocked = p(false, RotationDetent.Presentation(), true, false, cardinal, 0)
+            assertEquals(scopeLocked.chromeQuadrant, ChannelMarks.viewerQuadrant(scopeLocked))
+            val uiLocked = p(false, RotationDetent.Presentation(), true, true, cardinal, 0)
+            assertEquals(uiLocked.uprightQuadrant, ChannelMarks.viewerQuadrant(uiLocked))
+            // Neither lock: Android turns the display itself, and the letters need no turn.
+            assertEquals(0, ChannelMarks.viewerQuadrant(p(false, RotationDetent.Presentation(), false, false, cardinal, 0)))
+        }
+        assertEquals(1, ChannelMarks.viewerQuadrant(RotationDetent.Presentation(chromeQuadrant = 1)))
+        assertEquals(3, ChannelMarks.viewerQuadrant(RotationDetent.Presentation(uiPlacementLocked = true, uprightQuadrant = 3)))
+    }
+
     @Test fun theMarksAreDrawnInTheScopesOwnSpaceUnderTheChromeAndNotInPictureInPicture() {
         val screen = phase8Source("ui/PhosphorScreen.kt")
         val overlay = screen.indexOf("ChannelMarksOverlay(state, p)")
@@ -138,7 +153,7 @@ class ChannelMarksTest {
         val marks = phase8Source("ui/ChannelMarks.kt")
         assertTrue("if (!state.channelMarks) return" in marks)
         assertTrue("state.modeIndex, state.rotationPresentation.beamQuadrant, size.width, size.height," in marks)
-        assertTrue("ChannelMarks.letterTurn(state.uprightQuadrant)" in marks)
+        assertTrue("ChannelMarks.letterTurn(ChannelMarks.viewerQuadrant(state.rotationPresentation))" in marks)
         assertFalse(Regex("Color\\(0x|Color\\.(Black|White|Red)").containsMatchIn(marks))
     }
 }
