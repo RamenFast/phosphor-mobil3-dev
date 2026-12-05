@@ -315,13 +315,18 @@ internal class DoorIconBrush : IconPen {
     private var stroke = Stroke(1f)
     private var strokeWidth = -1f
     private var strokeRound = false
+    private var fade = 1f
 
-    /** Draws [door]'s icon [size] px across around [center]. With [reduced] it holds its resting pose. */
+    /**
+     * Draws [door]'s icon [size] px across around [center]. With [reduced] it holds its
+     * resting pose. [fade] dims all of it, the dark panes too, as the glass arrives or clears.
+     */
     fun draw(
         scope: DrawScope, door: SettingsDoor, center: Offset, size: Float, t: Float,
-        cream: Color, beam: Color, reduced: Boolean, hair: Float,
+        cream: Color, beam: Color, reduced: Boolean, hair: Float, fade: Float = 1f,
     ) {
-        if (!(size > 0f)) return
+        if (!(size > 0f) || !(fade > 0f)) return
+        this.fade = GlassMath.clamp(fade)
         this.scope = scope
         cx = center.x
         cy = center.y
@@ -339,7 +344,7 @@ internal class DoorIconBrush : IconPen {
             IconInk.BEAM -> beam
             IconInk.DARK -> DoorIcons.DARK
         }
-        return base.copy(alpha = base.alpha * GlassMath.clamp(alpha))
+        return base.copy(alpha = base.alpha * GlassMath.clamp(alpha) * fade)
     }
 
     private fun stroke(weight: Float): Stroke {
@@ -396,5 +401,5 @@ internal class DoorIconBrush : IconPen {
 /** Draws [door]'s icon with [brush]: the mock's hairline is 1.4 dp on the glass of doors. */
 internal fun DrawScope.drawDoorIcon(
     brush: DoorIconBrush, door: SettingsDoor, center: Offset, size: Float, t: Float,
-    cream: Color, beam: Color, reduced: Boolean = false, hair: Float = 1.4.dp.toPx(),
-) = brush.draw(this, door, center, size, t, cream, beam, reduced, hair)
+    cream: Color, beam: Color, reduced: Boolean = false, hair: Float = 1.4.dp.toPx(), fade: Float = 1f,
+) = brush.draw(this, door, center, size, t, cream, beam, reduced, hair, fade)
