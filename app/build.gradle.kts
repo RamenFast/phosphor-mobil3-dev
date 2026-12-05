@@ -206,6 +206,20 @@ android {
         buildConfig = true
     }
 
+    // The room pictures: the unit tests compose the real rooms on this machine and write
+    // them as PNGs under app/build/outputs/rooms/. Test classpath only; no APK carries it.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                test.maxHeapSize = "2g"
+                test.systemProperty("robolectric.graphicsMode", "NATIVE")
+                test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                test.systemProperty("roborazzi.test.record", "true")
+            }
+        }
+    }
+
     sourceSets {
         getByName("main").jniLibs.directories.clear()
         getByName("debug").jniLibs.directories.add(debugJniLibsDir.get().asFile.absolutePath)
@@ -491,4 +505,8 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit4)
     testImplementation(libs.json)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
 }

@@ -38,6 +38,8 @@ scripts/check-play-boundary.sh source --json
 scripts/ship-check.sh --json
 ```
 
+The unit tests also compose every room on the host and write each as a picture: `app/build/outputs/rooms/*.png`, upright and held sideways, 1080 x 2340 (`RoomPicturesTest`). To make only the pictures: `./gradlew --no-daemon :app:testDebugUnitTest --tests '*RoomPicturesTest'`. They show layout, words and keys. They do not show the scope, the phone's insets, or how anything feels under a finger; the device is still the proof for those. The first run fetches Robolectric's Android image for SDK 36 into `~/.m2`.
+
 Device work runs on the ASUS test phone; take its serial from `adb devices`. `dev/pm3 install` reads back the installed APK and proves its SHA-256 and signer.
 
 A release also needs approved signing inputs, a clean release tag, clean sibling-engine source, `scripts/ship-check.sh --only=release.bundle`, and the exact packaged release APK installed on the phone.
