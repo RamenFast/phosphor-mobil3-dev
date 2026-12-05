@@ -250,7 +250,9 @@ class StageGesturePolicyTest {
         assertTrue(console.indexOf(".barPlate(bar, clock") < console.indexOf(".playBarSwipeUp(onSettingsSwipe, settingsPullHost)"))
         assertEquals(listOf("Console", "Sheet"), StageChromeBounds.Card.entries.map { it.name })
         val sheet = source("ui/Sheets.kt").substringAfter("fun SheetHost(").substringBefore("fun DragRule(")
-        assertTrue(sheet.indexOf("translationY =") < sheet.indexOf("StageChromeBounds.Card.Sheet"))
+        // The card's only own motion is the dismiss drag, and it is placed before the bounds are read.
+        assertTrue(sheet.indexOf("dismissal.offsetPx.roundToInt()") in 0 until sheet.indexOf("StageChromeBounds.Card.Sheet"))
+        assertFalse("entryReveal" in sheet)
         assertTrue(sheet.indexOf("StageChromeBounds.Card.Sheet") < sheet.indexOf(".padding(Dim.sheetPad)"))
         assertTrue("!openState.isIdle || dismissOffset.isRunning" in sheet)
     }

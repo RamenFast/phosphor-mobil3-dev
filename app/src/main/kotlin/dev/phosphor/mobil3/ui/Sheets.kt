@@ -65,7 +65,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -293,7 +292,6 @@ fun SheetHost(
     title: String,
     reduced: Boolean,
     onDismiss: () -> Unit,
-    entryReveal: PullRevealState? = null,
     glyph: SettingsGlyph? = null,
     body: @Composable () -> Unit,
 ) {
@@ -313,7 +311,6 @@ fun SheetHost(
     val scope = rememberCoroutineScope()
     var availableHeightPx by remember { mutableIntStateOf(0) }
     var sheetHeightPx by remember { mutableIntStateOf(0) }
-    var sheetWidthPx by remember { mutableIntStateOf(0) }
     val fillFraction = if (availableHeightPx > 0) {
         sheetHeightPx.toFloat() / availableHeightPx
     } else 0f
@@ -322,9 +319,7 @@ fun SheetHost(
         sheetCardShape(style, curl, density)
     }
     // Keep the sheet composed until its close animation finishes.
-    val openState = remember {
-        MutableTransitionState(entryReveal != null).apply { targetState = true }
-    }
+    val openState = remember { MutableTransitionState(false).apply { targetState = true } }
     val dismissal = remember { SheetDismissState(scope) }
     val commitDismiss: (Boolean) -> Unit = { fromDrag ->
         if (openState.targetState && dismissal.commit(currentEntry, fromDrag)) {
@@ -369,8 +364,7 @@ fun SheetHost(
                 } else 0f
                 drawRect(
                     Color.Black,
-                    alpha = Dim.scrimAlpha * (entryReveal?.progress ?: 1f) *
-                        (1f - pulled) * scrimExit,
+                    alpha = Dim.scrimAlpha * (1f - pulled) * scrimExit,
                 )
             }
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
@@ -431,36 +425,10 @@ fun SheetHost(
                         )
                         .onSizeChanged {
                             sheetHeightPx = it.height
-                            sheetWidthPx = it.width
-                            // The reveal travels along whichever axis the card enters
-                            // on, so a sideways card is not asked to cover a screen's
-                            // height before it arrives.
-                            entryReveal?.setTravelPx(
-                                SheetEntryPolicy.travelPx(
-                                    landscape, uiLocked, it.width, it.height,
-                                ).toFloat(),
-                            )
-                        }
-                        .graphicsLayer {
-                            translationX = 0f
-                            translationY = 0f
-                            alpha = 1f
-                            entryReveal?.let { reveal ->
-                                val progress = reveal.progress
-                                alpha = progress
-                                if (slidesSideways) {
-                                    translationX = (1f - progress) * sheetWidthPx
-                                } else {
-                                    translationY = entrySign * (1f - progress) * sheetHeightPx
-                                }
-                            }
                         }
                         .stageChromeBounds(
                             StageChromeBounds.Card.Sheet,
-                            !openState.isIdle || dismissOffset.isRunning ||
-                                entryReveal?.animation?.isRunning == true ||
-                                (entryReveal != null && entryReveal.progress < 1f),
-                            entryReveal?.progress,
+                            !openState.isIdle || dismissOffset.isRunning,
                         )
                         .nestedScroll(dismissNestedScroll)
                         .clip(sheetShape)

@@ -215,11 +215,8 @@ class RotationDetentReachabilityTest {
         assertTrue(screen.contains("settingsPullHost.begin()\n                                                settingsPullHost.dragBy("))
         // The pane gives the true travel as soon as it is measured.
         assertTrue(source("ui/KeyRoomHost.kt").contains(".onSizeChanged { entryReveal.setTravelPx(it.height.toFloat()) }"))
-        val measured = source("ui/Sheets.kt").substringAfter("sheetWidthPx = it.width")
-            .substringBefore(".graphicsLayer {")
-        assertTrue(measured.contains("entryReveal?.setTravelPx("))
-        assertTrue(measured.contains("SheetEntryPolicy.travelPx("))
-        assertTrue(measured.contains("landscape, uiLocked, it.width, it.height,"))
+        // The glass is the pull's only card: no sheet takes the reveal any more.
+        assertFalse(source("ui/Sheets.kt").substringAfter("fun SheetHost(").substringBefore("fun DragRule(").contains("entryReveal"))
         // Wiring only. The host object and Compose remember lifetime are not executed here.
     }
 

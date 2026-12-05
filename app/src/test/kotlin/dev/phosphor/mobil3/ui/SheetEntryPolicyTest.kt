@@ -44,24 +44,6 @@ class SheetEntryPolicyTest {
     }
 
     @Test
-    fun theTravelIsMeasuredAlongTheAxisTheCardActuallyMovesOn() {
-        // A sideways card given a height-sized travel felt like the drag had to cover
-        // the whole screen before anything appeared.
-        assertEquals(
-            2340,
-            SheetEntryPolicy.travelPx(landscape = true, uiPlacementLocked = true, widthPx = 2340, heightPx = 1080),
-        )
-        assertEquals(
-            1080,
-            SheetEntryPolicy.travelPx(landscape = true, uiPlacementLocked = false, widthPx = 2340, heightPx = 1080),
-        )
-        assertEquals(
-            2340,
-            SheetEntryPolicy.travelPx(landscape = false, uiPlacementLocked = false, widthPx = 1080, heightPx = 2340),
-        )
-    }
-
-    @Test
     fun exactlyOneOfTheFourCombinationsSlidesSideways() {
         // Guards the shape of the rule: only locked landscape is the edge case, so a
         // future change cannot quietly make portrait slide sideways too.
@@ -125,9 +107,6 @@ class SheetEntryPolicyTest {
             "SheetEntry.FROM_BOTTOM -> Alignment.BottomCenter",
             "top = if (entry == SheetEntry.FROM_TOP) Dim.cardMarginBottom else 0.dp",
             "bottom = if (entry == SheetEntry.FROM_TOP) 0.dp else Dim.cardMarginBottom",
-            "translationX = 0f", "translationY = 0f",
-            "translationX = (1f - progress) * sheetWidthPx",
-            "translationY = entrySign * (1f - progress) * sheetHeightPx",
         )) assertTrue(host.contains(wiring), wiring)
         assertEquals(2, Regex(Regex.escape("{ entrySign * (it / 3) }")).findAll(host).count())
     }
@@ -349,51 +328,27 @@ class SheetEntryPolicyTest {
     @Test
     fun currentAppliedChoicesFollowLockUnlockResizeAndHeldImportedPreferences() {
         var applied = RotationDetent.Presentation()
-        fun travel(actualLandscape: Boolean, width: Int, height: Int): Int = SheetEntryPolicy.travelPx(
-            RotationDetent.chromeLandscape(applied, actualLandscape), applied.uiPlacementLocked, width, height,
+        // Whether a sheet would come in from the edge under the choices applied right now.
+        fun sideways(actualLandscape: Boolean): Boolean = SheetEntryPolicy.animatesHorizontally(
+            RotationDetent.chromeLandscape(applied, actualLandscape), applied.uiPlacementLocked,
         )
-        assertEquals(1080, travel(true, 2340, 1080))
+        assertFalse(sideways(true))
         applied = RotationDetent.presentation(false, applied, false, true, 270, 1)
-        assertEquals(2340, travel(true, 2340, 1080))
-        assertEquals(2340, travel(false, 1080, 2340))
-        assertEquals(800, travel(true, 800, 600))
+        assertTrue(sideways(true))
+        assertFalse(sideways(false))
         val held = applied
         applied = RotationDetent.presentation(true, applied, false, false, 270, 1)
         assertSame(held, applied)
-        assertEquals(2340, travel(true, 2340, 1080))
+        assertTrue(sideways(true))
         applied = RotationDetent.presentation(false, applied, false, false, 270, 1)
-        assertEquals(1080, travel(true, 2340, 1080))
-        assertEquals(600, travel(true, 800, 600))
+        assertFalse(sideways(true))
         val heldFree = applied
         applied = RotationDetent.presentation(true, applied, false, true, 270, 1)
         assertSame(heldFree, applied)
-        assertEquals(600, travel(true, 800, 600))
+        assertFalse(sideways(true))
         applied = RotationDetent.presentation(false, applied, false, true, 270, 1)
-        assertEquals(800, travel(true, 800, 600))
+        assertTrue(sideways(true))
         // Policy inputs model imported choices. No preference transaction or Compose host runs here.
-    }
-
-    @Test
-    fun oddSheetFramesSwapDimensionsAndMatchTheCurrentChromeFrameTravelAxis() {
-        // Each row is an actual chrome-local width/height, not a requested Activity orientation.
-        for ((width, height) in listOf(2340 to 1080, 1080 to 2340, 800 to 600, 600 to 800)) {
-            val chromeLandscape = width > height
-            for (uiLocked in listOf(false, true)) {
-                val quadrants = if (uiLocked) 0..3 else 0..0
-                for (sheetQuadrant in quadrants) {
-                    val odd = sheetQuadrant % 2 != 0
-                    val sheetWidth = if (odd) height else width
-                    val sheetHeight = if (odd) width else height
-                    val rootAxis = SheetEntryPolicy.travelPx(chromeLandscape, uiLocked, width, height)
-                    val sheetAxis = SheetEntryPolicy.travelPx(
-                        chromeLandscape != odd, uiLocked, sheetWidth, sheetHeight,
-                    )
-                    assertEquals(if (uiLocked) maxOf(width, height) else height, rootAxis)
-                    assertEquals(rootAxis, sheetAxis, "${width}x$height ui=$uiLocked sheet=$sheetQuadrant")
-                }
-            }
-        }
-        // The source-only reachability check binds this axis equivalence to the retained begin callback.
     }
 
     @Test
@@ -403,8 +358,8 @@ class SheetEntryPolicyTest {
             val reveal = PullRevealState(scope)
             val retained = reveal
             // Current locked-landscape width, before the newly opened sheet can be measured.
-            val provisional = SheetEntryPolicy.travelPx(true, true, 2340, 1080) * 0.82f
-            val measured = SheetEntryPolicy.travelPx(true, true, 1800, 900).toFloat()
+            val provisional = 2340 * 0.82f
+            val measured = 1800f
             for ((drag, shouldOpen) in listOf(700f to false, 1100f to true)) {
                 reveal.setTravelPx(provisional)
                 reveal.begin(resetClosed = true)

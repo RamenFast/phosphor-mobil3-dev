@@ -24,16 +24,7 @@ object SheetEntryPolicy {
     fun exit(entry: SheetEntry, fromDrag: Boolean, committed: SheetEntry?): SheetEntry =
         committed ?: if (fromDrag) SheetEntry.FROM_BOTTOM else entry
 
-    /** True when the reveal animates X rather than Y. */
+    /** True when the card comes in along X rather than Y. */
     fun animatesHorizontally(landscape: Boolean, uiPlacementLocked: Boolean): Boolean =
         entry(landscape, uiPlacementLocked) == SheetEntry.FROM_EDGE
-
-    /**
-     * The pull travel is measured along the axis the card actually moves on.
-     *
-     * Using height for a sideways card made the drag feel like it had to cover the whole
-     * screen before anything appeared.
-     */
-    fun travelPx(landscape: Boolean, uiPlacementLocked: Boolean, widthPx: Int, heightPx: Int): Int =
-        if (animatesHorizontally(landscape, uiPlacementLocked)) widthPx else heightPx
 }

@@ -21,7 +21,7 @@ class BrightnessRetirementTest {
     @Test fun fixedModalScrimAndRealPullOwnersRemainIndependentOfBeamEnergy() {
         val ui = File(root, "app/src/main/kotlin/dev/phosphor/mobil3/ui")
         assertTrue(File(ui, "Dimens.kt").readText().contains("const val scrimAlpha = 0.40f"))
-        assertTrue(File(ui, "Sheets.kt").readText().contains("alpha = Dim.scrimAlpha * (entryReveal?.progress ?: 1f)"))
+        assertTrue(File(ui, "Sheets.kt").readText().contains("alpha = Dim.scrimAlpha * (1f - pulled) * scrimExit,"))
         assertTrue(File(ui, "Motion.kt").readText().contains("class PullRevealState("))
         val screen = File(ui, "PhosphorScreen.kt").readText()
         assertTrue(screen.contains("val settingsReveal = remember(revealScope) { PullRevealState(revealScope) }"))
