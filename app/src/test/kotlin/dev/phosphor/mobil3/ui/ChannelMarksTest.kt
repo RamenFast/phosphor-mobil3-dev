@@ -144,6 +144,59 @@ class ChannelMarksTest {
         assertEquals(3, ChannelMarks.viewerQuadrant(RotationDetent.Presentation(uiPlacementLocked = true, uprightQuadrant = 3)))
     }
 
+    private fun seated(engine: Int, beamQ: Int, viewerQ: Int, left: Boolean) =
+        ChannelMarks.seated(engine, ChannelMarks.marks(engine, beamQ, w, h), viewerQ, w, h).single { it.left == left }
+
+    @Test fun aDirectionOnTheDisplayIsReadAsTheViewerSeesIt() {
+        // One quarter turn (the chrome's own turn on Ben's phone held sideways): the display's
+        // right is the viewer's down, and the display's up is the viewer's right.
+        fun sees(x: Float, y: Float, got: Pair<Float, Float>) { near(x, got.first, "x"); near(y, got.second, "y") }
+        sees(0f, 1f, ChannelMarks.toViewer(1f, 0f, 1))
+        sees(1f, 0f, ChannelMarks.toViewer(0f, -1f, 1))
+        sees(-1f, 0f, ChannelMarks.toViewer(1f, 0f, 2))
+        sees(0f, -1f, ChannelMarks.toViewer(1f, 0f, 3))
+        sees(1f, 0f, ChannelMarks.toViewer(1f, 0f, 0))
+        assertEquals(ChannelMarks.toViewer(0.3f, -0.7f, 1), ChannelMarks.toViewer(0.3f, -0.7f, -3))
+    }
+
+    @Test fun uprightTheLeftLetterInXyLeavesTheDialsSideAndItsArrowPointsIn() {
+        val l = seated(0, 0, 0, true)
+        near(540f - 1080f * 0.45f * 0.86f, l.x, "L x"); near(1170f, l.y, "L y")
+        near(1f, l.dx, "L still grows to the right"); near(0f, l.dy, "L dy")
+        // R points up, away from the bar: it keeps the far end.
+        assertEquals(mark(0, 0, false), seated(0, 0, 0, false))
+        // xy45 upright: both arrows point up, both letters keep the far end.
+        assertEquals(mark(1, 0, true), seated(1, 0, 0, true))
+        assertEquals(mark(1, 0, false), seated(1, 0, 0, false))
+    }
+
+    @Test fun sidewaysNoLetterStandsUnderTheBarOrTheDial() {
+        // The viewer's bottom is the bar's, the middle of the viewer's right is the dial's.
+        for (engine in listOf(0, 1)) for (beamQ in 0..3) for (viewerQ in 0..3) for (left in listOf(true, false)) {
+            val m = seated(engine, beamQ, viewerQ, left)
+            val what = "engine $engine beam q$beamQ viewer q$viewerQ left=$left"
+            // Seen by the viewer, the letter is never below the centre, and never level with it on the right.
+            val (px, py) = ChannelMarks.toViewer(m.x - w / 2f, m.y - h / 2f, viewerQ)
+            assertTrue(py < 1f || (abs(py) < 1f && px < 0f), "$what stands at viewer ($px, $py)")
+            assertFalse(abs(py) < 1f && px > 0f, "$what stands on the dial's side")
+            // It is still on its channel's own line through the centre, and the arrow is the engine's.
+            val raw = ChannelMarks.marks(engine, beamQ, w, h).single { it.left == left }
+            near(raw.dx, m.dx, "$what dx"); near(raw.dy, m.dy, "$what dy")
+            assertTrue(
+                (abs(m.x - raw.x) < 0.01f && abs(m.y - raw.y) < 0.01f) ||
+                    (abs(m.x - (w - raw.x)) < 0.01f && abs(m.y - (h - raw.y)) < 0.01f),
+                "$what left its line",
+            )
+        }
+    }
+
+    @Test fun theFacesWithoutASecondEndKeepTheirSeats() {
+        for (engine in listOf(6, 7, 8)) for (viewerQ in 0..3) {
+            val raw = ChannelMarks.marks(engine, 0, w, h)
+            assertEquals(raw, ChannelMarks.seated(engine, raw, viewerQ, w, h))
+        }
+    }
+
     @Test fun theMarksAreDrawnInTheScopesOwnSpaceUnderTheChromeAndNotInPictureInPicture() {
         val screen = phase8Source("ui/PhosphorScreen.kt")
         val overlay = screen.indexOf("ChannelMarksOverlay(state, p)")
@@ -153,7 +206,9 @@ class ChannelMarksTest {
         val marks = phase8Source("ui/ChannelMarks.kt")
         assertTrue("if (!state.channelMarks) return" in marks)
         assertTrue("state.modeIndex, state.rotationPresentation.beamQuadrant, size.width, size.height," in marks)
-        assertTrue("ChannelMarks.letterTurn(ChannelMarks.viewerQuadrant(state.rotationPresentation))" in marks)
+        assertTrue("val viewer = ChannelMarks.viewerQuadrant(state.rotationPresentation)" in marks)
+        assertTrue("ChannelMarks.seated(state.modeIndex, raw, viewer, size.width, size.height)" in marks)
+        assertTrue("ChannelMarks.letterTurn(viewer)" in marks)
         assertFalse(Regex("Color\\(0x|Color\\.(Black|White|Red)").containsMatchIn(marks))
     }
 }

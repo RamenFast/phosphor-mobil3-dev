@@ -18,7 +18,9 @@ import kotlin.math.min
 
 // LEFT · RIGHT marks (Ben, 2026-12-04: "an option for showing what part of the scope is left
 // and what part is right, and please make sure it works for xy and xy45"). An L and an R on
-// the scope, each with a short arrow the way its channel's positive side draws.
+// the scope, each with a short arrow the way its channel's positive side draws. A letter
+// stands at the far end of its line, or at the near end with its arrow pointing in, whichever
+// keeps it out from under the bar and the dial (see seated).
 //
 // The places are the engine's own numbers, read from its drawing code:
 //   xy    left is horizontal and grows to the right, right is vertical and grows up
@@ -111,6 +113,35 @@ internal object ChannelMarks {
 
     /** Degrees to turn a letter so it reads upright to a viewer [viewerQuadrant] quarter turns round. */
     fun letterTurn(viewerQuadrant: Int): Float = (-90 * Math.floorMod(viewerQuadrant, 4)).toFloat()
+
+    /** A direction on the display as a viewer [viewerQuadrant] quarter turns round sees it, y down in both. */
+    fun toViewer(dx: Float, dy: Float, viewerQuadrant: Int): Pair<Float, Float> =
+        when (Math.floorMod(viewerQuadrant, 4)) {
+            1 -> -dy to dx
+            2 -> -dx to -dy
+            3 -> dy to -dx
+            else -> dx to dy
+        }
+
+    /**
+     * Where the letters are seated for the viewer. The bar lies along the viewer's bottom and
+     * the zoom dial's figure at the middle of the viewer's right, so a letter whose arrow points
+     * to the viewer's right or downward stood under one of them (L in xy: under the dial upright
+     * on Ben's phone, under the bar sideways in the room pictures, 2026-12-05). Such a letter
+     * takes the other end of its own line, and its arrow points in across the figure. It never
+     * leaves its channel's line and the arrow still shows the way the channel grows. Only the
+     * two faces whose lines cross the centre have another end to take.
+     */
+    fun seated(engine: Int, marks: List<Mark>, viewerQuadrant: Int, w: Float, h: Float): List<Mark> {
+        if (engine != 0 && engine != 1) return marks
+        return marks.map { m ->
+            val (vx, vy) = toViewer(m.dx, m.dy, viewerQuadrant)
+            val level = vy > -SEAT_EPS && vy < SEAT_EPS
+            if (vy >= SEAT_EPS || (level && vx > 0f)) m.copy(x = w - m.x, y = h - m.y) else m
+        }
+    }
+
+    private const val SEAT_EPS = 0.01f
 }
 
 /** Drawn straight over the scope, in the scope's own space, under every piece of chrome. */
@@ -125,10 +156,12 @@ internal fun ChannelMarksOverlay(state: ScopeUiState, p: Palette, modifier: Modi
     val ground = p.surface
     Canvas(modifier.fillMaxSize()) {
         val d = 1.dp.toPx()
-        val marks = ChannelMarks.marks(
+        val raw = ChannelMarks.marks(
             state.modeIndex, state.rotationPresentation.beamQuadrant, size.width, size.height,
         )
-        val turn = ChannelMarks.letterTurn(ChannelMarks.viewerQuadrant(state.rotationPresentation))
+        val viewer = ChannelMarks.viewerQuadrant(state.rotationPresentation)
+        val marks = ChannelMarks.seated(state.modeIndex, raw, viewer, size.width, size.height)
+        val turn = ChannelMarks.letterTurn(viewer)
         for (m in marks) {
             val at = Offset(m.x, m.y)
             val way = Offset(m.dx, m.dy)
