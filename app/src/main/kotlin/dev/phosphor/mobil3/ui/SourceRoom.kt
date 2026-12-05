@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
+import kotlin.math.max
 import kotlin.math.min
 
 // ── SOURCE: the room behind the tower key. The key's own tower, grown, stands on LIVE, its
@@ -305,7 +306,8 @@ internal fun SourceRoom(
                     val corner = Offset(card.x * dp, card.y * dp)
                     val u = SourceWaves.strayU(s.t, row)
                     if (u >= 0f) drawStrayWave(Offset(lamp[0], lamp[1]), corner, u, s, scratch)
-                    val glint = SourceWaves.glint(s.t, row)
+                    // The card that carries the signal has something of its own to say.
+                    val glint = max(SourceWaves.glint(s.t, row), if (carries(row)) TowerLamp.back(s.t) else 0f)
                     if (glint > 0f) {
                         drawEdgeCatch(corner, min(18f, card.h - 4f) * dp, 26f * dp, glint, s, scratch)
                     }

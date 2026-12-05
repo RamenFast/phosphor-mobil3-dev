@@ -2,7 +2,8 @@ package dev.phosphor.mobil3.ui
 
 /**
  * The tower's lamp in its room. Most of the time it burns steady. Now and then it keeps a
- * rhythm for a few seconds, for whoever watches long enough.
+ * rhythm for a few seconds, for whoever watches long enough. And when something in the room
+ * is listening, the rhythm does not go unanswered.
  */
 internal object TowerLamp {
     /** Short and long, letter by letter. */
@@ -21,15 +22,24 @@ internal object TowerLamp {
     private const val LEAD = 5
 
     /** One entry per unit of time: whether the lamp is up. */
-    val marks: BooleanArray = build()
+    val marks: BooleanArray = build(SIGN, LEAD, LEAD - 1)
+
+    /** What comes back, in the same hand. */
+    const val BACK = "- --- ---"
+
+    /** A pause after the lamp is steady again, before anything comes back. */
+    private const val PAUSE = 4
+
+    /** One entry per unit of time from the start of a turn: whether the answer is up. */
+    val backMarks: BooleanArray = build(BACK, PAUSE, 0)
 
     /** How long the rhythm takes, dark edges included. */
     val lasts: Float get() = marks.size * UNIT_S
 
-    private fun build(): BooleanArray {
+    private fun build(sign: String, before: Int, after: Int): BooleanArray {
         val out = ArrayList<Boolean>()
-        repeat(LEAD) { out.add(false) }
-        for (c in SIGN) {
+        repeat(before) { out.add(false) }
+        for (c in sign) {
             when (c) {
                 '.' -> { out.add(true); out.add(false) }
                 '-' -> { repeat(3) { out.add(true) }; out.add(false) }
@@ -37,7 +47,7 @@ internal object TowerLamp {
                 else -> repeat(2) { out.add(false) }
             }
         }
-        repeat(LEAD - 1) { out.add(false) }
+        repeat(after) { out.add(false) }
         return out.toBooleanArray()
     }
 
@@ -47,5 +57,15 @@ internal object TowerLamp {
         if (at < 0f) return 1f
         val i = (at / UNIT_S).toInt()
         return if (i < marks.size && !marks[i]) LOW else 1f
+    }
+
+    /**
+     * 1 while a mark of the answer is up at [t] seconds, else 0. The answer opens each turn after the
+     * first, so it only ever follows a rhythm the lamp has already kept.
+     */
+    fun back(t: Float): Float {
+        if (t < EVERY_S) return 0f
+        val i = ((t % EVERY_S) / UNIT_S).toInt()
+        return if (i < backMarks.size && backMarks[i]) 1f else 0f
     }
 }
