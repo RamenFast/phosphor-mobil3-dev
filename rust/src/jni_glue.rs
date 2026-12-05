@@ -526,10 +526,7 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setHdr(
     on: jni::sys::jboolean,
     boost: jni::sys::jfloat,
 ) {
-    let _ = crate::render::sender().send(crate::render::Cmd::SetHdr {
-        on: on != 0,
-        boost,
-    });
+    let _ = crate::render::sender().send(crate::render::Cmd::SetHdr { on: on != 0, boost });
 }
 
 /// One of `crate::hdr::STATE_*`: unknown, not offered, offered, active.

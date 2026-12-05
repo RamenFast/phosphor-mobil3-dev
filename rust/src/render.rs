@@ -225,7 +225,10 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
     let mut computer = Computer::new();
     crate::engine::set_reconstruction_rate(&mut computer, 1);
     computer.mode = Mode::Xy;
-    let mut manual_gain = defaults.gain.clamp(crate::engine::MANUAL_GAIN_MIN, crate::engine::MANUAL_GAIN_MAX);
+    let mut manual_gain = defaults.gain.clamp(
+        crate::engine::MANUAL_GAIN_MIN,
+        crate::engine::MANUAL_GAIN_MAX,
+    );
     computer.gain = manual_gain;
     let mut auto_gain = crate::engine::AutoGain::new(manual_gain);
     let mut fps_frames: u32 = 0;
@@ -404,7 +407,10 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                 }
                 Cmd::SetGain(g) => {
                     // Manual gain reaches 25. Automatic gain stays within the desktop 0.1..6 range.
-                    manual_gain = g.clamp(crate::engine::MANUAL_GAIN_MIN, crate::engine::MANUAL_GAIN_MAX);
+                    manual_gain = g.clamp(
+                        crate::engine::MANUAL_GAIN_MIN,
+                        crate::engine::MANUAL_GAIN_MAX,
+                    );
                     computer.gain = auto_gain.set_manual(manual_gain);
                     GAIN_AUTO.store(false, Ordering::Relaxed);
                     GAIN_MILLI.store((computer.gain * 1000.0) as u32, Ordering::Relaxed);
@@ -865,7 +871,11 @@ fn configure(
     let caps = surface.get_capabilities(&g.adapter);
     let format = crate::hdr::pick_format(&caps.formats, hdr_on);
     // What the driver offers, for the HDR question: a 16-bit float entry here is the door.
-    log::info!("surface formats offered: {:?}; using {:?}", caps.formats, format);
+    log::info!(
+        "surface formats offered: {:?}; using {:?}",
+        caps.formats,
+        format
+    );
     let config = wgpu::SurfaceConfiguration {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         format,
@@ -921,8 +931,7 @@ fn bring_up(
     }
     let g = gpu.as_ref().unwrap();
     let surface = create_surface(&g.instance, &window)?;
-    let (config, present_caps, formats) =
-        configure(g, &surface, width, height, target_fps, hdr_on);
+    let (config, present_caps, formats) = configure(g, &surface, width, height, target_fps, hdr_on);
     Ok(Active {
         surface,
         config,
