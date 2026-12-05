@@ -134,6 +134,7 @@ internal fun SourceRoom(
                 turn = 0.6f * (if (reduced) 1f else BarMotion.swing(BarSeat.Tower, s.t)),
                 // Up and out, away from the cards.
                 waveAim = -0.2f * PI.toFloat(), waveHalf = 0.62f, waveReach = 6.6f,
+                lamp = if (reduced) 1f else TowerLamp.glow(s.t),
             )
             val anchors = drawDoorKey(StoneKind.Tower, Offset(spot.cx * d, spot.cy * d), spot.scale, door, stone)
                 ?: return@drawBehind

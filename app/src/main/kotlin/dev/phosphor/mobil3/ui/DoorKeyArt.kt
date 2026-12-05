@@ -41,6 +41,8 @@ internal class DoorSignal(
     val waveAim: Float = GlassMath.TAU / 2f,
     val waveHalf: Float = Float.NaN,
     val waveReach: Float = Float.NaN,
+    // How bright the tower's lamp burns, 0..1. Steady on a key.
+    val lamp: Float = 1f,
 )
 
 /** Where the tower's near foot and its lamp stand, so a room can run cords to them. */
@@ -226,8 +228,8 @@ private fun DrawScope.drawTower(
     // The lamp, a little larger on the beat.
     val beat = if (s.live) exp(-(s.t - s.beatAt) / 0.12f) else 0f
     val bulb = 1.7f * scale * dp * (1f + 0.3f * beat)
-    if (s.live) writeDot(lamp, bulb, s.beam.copy(alpha = 0.95f), 7f * dp)
-    else drawCircle(Door.CREAM.copy(alpha = 0.45f), bulb, lamp)
+    if (s.live) writeDot(lamp, bulb, s.beam.copy(alpha = 0.95f * s.lamp), 7f * dp)
+    else drawCircle(Door.CREAM.copy(alpha = 0.45f * s.lamp), bulb, lamp)
 
     if (s.live) {
         // Its waves leave the lamp, fading as they go.
