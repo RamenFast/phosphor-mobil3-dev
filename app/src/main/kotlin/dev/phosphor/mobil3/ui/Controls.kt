@@ -36,25 +36,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal fun Modifier.sliderTrack(p: Palette, lo: Float, hi: Float? = null): Modifier = drawBehind {
-    val geometry = SliderGeometry(size.width, density)
-    val midY = size.height / 2f
-    drawLine(p.line, Offset(geometry.start, midY), Offset(geometry.end, midY), geometry.trackPx)
-    val xLo = geometry.xAt(lo)
-    val xHi = hi?.let(geometry::xAt)
-    drawLine(
-        sliderAccent(p), Offset(if (xHi == null) geometry.start else xLo, midY),
-        Offset(xHi ?: xLo, midY), geometry.trackPx,
-    )
-    for (x in listOfNotNull(xLo, xHi)) {
-        drawRect(
-            p.ink,
-            Offset(x - geometry.thumbPx / 2f, midY - geometry.thumbPx / 2f),
-            androidx.compose.ui.geometry.Size(geometry.thumbPx, geometry.thumbPx),
-        )
-    }
-}
-
 /** Who is told that a finger holds a slider. The settings glass listens, and clears; by default nobody does. */
 internal val LocalSliderHold = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
@@ -72,11 +53,11 @@ internal fun SliderLane(
     onChange: (Float) -> Unit,
 ) {
     val hold = LocalSliderHold.current
-    // On the settings glass the lane wears the glass's fader (ui/GlassRows.kt); the gesture is the same one.
-    val glass = LocalGlassDress.current != null
     var held by remember { mutableStateOf(false) }
+    // A lane stands only on the settings glass and wears the glass's fader (ui/GlassRows.kt).
+    // The gesture is the seek rule's own.
     Box(
-        modifier.then(if (glass) Modifier.padding(horizontal = GlassFader.LANE_INSET.dp) else Modifier)
+        modifier.padding(horizontal = GlassFader.LANE_INSET.dp)
             .height(SliderGeometry.HIT_LANE_DP.dp)
             .consoleSeekGesture(
                 durationMs = 1L,
@@ -86,10 +67,7 @@ internal fun SliderLane(
                 onCommit = { onChange(it); held = false; hold(false) },
                 onCancel = { held = false; hold(false) },
             )
-            .then(
-                if (glass) Modifier.glassFaderTrack(p, fraction, highFraction, armed, held, band)
-                else Modifier.sliderTrack(p, fraction, highFraction)
-            ),
+            .glassFaderTrack(p, fraction, highFraction, armed, held, band),
     )
 }
 
@@ -100,203 +78,6 @@ object Haptics {
     fun doubleTick(v: View) { // the postcard "postmark"
         v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         v.postDelayed({ v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }, 90)
-    }
-}
-
-// ── The carved stone — the dimensional control (exactly three exist app-wide) ──
-// A carve_with_face port: stone fill, stone_hi catch-light top/left, stone_lo shadow
-// bottom/right; pressing SINKS it (bevel inverts, face darkens, content offsets 1dp).
-@Composable
-fun StoneKey(
-    label: String,
-    p: Palette,
-    modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = Dim.stoneKey,
-    reduced: Boolean = false,
-    designator: String? = null,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    // Character comes from the room's RoomStyle (the framework absorbed the old
-    // id check). Engraved (the Void): no stone exists on a panel that is pure
-    // light — importance is an engraved double-hairline, presses invert to
-    // accent. Annotated/Glass refine atop the carved base in their own souls.
-    val style = LocalRoomStyle.current
-    val void = style.character == ChromeCharacter.Engraved
-    val glass = style.character == ChromeCharacter.Glass
-    val face by animateColorAsState(
-        when {
-            glass -> if (pressed) p.surface2.copy(alpha = 0.88f) else p.surface2.copy(alpha = 0.55f)
-            void -> if (pressed) p.accent.copy(alpha = 0.18f) else Color.Transparent
-            pressed -> p.stoneLo
-            else -> p.stone
-        },
-        styleSpec(reduced, style, Motion.press), label = "face",
-    )
-    val sink by animateDpAsState(
-        if (pressed && !void && !glass) 1.dp else 0.dp, styleSpec(reduced, style, Motion.press), label = "sink"
-    )
-    val hi = if (pressed) p.stoneLo else p.stoneHi
-    val lo = if (pressed) p.stoneHi else p.stoneLo
-    Box(
-        modifier
-            .size(size)
-            .drawBehind {
-                if (glass) {
-                    // A glass slab: translucent fill, iOS-6 gloss (top sheen),
-                    // specular rim. Press deepens the pane — light through glass.
-                    val r = style.cornerRadius.toPx()
-                    val rad = androidx.compose.ui.geometry.CornerRadius(r, r)
-                    drawRoundRect(face, cornerRadius = rad)
-                    drawRoundRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.10f),
-                            0.45f to Color.Transparent,
-                        ),
-                        cornerRadius = rad,
-                    )
-                    drawRoundRect(
-                        p.stoneHi.copy(alpha = if (pressed) 1f else 0.85f),
-                        cornerRadius = rad,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                    return@drawBehind
-                }
-                drawRect(face)
-                val s = 2.dp.toPx()
-                if (void) {
-                    // engraved: outer accent hairline + inner quiet hairline
-                    drawRect(
-                        if (pressed) p.accent else p.lineStrong,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                    drawRect(
-                        p.line,
-                        topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
-                        size = androidx.compose.ui.geometry.Size(
-                            this.size.width - 6.dp.toPx(), this.size.height - 6.dp.toPx(),
-                        ),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                    return@drawBehind
-                }
-                // catch-light: top + left
-                drawRect(hi, size = androidx.compose.ui.geometry.Size(this.size.width, s))
-                drawRect(hi, size = androidx.compose.ui.geometry.Size(s, this.size.height))
-                // shadow: bottom + right
-                drawRect(
-                    lo,
-                    topLeft = Offset(0f, this.size.height - s),
-                    size = androidx.compose.ui.geometry.Size(this.size.width, s),
-                )
-                drawRect(
-                    lo,
-                    topLeft = Offset(this.size.width - s, 0f),
-                    size = androidx.compose.ui.geometry.Size(s, this.size.height),
-                )
-            }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.offset { IntOffset(sink.roundToPx(), sink.roundToPx()) }) {
-            // The transport glyph (▶ / ❚❚) uprights to the viewing edge.
-            UprightCell { Mono(label, if (void && pressed) p.accent else p.ink, Type.dataXl) }
-        }
-        // Silk-screened part number (`S1` — the main switch), bench rooms only.
-        if (style.designators && designator != null) {
-            Mono(
-                designator, p.muted, Type.dataXs,
-                Modifier.align(Alignment.TopStart).padding(start = 3.dp, top = 2.dp),
-                letterSpacing = 1.2.sp,
-            )
-        }
-    }
-}
-
-// A carved stone that carries a state (the LIVE key, the theme stone): lit accent rim
-// when engaged, sunken face while on — capture is DOWN into the machine.
-@Composable
-fun StoneToggle(
-    label: String,
-    engaged: Boolean,
-    p: Palette,
-    modifier: Modifier = Modifier,
-    reduced: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val down = pressed || engaged
-    val style = LocalRoomStyle.current
-    val void = style.character == ChromeCharacter.Engraved
-    val glass = style.character == ChromeCharacter.Glass
-    val face by animateColorAsState(
-        when {
-            glass -> if (down) p.accent.copy(alpha = 0.30f) else p.surface2.copy(alpha = 0.55f)
-            void -> if (down) p.accent.copy(alpha = 0.14f) else Color.Transparent
-            down -> p.stoneLo
-            else -> p.stone
-        },
-        styleSpec(reduced, style, Motion.press), label = "face",
-    )
-    val hi = if (down) p.stoneLo else p.stoneHi
-    val lo = if (down) p.stoneHi else p.stoneLo
-    Box(
-        modifier
-            .height(Dim.stoneKey)
-            .drawBehind {
-                if (glass) {
-                    val r = style.cornerRadius.toPx()
-                    val rad = androidx.compose.ui.geometry.CornerRadius(r, r)
-                    drawRoundRect(face, cornerRadius = rad)
-                    drawRoundRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = 0.10f),
-                            0.45f to Color.Transparent,
-                        ),
-                        cornerRadius = rad,
-                    )
-                    drawRoundRect(
-                        if (engaged) p.accent else p.stoneHi.copy(alpha = 0.85f),
-                        cornerRadius = rad,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                    return@drawBehind
-                }
-                drawRect(face)
-                val s = 2.dp.toPx()
-                if (void) {
-                    drawRect(
-                        if (engaged) p.accent else p.lineStrong,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                    return@drawBehind
-                }
-                drawRect(hi, size = androidx.compose.ui.geometry.Size(this.size.width, s))
-                drawRect(hi, size = androidx.compose.ui.geometry.Size(s, this.size.height))
-                drawRect(
-                    lo,
-                    topLeft = Offset(0f, this.size.height - s),
-                    size = androidx.compose.ui.geometry.Size(this.size.width, s),
-                )
-                drawRect(
-                    lo,
-                    topLeft = Offset(this.size.width - s, 0f),
-                    size = androidx.compose.ui.geometry.Size(s, this.size.height),
-                )
-                if (engaged) {
-                    drawRect(
-                        p.accent,
-                        size = androidx.compose.ui.geometry.Size(this.size.width, 1.dp.toPx()),
-                    )
-                }
-            }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Mono(label, if (engaged) p.accent else p.ink, Type.data)
     }
 }
 
@@ -374,37 +155,6 @@ fun SheetRow(
         }
     }
     androidx.compose.foundation.layout.Spacer(Modifier.height(Dim.gap))
-}
-
-@Composable
-fun ChipCell(
-    label: String,
-    active: Boolean,
-    p: Palette,
-    small: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .padding(3.dp)
-            .fillMaxWidth()
-            .height(if (small) 40.dp else 48.dp)
-            .border(Dim.hairline, if (active && enabled) p.accent else p.line)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Mono(
-            label,
-            when {
-                !enabled -> p.muted
-                active -> p.accent
-                else -> p.ink2
-            },
-            if (small) Type.dataSm else Type.data,
-        )
-    }
 }
 
 // A hairline section heading — hierarchy, never a box.

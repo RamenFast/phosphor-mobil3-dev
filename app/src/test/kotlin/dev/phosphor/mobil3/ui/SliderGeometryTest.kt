@@ -69,8 +69,10 @@ class SliderGeometryTest {
         assertTrue(".consoleSeekGesture(" in console)
         assertTrue("onCancel = { scrub = -1f }" in console)
         val controls = phase9Source("ui/Controls.kt")
-        assertTrue("SliderGeometry(size.width, density)" in controls)
-        assertTrue("sliderAccent(p)" in controls)
+        // The fader's track is the glass's own drawing, on the same shared geometry.
+        val fader = phase9Source("ui/GlassRows.kt").substringAfter("internal fun Modifier.glassFaderTrack(").substringBefore("internal fun GlassDie(")
+        assertTrue("val geometry = SliderGeometry(size.width, d)" in fader)
+        assertTrue("sliderAccent(p)" in fader)
         val lane = controls.substringAfter("internal fun SliderLane(").substringBefore("fun DragRuleInline(")
         assertTrue(".height(SliderGeometry.HIT_LANE_DP.dp)" in lane)
         assertTrue(".consoleSeekGesture(" in lane)
