@@ -1026,13 +1026,11 @@ internal fun SettingsSheet(
         }
         val frameRate: @Composable () -> Unit = {
             Mono("FRAME RATE", p.muted, Type.dataXs, Modifier.padding(bottom = 4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Each chip as wide as its words need, on more rows where a page's column is narrow.
+            ChipRows(Modifier.fillMaxWidth()) {
                 FpsOptions.forEach { opt ->
-                    // Each chip as wide as its words need: an even quarter cut "120 · panel max" short on a door's page.
-                    Box(Modifier.weight(opt.label.length * 7f + 18f)) {
-                        ChipCell(opt.label, active = opt.value == state.fpsValue, p = p, small = true) {
-                            actions.setFps(opt.value)
-                        }
+                    ChipCell(opt.label, active = opt.value == state.fpsValue, p = p, small = true) {
+                        actions.setFps(opt.value)
                     }
                 }
             }
@@ -1040,12 +1038,10 @@ internal fun SettingsSheet(
         }
         val beamRate: @Composable () -> Unit = {
             Mono("BEAM RATE", p.muted, Type.dataXs, Modifier.padding(top = Dim.gapLg, bottom = 4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipRows(Modifier.fillMaxWidth()) {
                 BeamRates.forEach { opt ->
-                    Box(Modifier.weight(1f)) {
-                        ChipCell(opt.label, active = opt.oversample == state.oversample, p = p, small = true) {
-                            actions.setOversample(opt.oversample)
-                        }
+                    ChipCell(opt.label, active = opt.oversample == state.oversample, p = p, small = true) {
+                        actions.setOversample(opt.oversample)
                     }
                 }
             }
