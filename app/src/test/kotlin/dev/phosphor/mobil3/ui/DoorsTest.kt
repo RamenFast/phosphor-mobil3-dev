@@ -1,0 +1,138 @@
+package dev.phosphor.mobil3.ui
+
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** The settings glass as numbers: the twelve doors, what each holds, and where a finger finds them. */
+class DoorsTest {
+    private val uprightWidths = listOf(336f, 360f, 388f, 428f)
+    private val sidewaysWidths = listOf(560f, 640f, 756f, 812f)
+
+    @Test fun twelveDoorsInTheOrderOfTheMock() {
+        assertEquals(
+            listOf("TRACE", "ZOOM", "BRIGHT", "READOUT", "SCREEN", "CONTROLS", "AWAY", "RATE", "LOOK", "CAMERA", "BACKUP", "HELP"),
+            SettingsDoor.entries.map { it.title },
+        )
+        for (d in SettingsDoor.entries) {
+            assertEquals(d.name, d.title)
+            assertTrue(d.holds.isNotBlank(), "${d.title} says what it holds")
+        }
+    }
+
+    @Test fun everyOptionHasOneHome() {
+        val rows = SettingsDoor.entries.flatMap { it.rows }
+        assertEquals(35, rows.size)
+        assertEquals(rows.size, rows.toSet().size, "an inventory row stands behind two doors")
+        assertEquals(listOf(3, 7, 8, 9, 10), SettingsDoor.TRACE.rows)
+        assertEquals(listOf(4, 5, 6), SettingsDoor.ZOOM.rows)
+        assertEquals(listOf(12, 13, 14, 15), SettingsDoor.BRIGHT.rows)
+        assertEquals(listOf(21, 22, 36, 40), SettingsDoor.READOUT.rows)
+        assertEquals(listOf(23, 24, 25), SettingsDoor.SCREEN.rows)
+        assertEquals(listOf(16, 19), SettingsDoor.CONTROLS.rows)
+        assertEquals(listOf(17, 18, 20), SettingsDoor.AWAY.rows)
+        assertEquals(listOf(26, 31), SettingsDoor.RATE.rows)
+        assertEquals(listOf(54, 59, 65, 71, 76), SettingsDoor.LOOK.rows)
+        assertEquals(listOf(48, 49), SettingsDoor.BACKUP.rows)
+        assertEquals(listOf(51, 52), SettingsDoor.HELP.rows)
+        // CAMERA is a reminder: two keys drawn dashed, nothing wired behind them.
+        assertTrue(SettingsDoor.CAMERA.rows.isEmpty())
+        assertEquals(listOf("RECORD A CLIP", "CAST TO A SCREEN"), SettingsDoor.CAMERA.unwired)
+        assertEquals(listOf(SettingsDoor.CAMERA), SettingsDoor.entries.filter { it.unwired.isNotEmpty() })
+        // The marks came after the inventory was counted, and they are real.
+        assertEquals(listOf("LEFT · RIGHT MARKS"), SettingsDoor.READOUT.added)
+        // No door is empty.
+        for (d in SettingsDoor.entries) assertTrue(d.rows.size + d.added.size + d.unwired.size > 0, d.title)
+    }
+
+    @Test fun threeRowsOfFourUprightAndTwoRowsOfSixSideways() {
+        for (w in uprightWidths) {
+            val g = Doors.grid(false, w)
+            assertEquals(4, g.columns)
+            assertEquals(3, g.tiles.map { it.y }.distinct().size, "upright $w rows")
+            assertEquals(2, g.quick.map { it.y }.distinct().size, "upright $w quick rows")
+        }
+        for (w in sidewaysWidths) {
+            val g = Doors.grid(true, w)
+            assertEquals(6, g.columns)
+            assertEquals(2, g.tiles.map { it.y }.distinct().size, "sideways $w rows")
+            assertEquals(1, g.quick.map { it.y }.distinct().size, "sideways $w quick rows")
+        }
+    }
+
+    @Test fun everyDoorAndSlotIsAFingerWideAndNoTwoShareGlass() {
+        val plans = uprightWidths.map { Doors.grid(false, it) } + sidewaysWidths.map { Doors.grid(true, it) }
+        for (g in plans) {
+            val name = "${if (g.wide) "sideways" else "upright"} ${g.width}"
+            assertEquals(12, g.tiles.size)
+            assertEquals(6, g.quick.size)
+            val boxes = g.tiles + g.quick
+            for ((i, a) in boxes.withIndex()) {
+                assertTrue(a.w >= BarLayout.MIN_TOUCH && a.h >= BarLayout.MIN_TOUCH, "$name box $i is ${a.w} by ${a.h}")
+                assertTrue(a.x >= Doors.PAD - 0.001f && a.right <= g.width - Doors.PAD + 0.001f, "$name box $i hangs off the glass")
+                assertTrue(a.y >= 0f && a.bottom <= g.height, "$name box $i y")
+                for (b in boxes.drop(i + 1)) assertFalse(a.overlaps(b), "$name boxes share glass")
+            }
+            // The slots stand under every door.
+            assertTrue(g.quick.minOf { it.y } > g.tiles.maxOf { it.bottom })
+            for (d in SettingsDoor.entries) {
+                val t = g.tile(d)
+                assertSame(d, g.doorAt(t.cx, t.cy))
+            }
+            assertNull(g.doorAt(g.quick[0].cx, g.quick[0].cy), "a quick slot is not a door")
+            assertNull(g.doorAt(1f, 1f))
+        }
+        // The mock's own numbers at its two drawing widths.
+        val up = Doors.grid(false, 364f)
+        assertEquals(81.5f, up.tile(SettingsDoor.TRACE).w, 0.001f)
+        assertEquals(118f, up.tile(SettingsDoor.TRACE).h)
+        assertEquals(38f, up.tile(SettingsDoor.TRACE).y)
+        assertEquals(38f + 3 * 124f + 26f, up.quick[0].y, 0.001f)
+        val side = Doors.grid(true, 756f)
+        assertEquals(86f, side.tile(SettingsDoor.HELP).h)
+        assertEquals(28f + 92f, side.tile(SettingsDoor.HELP).y, 0.001f)
+        assertEquals(28f + 2 * 92f + 14f, side.quick[5].y, 0.001f)
+    }
+
+    @Test fun theGridFitsTheGlassItWasDrawnFor() {
+        // Upright on a phone 780 dp tall, sideways on one 360 dp tall.
+        assertTrue(Doors.grid(false, 364f).height <= 780f - 98f, "upright grid is ${Doors.grid(false, 364f).height}")
+        assertTrue(Doors.grid(true, 756f).height <= 360f, "sideways grid is ${Doors.grid(true, 756f).height}")
+    }
+
+    @Test fun anOpenDoorKeepsItsWayBackOnTheLeftEdgeUnderTheThumb() {
+        val up = Doors.page(false, 364f, 700f)
+        assertEquals(0f, up.moonX)
+        assertEquals(700f - 96f, up.moonY)
+        assertEquals(56f, up.moonR)
+        assertEquals(1, up.columns.size)
+        assertEquals(16f, up.columns[0].x)
+        assertEquals(364f - 16f, up.columns[0].right, 0.001f)
+        val side = Doors.page(true, 756f, 340f)
+        assertEquals(340f / 2f + 8f, side.moonY)
+        assertEquals(54f, side.moonR)
+        assertEquals(2, side.columns.size)
+        assertEquals(88f, side.columns[0].x)
+        assertEquals(24f, side.columns[1].x - side.columns[0].right, 0.001f)
+        assertEquals(756f - 16f, side.columns[1].right, 0.001f)
+        assertEquals(side.columns[0].w, side.columns[1].w, 0.001f)
+        for (p in listOf(up, side)) {
+            // The whole half-moon is inside what a finger can hit, and that is finger-sized.
+            assertTrue(p.back.contains(p.moonR - 0.01f, p.moonY))
+            assertTrue(p.back.contains(1f, p.moonY - p.moonR) && p.back.contains(1f, p.moonY + p.moonR - 0.01f))
+            assertTrue(p.back.w >= BarLayout.MIN_TOUCH && p.back.h >= BarLayout.MIN_TOUCH)
+            assertTrue(p.back.y >= 0f && p.back.bottom <= (if (p.wide) 340f else 700f))
+        }
+        // Sideways the rows start clear of the moon; upright the moon sits low, over the last of the page.
+        assertTrue(side.columns[0].x > side.moonR + Doors.MOON_REACH)
+    }
+
+    @Test fun theFadersKeyBringsBackTheDoorHeLeftAndOnlyTheMoonLeadsBackToTheTwelve() {
+        assertNull(Doors.reopens(null), "nothing was open: the twelve doors")
+        for (d in SettingsDoor.entries) assertSame(d, Doors.reopens(d))
+        assertNull(Doors.afterMoon())
+    }
+}

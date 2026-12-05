@@ -1,0 +1,143 @@
+package dev.phosphor.mobil3.ui
+
+// The settings glass, as numbers (Ben's sketch of 2026-12-04, his calls on the fifth mock):
+// twelve doors on a glass over the scope, three rows of four upright and two rows of six
+// sideways, six empty QUICK slots under them. A tap opens a door's page full width; the
+// tapped icon waits in a half-moon on the left edge and is the way back. Nothing here
+// draws. Lengths are dp, measured from the glass's own top left corner.
+
+/** One door. [rows] are the settings inventory's row numbers, in the order they stand on the page. */
+internal enum class SettingsDoor(
+    val title: String,
+    val holds: String,
+    val rows: List<Int>,
+    /** Keys that came after the inventory was counted, and are real. */
+    val added: List<String> = emptyList(),
+    /** Keys drawn dashed: a reminder of something the app cannot do yet. */
+    val unwired: List<String> = emptyList(),
+) {
+    TRACE("TRACE", "how the line is drawn", listOf(3, 7, 8, 9, 10)),
+    ZOOM("ZOOM", "how big the figure stands", listOf(4, 5, 6)),
+    BRIGHT("BRIGHT", "the screen's own light", listOf(12, 13, 14, 15)),
+    READOUT("READOUT", "what is written over the scope", listOf(21, 22, 36, 40), added = listOf("LEFT · RIGHT MARKS")),
+    SCREEN("SCREEN", "how the app sits on the phone", listOf(23, 24, 25)),
+    CONTROLS("CONTROLS", "the bar, and the taps", listOf(16, 19)),
+    AWAY("AWAY", "when you leave the app", listOf(17, 18, 20)),
+    RATE("RATE", "how fast it draws", listOf(26, 31)),
+    LOOK("LOOK", "the interface's own dress", listOf(54, 59, 65, 71, 76)),
+    CAMERA("CAMERA", "record and cast: a reminder", emptyList(), unwired = listOf("RECORD A CLIP", "CAST TO A SCREEN")),
+    BACKUP("BACKUP", "your settings, out and in", listOf(48, 49)),
+    HELP("HELP", "the manual, and the sticker", listOf(51, 52)),
+}
+
+/** The glass of doors laid out for one width: every door's tile, and the six quick slots. */
+internal class DoorGridPlan(
+    val wide: Boolean,
+    val width: Float,
+    val columns: Int,
+    val tiles: List<BarBox>,
+    val quick: List<BarBox>,
+    val height: Float,
+) {
+    fun tile(door: SettingsDoor): BarBox = tiles[door.ordinal]
+
+    /** The door under a finger, or null on the glass between them. */
+    fun doorAt(x: Float, y: Float): SettingsDoor? =
+        SettingsDoor.entries.firstOrNull { tiles[it.ordinal].contains(x, y) }
+}
+
+/** An open door's page: the half-moon that leads back, and the columns its rows stand in. */
+internal class DoorPagePlan(
+    val wide: Boolean,
+    val moonX: Float,
+    val moonY: Float,
+    val moonR: Float,
+    /** What a finger can hit to go back: the moon and a margin round it. */
+    val back: BarBox,
+    val columns: List<BarBox>,
+)
+
+internal object Doors {
+    const val PAD = 10f
+    const val GAP = 6f
+    const val UP_COLUMNS = 4
+    const val SIDE_COLUMNS = 6
+    const val UP_TILE_H = 118f
+    const val SIDE_TILE_H = 86f
+    const val UP_HEAD = 38f
+    const val SIDE_HEAD = 28f
+
+    const val QUICK_SLOTS = 6
+    const val UP_QUICK_COLUMNS = 3
+    const val SIDE_QUICK_COLUMNS = 6
+    const val UP_QUICK_H = 58f
+    const val SIDE_QUICK_H = 44f
+    const val UP_QUICK_DROP = 26f
+    const val SIDE_QUICK_DROP = 14f
+
+    const val UP_MOON_R = 56f
+    const val SIDE_MOON_R = 54f
+    /** Upright the moon sits low on the left edge, under the thumb. */
+    const val UP_MOON_RISE = 96f
+    /** Sideways it sits a little under the middle of the left edge. */
+    const val SIDE_MOON_DROP = 8f
+    const val MOON_REACH = 12f
+    const val MOON_SKIRT = 8f
+
+    const val UP_PAGE_LEFT = 16f
+    /** Sideways the rows start clear of the moon. */
+    const val SIDE_PAGE_LEFT = 88f
+    const val PAGE_RIGHT = 16f
+    const val UP_PAGE_TOP = 54f
+    const val SIDE_PAGE_TOP = 42f
+    const val PAGE_COLUMN_GAP = 24f
+
+    fun grid(wide: Boolean, widthDp: Float): DoorGridPlan {
+        val columns = if (wide) SIDE_COLUMNS else UP_COLUMNS
+        val count = SettingsDoor.entries.size
+        val rows = (count + columns - 1) / columns
+        val tileW = (widthDp - 2f * PAD - (columns - 1) * GAP) / columns
+        val tileH = if (wide) SIDE_TILE_H else UP_TILE_H
+        val top = if (wide) SIDE_HEAD else UP_HEAD
+        val tiles = SettingsDoor.entries.map {
+            val i = it.ordinal
+            BarBox(PAD + (i % columns) * (tileW + GAP), top + (i / columns) * (tileH + GAP), tileW, tileH)
+        }
+        val quickColumns = if (wide) SIDE_QUICK_COLUMNS else UP_QUICK_COLUMNS
+        val quickW = (widthDp - 2f * PAD - (quickColumns - 1) * GAP) / quickColumns
+        val quickH = if (wide) SIDE_QUICK_H else UP_QUICK_H
+        val quickTop = top + rows * (tileH + GAP) + (if (wide) SIDE_QUICK_DROP else UP_QUICK_DROP)
+        val quick = List(QUICK_SLOTS) { i ->
+            BarBox(PAD + (i % quickColumns) * (quickW + GAP), quickTop + (i / quickColumns) * (quickH + GAP), quickW, quickH)
+        }
+        return DoorGridPlan(wide, widthDp, columns, tiles, quick, quick.last().bottom + PAD)
+    }
+
+    fun page(wide: Boolean, widthDp: Float, heightDp: Float): DoorPagePlan {
+        val r = if (wide) SIDE_MOON_R else UP_MOON_R
+        val my = if (wide) heightDp / 2f + SIDE_MOON_DROP else heightDp - UP_MOON_RISE
+        val x0 = if (wide) SIDE_PAGE_LEFT else UP_PAGE_LEFT
+        val x1 = widthDp - PAGE_RIGHT
+        val top = if (wide) SIDE_PAGE_TOP else UP_PAGE_TOP
+        val n = if (wide) 2 else 1
+        val columnW = (x1 - x0 - (n - 1) * PAGE_COLUMN_GAP) / n
+        return DoorPagePlan(
+            wide = wide,
+            moonX = 0f,
+            moonY = my,
+            moonR = r,
+            back = BarBox(0f, my - r - MOON_SKIRT, r + MOON_REACH, 2f * r + 2f * MOON_SKIRT),
+            columns = List(n) { BarBox(x0 + it * (columnW + PAGE_COLUMN_GAP), top, columnW, heightDp - top) },
+        )
+    }
+
+    /**
+     * What the faders key opens. Closing the glass keeps the door that was open, so the key
+     * brings back the page he left (Ben, 2026-12-04: "open the actual open door room thing
+     * again"). Only the half-moon leads back to the twelve.
+     */
+    fun reopens(left: SettingsDoor?): SettingsDoor? = left
+
+    /** The half-moon: back to the doors, and nothing is kept. */
+    fun afterMoon(): SettingsDoor? = null
+}
