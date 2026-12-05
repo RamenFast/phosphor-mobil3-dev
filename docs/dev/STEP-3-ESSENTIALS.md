@@ -1159,7 +1159,77 @@ R1:
 - The order of work he gave: a backup of the current version, then a full build of the
    application.
 
-Nothing in this section is built.
+This section is the design as it closed on 2026-12-04. What was built from it is the next
+section.
+
+### The build, 2026-12-04 and 2026-12-05: what stands at d0f8d14
+
+**Backup before the build** (2026-12-04, 18:43). The version on Ben's phone that day is kept
+three ways: the tag `installed/s25-2026-12-01` (commit 200ca6e, local), its APK beside the
+repository (`../installed-s25-2026-12-01-base.apk`, 39166903 bytes, sha256 `323c35b27f182ed4…`),
+and the settings his phone held (`../installed-s25-2026-12-01-settings-taken-2026-12-04.tgz`).
+
+**Where it is.** 32 commits on `play-store` after the design record's last one (80d3a9f), all
+local, none pushed. The debug build of the tree at 9c3c855 is on his S25. Everything after
+it, the settings glass as the faders key's room and the bar's ear, has been seen only in
+pictures drawn on the host.
+
+**What stands, in the order it was built:**
+
+- The bar (a378202, 02cb629): a plate of cut glass with three turning transport stones and
+  three door keys, the TV, the tower and the faders. A finger held on the plate keeps the bar
+  up. The title is a key over the seek wire, and both stay slim with full touch targets in
+  both orientations (cfa7938).
+- FACE & LIGHT opens from the TV key over the live scope (a5bb7cf).
+- SOURCE opens from the tower key (78e9c7e). SCREEN RECORDING and RECORD ON STARTUP wear a
+  look of their own there, a station's licence. A wave strays from the tower now and then
+  and a card's corner catches it.
+- READOUT has LEFT · RIGHT marks on the scope, true in xy and xy45, upright with the scope
+  locked and the phone sideways, and never under the bar or the zoom dial (e71ed72, d809610,
+  5ba1587).
+- SETTINGS is a glass of twelve doors (3d9c9d9 to 2857103, then 5f5373d to dfb5e59), and
+  since 8c0ce73 it is the faders key's room: the bar stays, the key is lit, the key closes
+  it, and the key reopens the door that was open (his S2 call). A door's page is ruled and
+  sized as mock 5 draws it (ac1dd30); a fader's die stands at its end (2417495); the glass
+  clears while a finger holds a fader (2afff3c) and the readout's lines do not ghost through
+  it (01872cf). LOOK holds THEME, FEEL, MOTION, CORNERS and LABELS (5322916).
+- The scope steps aside whole while a key's room is open: above the room upright, left of
+  it sideways (713e053, 9c3c855).
+- The bar hears (d0f8d14): the glass follows the level and the stones hop on the beat. The
+  mechanism is under "The dial as a live wire" above.
+
+**Seen on his S25, upright:** the bar, FACE & LIGHT, SOURCE, the marks, the doors and the
+clearing under a held fader as they stood at 5ba1587, and the scope stepping aside. **Never on a device:** anything with the
+phone held sideways (drawn on the host only), a sounding trace in the scope's seat, the
+settings glass as a room (8c0ce73 to bf1f3b3), and the bar under real sound.
+
+**Seeing the rooms without a phone** (16a4a2d). `./gradlew :app:testDebugUnitTest` composes
+the real screen under Robolectric and writes 78 pictures to `app/build/outputs/rooms/`: 26
+scenes in three holds, `upright`, `sideways` (his: scope locked, the chrome takes a quarter
+turn) and `kept` (the interface keeps its place, keys and words turn). The pictures show
+layout and drawing. They do not show the native scope, touch, or anything that needs sound.
+
+**Not built:**
+
+- QUICK: the six slots flash and hold nothing. Ben, 2026-12-05: leave it for now; a way to
+  add a setting to that space would make sense, "maybe a long hold on something".
+- The plate mirroring the scope. The native surface lies under the bar, and in the glass
+  theme the plate is about half clear (its fill is 0.86 × 0.62 opaque at the foot, a little
+  less under the top edge), so a mirrored, shortened copy drawn by the renderer under the
+  plate would show. The renderer's composite reads the
+  energy buffer one texel per pixel with no transform, so the copy needs a second pass in
+  `phosphor-render-gpu`, a shared crate, with its own mapping and a few taps to shorten
+  without shimmer. It is to be measured on the phone, frames a second with it on and off,
+  before it is kept.
+- The dev-build counter of how often each setting is changed (Ben, 2026-12-03).
+- Screen recording and casting (Ben, 2026-12-03, open).
+
+**Calls made in the build that Ben has not weighed:**
+
+- An armed die opens one lane under its fader, "rolls within ×6–×20", in place of the old
+  range slider.
+- CORNERS now reaches only the manual's card. The row is kept because mock 5 draws it.
+- The settings pane's tint is 0.86. The mock has 0.6 over a blur, and nothing blurs here.
 
 ## Later: clips for sharing
 
