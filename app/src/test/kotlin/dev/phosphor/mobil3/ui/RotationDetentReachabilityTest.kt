@@ -156,17 +156,20 @@ class RotationDetentReachabilityTest {
         val scope = sheets.substringAfter("val scopeRotation: @Composable")
             .substringBefore("val uiPlacement: @Composable")
         val placement = sheets.substringAfter("val uiPlacement: @Composable")
-            .substringBefore("if (wideEnoughForOneRow)")
+            .substringBefore("fullscreen()")
+        // Each is a choice on the settings glass: both values showing, neither takes a finger while Android holds the lock.
         for (control in listOf(scope, placement)) {
-            assertTrue(control.contains("ChipCell("))
+            assertTrue(control.contains("GlassChoice("))
             assertTrue(control.contains("enabled = !state.systemRotationLocked"))
         }
         assertTrue(sheets.contains("if (state.systemRotationLocked)"))
         assertTrue(sheets.contains("Android rotation lock is on. Enable system auto-rotate"))
-        val cell = source("ui/Controls.kt").substringAfter("fun ChipCell(")
-            .substringBefore("fun SectionHeading(")
-        assertTrue(cell.contains(".clickable(enabled = enabled, onClick = onClick)"))
-        assertTrue(cell.contains("!enabled -> p.muted"))
+        val rows = source("ui/GlassRows.kt")
+        val choice = rows.substringAfter("internal fun GlassChoice(").substringBefore("internal fun GlassChip(")
+        assertTrue(choice.contains("GlassChip(option, selected = i == selected, p = p, enabled = enabled) { onPick(i) }"))
+        val chip = rows.substringAfter("internal fun GlassChip(").substringBefore("internal fun GlassKey(")
+        assertTrue(chip.contains("selected = selected, interactionSource = touch, indication = null, enabled = enabled,"))
+        assertTrue(chip.contains("!enabled -> p.muted"))
     }
 
     @Test

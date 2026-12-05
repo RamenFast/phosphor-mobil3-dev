@@ -90,21 +90,30 @@ internal fun SliderLane(
     fraction: Float,
     modifier: Modifier = Modifier,
     highFraction: Float? = null,
+    // A kept range whose die is armed: on the settings glass its band takes the beam's colour.
+    armed: Boolean = false,
     onStart: (Float) -> Unit = {},
     onChange: (Float) -> Unit,
 ) {
     val hold = LocalSliderHold.current
+    // On the settings glass the lane wears the glass's fader (ui/GlassRows.kt); the gesture is the same one.
+    val glass = LocalGlassDress.current != null
+    var held by remember { mutableStateOf(false) }
     Box(
-        modifier.height(SliderGeometry.HIT_LANE_DP.dp)
+        modifier.then(if (glass) Modifier.padding(horizontal = GlassFader.LANE_INSET.dp) else Modifier)
+            .height(SliderGeometry.HIT_LANE_DP.dp)
             .consoleSeekGesture(
                 durationMs = 1L,
                 // The gesture ends every sequence it started with exactly one commit or one cancel.
-                onStart = { hold(true); onStart(it) },
+                onStart = { held = true; hold(true); onStart(it) },
                 onScrub = onChange,
-                onCommit = { onChange(it); hold(false) },
-                onCancel = { hold(false) },
+                onCommit = { onChange(it); held = false; hold(false) },
+                onCancel = { held = false; hold(false) },
             )
-            .sliderTrack(p, fraction, highFraction),
+            .then(
+                if (glass) Modifier.glassFaderTrack(p, fraction, highFraction, armed, held)
+                else Modifier.sliderTrack(p, fraction, highFraction)
+            ),
     )
 }
 

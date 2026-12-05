@@ -474,6 +474,8 @@ internal fun DoorPage(
         val holds = remember(state, clock, rows.size) {
             List(rows.size) { row -> { on: Boolean -> state.hold(row, on); clock.nudge() } }
         }
+        val dress = remember(reduced) { GlassDress(reduced) }
+        val rule = roomCream(0.1f)
         Box(Modifier.fillMaxWidth().height(heightDp.dp)) {
             // A door's own scroll: the next door starts at its top.
             key(door) {
@@ -489,11 +491,23 @@ internal fun DoorPage(
                         Modifier.offset(box.x.dp, box.y.dp).size(box.w.dp, box.h.dp)
                             .verticalScroll(rememberScrollState(), overscrollEffect = null),
                     ) {
-                        for (k in (if (i == 0) 0 else cut) until (if (i == 0) cut else rows.size)) {
-                            // A slider in this row tells the glass which row the finger is on.
-                            Column(Modifier.fillMaxWidth().then(lit(k))) {
-                                CompositionLocalProvider(LocalSliderHold provides holds[k]) { rows[k]() }
+                        val from = if (i == 0) 0 else cut
+                        val until = if (i == 0) cut else rows.size
+                        for (k in from until until) {
+                            // A slider in this row tells the glass which row the finger is on. A hairline
+                            // parts one group of rows from the next, as the mock rules its rows off.
+                            Column(
+                                Modifier.fillMaxWidth().then(lit(k))
+                                    .drawBehind {
+                                        if (k < until - 1) drawRect(rule, Offset(0f, size.height - density), Size(size.width, density))
+                                    }
+                                    .padding(bottom = if (k < until - 1) 8.dp else 0.dp),
+                            ) {
+                                CompositionLocalProvider(LocalSliderHold provides holds[k], LocalGlassDress provides dress) {
+                                    rows[k]()
+                                }
                             }
+                            if (k < until - 1) Spacer(Modifier.height(6.dp))
                         }
                         // Upright, the half-moon lies over the foot of the column: a long page can be drawn clear of it.
                         if (!wide) Spacer(Modifier.height((heightDp - page.back.y).dp))

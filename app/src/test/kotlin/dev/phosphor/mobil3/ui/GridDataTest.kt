@@ -88,7 +88,8 @@ class GridDataTest {
         assertTrue(imported.contains("imported.values.forEach"))
         assertTrue(imported.contains("restoreTuning()"))
         val sheets = File(base, "ui/Sheets.kt").readText()
-        assertTrue(sheets.contains("GRID DATA · "))
+        // On the glass a switch is its name, a word for its state, and a block: the name stands alone.
+        assertTrue(sheets.contains("GlassSwitch(\"GRID DATA\", active = state.gridData, p = p)"))
         assertTrue(sheets.contains("actions.setGridData(!state.gridData)"))
         val screen = File(base, "ui/PhosphorScreen.kt").readText()
         assertTrue(screen.contains("override fun setGridData(on: Boolean) = actions.setGridData(on)"))

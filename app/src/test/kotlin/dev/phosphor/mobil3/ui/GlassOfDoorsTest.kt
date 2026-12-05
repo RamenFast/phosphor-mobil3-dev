@@ -181,11 +181,11 @@ class GlassOfDoorsTest {
         // A slider reports through the lane it is drawn in, and the page gives every row its own ear.
         val lane = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Controls.kt").readText()
             .substringAfter("internal fun SliderLane(").substringBefore("// ── Haptics map")
-        assertTrue("onStart = { hold(true); onStart(it) }" in lane)
-        assertTrue("onCommit = { onChange(it); hold(false) }" in lane)
-        assertTrue("onCancel = { hold(false) }" in lane)
+        assertTrue("onStart = { held = true; hold(true); onStart(it) }" in lane)
+        assertTrue("onCommit = { onChange(it); held = false; hold(false) }" in lane)
+        assertTrue("onCancel = { held = false; hold(false) }" in lane)
         val glass = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/SettingsGlass.kt").readText()
-        assertTrue("CompositionLocalProvider(LocalSliderHold provides holds[k]) { rows[k]() }" in glass)
+        assertTrue("CompositionLocalProvider(LocalSliderHold provides holds[k], LocalGlassDress provides dress) {" in glass)
     }
 
     // One home for every option (Ben, 2026-12-01: "Menus/submenus could be organized into better categories").
@@ -197,7 +197,7 @@ class GlassOfDoorsTest {
             assertEquals(1, Regex("SettingsDoor\\.${door.name} -> listOf\\(").findAll(homes).count(), "${door.name} has one page")
         }
         val pieces = Regex("""\n        val (\w+): @Composable \(\) -> Unit = \{""").findAll(sheet).map { it.groupValues[1] }.toList()
-        assertEquals(20, pieces.size, "the rows of the old sheet, cut where the doors divide them, and the camera's two keys")
+        assertEquals(21, pieces.size, "the rows of the old sheet, cut where the doors divide them, the camera's two keys, and SCREEN's note")
         for (piece in pieces) {
             assertEquals(1, Regex("[(, ]$piece[,)]").findAll(homes).count(), "$piece stands behind one door")
         }

@@ -66,6 +66,6 @@ class PictureInPicturePolicyTest {
         assertFalse("onPipAutoEnter" in screen)
         assertTrue("override fun setPipAutoEnter(on: Boolean) = actions.setPipAutoEnter(on)" in screen)
         assertTrue("override fun enterPictureInPicture() = actions.enterPictureInPicture()" in screen)
-        assertTrue("FlatKey(\"ENTER PiP\", p) { actions.enterPictureInPicture() }" in sheets)
+        assertTrue("GlassKey(\"ENTER PiP\", p) { actions.enterPictureInPicture() }" in sheets)
     }
 }

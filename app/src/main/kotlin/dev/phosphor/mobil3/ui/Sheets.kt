@@ -26,7 +26,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -553,10 +552,12 @@ fun DragRule(
     val unit = remember { SliderGeometry(1f, 0f) }
     val fraction =
         if (log) unit.logFraction(value, min, max) else unit.fraction(value, min, max)
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    // On the settings glass the name is the brighter word and the value is written in the beam's colour.
+    val glass = LocalGlassDress.current != null
+    Column(Modifier.fillMaxWidth().padding(vertical = if (glass) 2.dp else 6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Mono(label, p.ink2, Type.data)
-            Mono(format(value), p.ink, Type.data)
+            Mono(label, if (glass) p.ink else p.ink2, Type.data)
+            Mono(format(value), if (glass) p.accent else p.ink, Type.data)
         }
         SliderLane(p, fraction, Modifier.fillMaxWidth()) {
             onChange(if (log) unit.logValueAt(it, min, max) else unit.valueAt(it, min, max))
@@ -582,30 +583,40 @@ fun RangeDragRule(
 ) {
     val grab = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val unit = remember { SliderGeometry(1f, 0f) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    val glass = LocalGlassDress.current != null
+    Column(Modifier.fillMaxWidth().padding(vertical = if (glass) 2.dp else 6.dp)) {
         Row(
             Modifier.fillMaxWidth().then(
                 if (onLabelTap != null) Modifier.clickable { onLabelTap() } else Modifier
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier
-                    .size(16.dp)
-                    .border(Dim.hairline, if (armed) p.accent else p.line)
-                    .padding(4.dp)
-                    .then(Modifier.drawBehind {
-                        if (armed) drawRect(p.accent)
-                    }),
-            )
-            Spacer(Modifier.width(8.dp))
-            Mono(label, if (armed) p.accent else p.ink2, Type.data)
-            Spacer(Modifier.weight(1f))
-            Mono("${format(lo)}–${format(hi)}", p.ink, Type.dataXs)
+            if (glass) {
+                // On the glass the box is the die itself, so the word needs no die before it.
+                GlassDie(armed, p)
+                Spacer(Modifier.width(8.dp))
+                Mono(label.removePrefix("⚄ "), if (armed) p.accent else p.ink2, Type.data)
+                Spacer(Modifier.weight(1f))
+                Mono("${format(lo)}–${format(hi)}", if (armed) p.accent else p.ink2, Type.dataXs)
+            } else {
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .border(Dim.hairline, if (armed) p.accent else p.line)
+                        .padding(4.dp)
+                        .then(Modifier.drawBehind {
+                            if (armed) drawRect(p.accent)
+                        }),
+                )
+                Spacer(Modifier.width(8.dp))
+                Mono(label, if (armed) p.accent else p.ink2, Type.data)
+                Spacer(Modifier.weight(1f))
+                Mono("${format(lo)}–${format(hi)}", p.ink, Type.dataXs)
+            }
         }
         SliderLane(
             p, unit.fraction(lo, min, max), Modifier.fillMaxWidth(),
-            highFraction = unit.fraction(hi, min, max),
+            highFraction = unit.fraction(hi, min, max), armed = armed,
             onStart = { grab.intValue = unit.nearestThumb(it, lo, hi, min, max) },
         ) {
             val moved = unit.moveThumb(grab.intValue, it, lo, hi, min, max)
@@ -790,29 +801,6 @@ private fun StyleSampleChip(room: Palette) {
 
 // ── SETTINGS: the glass of doors. Every row stands behind one of the twelve (ui/Doors.kt). ──
 @Composable
-private fun SettingsGlyphRow(
-    label: String,
-    glyph: SettingsGlyph,
-    p: Palette,
-    onClick: () -> Unit,
-) {
-    val glyphSize = with(LocalDensity.current) { Type.dataLg.toDp() } + 3.dp
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .border(Dim.hairline, p.line)
-            .padding(Dim.rowPad),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsGlyphIcon(glyph, p, glyphSize)
-        Spacer(Modifier.width(Dim.gap))
-        Mono(label, p.ink, Type.dataLg)
-    }
-    Spacer(Modifier.height(Dim.gap))
-}
-
-@Composable
 internal fun SettingsSheet(
     state: ScopeUiState,
     theme: Palette,
@@ -859,22 +847,9 @@ internal fun SettingsSheet(
             ) { actions.setGainAbsolute(it) }
         }
         val zoomLocks: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(1f)) {
-                    ChipCell(
-                        "AUTO-GAIN · " + if (state.autoGain) "on" else "off",
-                        active = state.autoGain, p = p, small = true,
-                    ) { actions.setGainAuto(!state.autoGain) }
-                }
-                Box(Modifier.weight(1f)) {
-                    // View lock preserves the chosen zoom; gestures report the lock without moving it.
-                    ChipCell(
-                        "VIEW LOCK · " + if (state.viewLock) "on" else "off",
-                        active = state.viewLock, p = p, small = true,
-                    ) { actions.setViewLock(!state.viewLock) }
-                }
-                Spacer(Modifier.weight(1f))
-            }
+            GlassSwitch("AUTO-GAIN", active = state.autoGain, p = p) { actions.setGainAuto(!state.autoGain) }
+            // View lock preserves the chosen zoom; gestures report the lock without moving it.
+            GlassSwitch("VIEW LOCK", active = state.viewLock, p = p) { actions.setViewLock(!state.viewLock) }
             Prose(
                 "Local light glides with the desktop autosize law. Auto or VIEW LOCK pin the " +
                     "viewport — gain gestures just say so; this GAIN rule is the manual takeover.",
@@ -908,10 +883,9 @@ internal fun SettingsSheet(
             )
         }
         val bright: @Composable () -> Unit = {
-            ChipCell(
-                "FIXED BRIGHTNESS · " + if (state.fixedBrightness) "on" else "off",
-                active = state.fixedBrightness, p = p, small = true,
-            ) { actions.setFixedBrightness(!state.fixedBrightness) }
+            GlassSwitch("FIXED BRIGHTNESS", active = state.fixedBrightness, p = p) {
+                actions.setFixedBrightness(!state.fixedBrightness)
+            }
             DragRule(
                 "BRIGHTNESS", state.fixedBrightnessLevel,
                 FixedBrightnessPolicy.MIN_LEVEL, FixedBrightnessPolicy.MAX_LEVEL, p,
@@ -924,9 +898,9 @@ internal fun SettingsSheet(
             )
         }
         val hdr: @Composable () -> Unit = {
-            ChipCell(
-                "HDR BEAM · " + HdrBeamPolicy.chip(state.hdrBeam, state.hdrState),
-                active = state.hdrBeam, p = p, small = true,
+            GlassSwitch(
+                "HDR BEAM", active = state.hdrBeam, p = p,
+                word = HdrBeamPolicy.chip(state.hdrBeam, state.hdrState),
             ) { actions.setHdrBeam(!state.hdrBeam) }
             DragRule(
                 "BEAM BOOST", state.hdrBoost,
@@ -939,29 +913,23 @@ internal fun SettingsSheet(
             )
         }
         val alwaysVisible: @Composable () -> Unit = {
-            ChipCell(
-                "CONTROLS ALWAYS VISIBLE · " + if (state.controlsAlwaysVisible) "on" else "off",
-                active = state.controlsAlwaysVisible, p = p, small = true,
-            ) { actions.setControlsAlwaysVisible(!state.controlsAlwaysVisible) }
+            GlassSwitch("CONTROLS ALWAYS VISIBLE", active = state.controlsAlwaysVisible, p = p) {
+                actions.setControlsAlwaysVisible(!state.controlsAlwaysVisible)
+            }
         }
         val pip: @Composable () -> Unit = {
-            ChipCell(
-                "AUTO PiP · " + if (state.pipAutoEnter) "on" else "off",
-                active = state.pipAutoEnter, p = p, small = true,
-            ) { actions.setPipAutoEnter(!state.pipAutoEnter) }
-            FlatKey("ENTER PiP", p) { actions.enterPictureInPicture() }
+            GlassSwitch("AUTO PiP", active = state.pipAutoEnter, p = p) { actions.setPipAutoEnter(!state.pipAutoEnter) }
+            GlassKey("ENTER PiP", p) { actions.enterPictureInPicture() }
         }
         val doubleTap: @Composable () -> Unit = {
-            ChipCell(
-                "DOUBLE TAP PLAYBACK · " + if (state.doubleTapPlayback) "on" else "off",
-                active = state.doubleTapPlayback, p = p, small = true,
-            ) { actions.setDoubleTapPlayback(!state.doubleTapPlayback) }
+            GlassSwitch("DOUBLE TAP PLAYBACK", active = state.doubleTapPlayback, p = p) {
+                actions.setDoubleTapPlayback(!state.doubleTapPlayback)
+            }
         }
         val linger: @Composable () -> Unit = {
-            ChipCell(
-                "BACKGROUND LINGER · " + if (state.lingerBackground) "on" else "off",
-                active = state.lingerBackground, p = p, small = true,
-            ) { actions.setLingerBackground(!state.lingerBackground) }
+            GlassSwitch("BACKGROUND LINGER", active = state.lingerBackground, p = p) {
+                actions.setLingerBackground(!state.lingerBackground)
+            }
             Prose(
                 "After removal from recents, keep only existing service-owned local playback and capture. " +
                     "Microphone stops with its Activity. Off stops sources when the task is removed.",
@@ -969,73 +937,37 @@ internal fun SettingsSheet(
             )
         }
         val gridMarks: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(1f)) {
-                    ChipCell("GRID · " + (if (state.grid) "on" else "off"), active = state.grid, p = p, small = true) {
-                        actions.setGrid(!state.grid)
-                    }
-                }
-                Box(Modifier.weight(2f)) {
-                    ChipCell("GRID DATA · " + if (state.gridData) "on" else "off",
-                        active = state.gridData, p = p, small = true,
-                    ) { actions.setGridData(!state.gridData) }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
+            GlassSwitch("GRID", active = state.grid, p = p) { actions.setGrid(!state.grid) }
+            GlassSwitch("GRID DATA", active = state.gridData, p = p) { actions.setGridData(!state.gridData) }
             // Which way each channel draws, marked on the scope itself.
-            ChipCell("LEFT · RIGHT MARKS · " + if (state.channelMarks) "on" else "off",
-                active = state.channelMarks, p = p, small = true,
-            ) { actions.setChannelMarks(!state.channelMarks) }
-            Spacer(Modifier.height(6.dp))
+            GlassSwitch("LEFT · RIGHT MARKS", active = state.channelMarks, p = p) {
+                actions.setChannelMarks(!state.channelMarks)
+            }
         }
         val screen: @Composable () -> Unit = {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val wideEnoughForOneRow = maxWidth >= 480.dp
-                val fullscreen: @Composable () -> Unit = {
-                    // Immersive is a choice, not a law. Off shows the bars; the
-                    // corner-clearance helper reads real insets either way.
-                    ChipCell(
-                        "FULLSCREEN · " + (if (state.fullscreen) "on" else "off"),
-                        active = state.fullscreen, p = p, small = true,
-                    ) { actions.setFullscreen(!state.fullscreen) }
-                }
-                val scopeRotation: @Composable () -> Unit = {
-                    ChipCell(
-                        "SCOPE ROTATION · " +
-                            (if (actions.isScopeRotationLocked()) "locked" else "free"),
-                        active = actions.isScopeRotationLocked(), p = p, small = true,
-                        enabled = !state.systemRotationLocked,
-                    ) {
-                        actions.setScopeRotationLocked(!actions.isScopeRotationLocked())
-                    }
-                }
-                val uiPlacement: @Composable () -> Unit = {
-                    ChipCell(
-                        "UI PLACEMENT · " +
-                            (if (actions.isUiPlacementLocked()) "locked" else "follow"),
-                        active = actions.isUiPlacementLocked(), p = p, small = true,
-                        enabled = !state.systemRotationLocked,
-                    ) {
-                        actions.setUiPlacementLocked(!actions.isUiPlacementLocked())
-                    }
-                }
-                if (wideEnoughForOneRow) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Box(Modifier.weight(1f)) { fullscreen() }
-                        Box(Modifier.weight(1f)) { scopeRotation() }
-                        Box(Modifier.weight(1f)) { uiPlacement() }
-                    }
-                } else {
-                    Column(Modifier.fillMaxWidth()) {
-                        fullscreen()
-                        scopeRotation()
-                        uiPlacement()
-                    }
-                }
+            // Immersive is a choice, not a law. Off shows the bars; the
+            // corner-clearance helper reads real insets either way.
+            val fullscreen: @Composable () -> Unit = {
+                GlassSwitch("FULLSCREEN", active = state.fullscreen, p = p) { actions.setFullscreen(!state.fullscreen) }
             }
+            val scopeRotation: @Composable () -> Unit = {
+                GlassChoice(
+                    "SCOPE ROTATION", listOf("locked", "free"), if (actions.isScopeRotationLocked()) 0 else 1, p,
+                    enabled = !state.systemRotationLocked,
+                ) { actions.setScopeRotationLocked(it == 0) }
+            }
+            val uiPlacement: @Composable () -> Unit = {
+                GlassChoice(
+                    "UI PLACEMENT", listOf("locked", "follow"), if (actions.isUiPlacementLocked()) 0 else 1, p,
+                    enabled = !state.systemRotationLocked,
+                ) { actions.setUiPlacementLocked(it == 0) }
+            }
+            fullscreen()
+            scopeRotation()
+            uiPlacement()
+        }
+        // Its own piece, so a page held sideways sets the three controls on the left and their note beside them.
+        val screenNote: @Composable () -> Unit = {
             Prose(
                 if (state.systemRotationLocked) {
                     "Android rotation lock is on. Enable system auto-rotate to change these controls. " +
@@ -1050,77 +982,38 @@ internal fun SettingsSheet(
             )
         }
         val frameRate: @Composable () -> Unit = {
-            Mono("FRAME RATE", p.muted, Type.dataXs, Modifier.padding(bottom = 4.dp))
-            // Each chip as wide as its words need, on more rows where a page's column is narrow.
-            ChipRows(Modifier.fillMaxWidth()) {
-                FpsOptions.forEach { opt ->
-                    ChipCell(opt.label, active = opt.value == state.fpsValue, p = p, small = true) {
-                        actions.setFps(opt.value)
-                    }
-                }
-            }
+            // Each value as wide as its words need, on more rows where a page's column is narrow.
+            GlassChoice(
+                "FRAME RATE", FpsOptions.map { it.label }, FpsOptions.indexOfFirst { it.value == state.fpsValue }, p,
+            ) { actions.setFps(FpsOptions[it].value) }
             Prose(FpsNote, p.muted, modifier = Modifier.padding(top = 6.dp))
         }
         val beamRate: @Composable () -> Unit = {
-            Mono("BEAM RATE", p.muted, Type.dataXs, Modifier.padding(top = Dim.gapLg, bottom = 4.dp))
-            ChipRows(Modifier.fillMaxWidth()) {
-                BeamRates.forEach { opt ->
-                    ChipCell(opt.label, active = opt.oversample == state.oversample, p = p, small = true) {
-                        actions.setOversample(opt.oversample)
-                    }
-                }
-            }
+            GlassChoice(
+                "BEAM RATE", BeamRates.map { it.label }, BeamRates.indexOfFirst { it.oversample == state.oversample }, p,
+            ) { actions.setOversample(BeamRates[it].oversample) }
             Prose(BeamRateNote, p.muted, modifier = Modifier.padding(top = 6.dp))
         }
         val hudBand: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(1f)) {
-                    ChipCell(
-                        "HUD · " + when (state.hudMode) {
-                            0 -> "on"; 1 -> "auto"; else -> "off"
-                        },
-                        active = state.hudMode == 0,
-                        p = p,
-                        small = true,
-                    ) { actions.setHudMode((state.hudMode + 1) % 3) }
-                }
-                Box(Modifier.weight(1f)) {
-                    // The status band can stay visible, follow the console timer, or remain hidden.
-                    ChipCell(
-                        "BAND · " + when (state.bandMode) {
-                            1 -> "auto"; 2 -> "off"; else -> "on"
-                        },
-                        active = state.bandMode == 0, p = p, small = true,
-                    ) { state.bandMode = (state.bandMode + 1) % 3 }
-                }
-                Spacer(Modifier.weight(1f))
-            }
+            GlassChoice("HUD", listOf("on", "auto", "off"), state.hudMode.coerceIn(0, 2), p) { actions.setHudMode(it) }
+            // The status band can stay visible, follow the console timer, or remain hidden.
+            GlassChoice("BAND", listOf("on", "auto", "off"), state.bandMode.coerceIn(0, 2), p) { state.bandMode = it }
             if (state.hudControlStatus.isNotBlank()) {
                 Prose(state.hudControlStatus, p.muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
         // The dress itself still lives in its own sheet and in the TV key's room; this door leads to both.
         val look: @Composable () -> Unit = {
-            SettingsGlyphRow("room · ${state.room.label}", SettingsGlyph.Room, p) {
+            GlassKey("room · ${state.room.label}", p, glyph = SettingsGlyph.Room, leads = true) {
                 actions.openRoom()
             }
-            SettingsGlyphRow("light · beam color", SettingsGlyph.BeamColor, p) {
+            GlassKey("light · beam color", p, glyph = SettingsGlyph.BeamColor, leads = true) {
                 actions.openLight()
             }
         }
         val backup: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.weight(1f)) {
-                    ChipCell("EXPORT SETTINGS", active = false, p = p, small = true) {
-                        actions.exportSettings()
-                    }
-                }
-                Box(Modifier.weight(1f)) {
-                    ChipCell("IMPORT SETTINGS", active = false, p = p, small = true) {
-                        actions.importSettings()
-                    }
-                }
-            }
+            GlassKey("EXPORT SETTINGS", p) { actions.exportSettings() }
+            GlassKey("IMPORT SETTINGS", p) { actions.importSettings() }
             Prose(
                 "Portable .phossettings archives carry only allowlisted instrument settings " +
                     "and room/light state. They exclude media paths, hosts, consent tokens, " +
@@ -1140,7 +1033,7 @@ internal fun SettingsSheet(
                     "sample-locked to what you hear. GPL-3.0. The beam remembers.",
                 p.muted, modifier = Modifier.padding(bottom = Dim.gap),
             )
-            SettingsGlyphRow("manual · how it all works", SettingsGlyph.About, p) {
+            GlassKey("manual · how it all works", p, glyph = SettingsGlyph.About, leads = true) {
                 actions.openManual()
             }
             // The bench keeps a service stamp: the REAL date the knobs were last
@@ -1165,7 +1058,7 @@ internal fun SettingsSheet(
             SettingsDoor.ZOOM -> listOf(zoom, zoomLocks)
             SettingsDoor.BRIGHT -> listOf(bright, hdr)
             SettingsDoor.READOUT -> listOf(gridMarks, hudBand)
-            SettingsDoor.SCREEN -> listOf(screen)
+            SettingsDoor.SCREEN -> listOf(screen, screenNote)
             SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
             SettingsDoor.AWAY -> listOf(pip, linger)
             SettingsDoor.RATE -> listOf(frameRate, beamRate)
