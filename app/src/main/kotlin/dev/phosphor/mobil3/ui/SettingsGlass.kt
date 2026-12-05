@@ -2,18 +2,28 @@ package dev.phosphor.mobil3.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -23,6 +33,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
@@ -180,6 +191,17 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
 
     fun touchQuick(slot: Int, t: Float) {
         if (slot in quickFlashAt.indices) quickFlashAt[slot] = t
+    }
+
+    /** The glass comes down. The door stays; every stamp goes, because the next clock starts from nothing. */
+    fun rest() {
+        held = false
+        clear = 0f
+        openedAt = GlassOfDoors.NEVER
+        backAt = GlassOfDoors.NEVER
+        backFlashAt = GlassOfDoors.NEVER
+        tileFlashAt.fill(GlassOfDoors.NEVER)
+        quickFlashAt.fill(GlassOfDoors.NEVER)
     }
 }
 
@@ -376,5 +398,68 @@ internal fun DoorMoon(
         drawLine(arrow, Offset(ix + 10f * d, ay), Offset(ix - 10f * d, ay), 1.7f * d, StrokeCap.Round)
         drawLine(arrow, Offset(ix - 4f * d, ay - 6f * d), Offset(ix - 10f * d, ay), 1.7f * d, StrokeCap.Round)
         drawLine(arrow, Offset(ix - 10f * d, ay), Offset(ix - 4f * d, ay + 6f * d), 1.7f * d, StrokeCap.Round)
+    }
+}
+
+/** How far above its columns a page writes its name. */
+private const val PAGE_HEAD_RISE = 38f
+
+/**
+ * An open door's page: its name and what it holds, its rows in the page's columns, and the
+ * half-moon back. It stands as tall as the twelve did, or as tall as the glass has room for,
+ * so the glass keeps its size when a door opens. Sideways the rows are dealt over two columns.
+ */
+@Composable
+internal fun DoorPage(
+    state: DoorGlassState, clock: BarClock, wide: Boolean, p: Palette, cream: Color, beam: Color, reduced: Boolean,
+    rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier,
+) {
+    val door = state.open ?: return
+    BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
+        val widthDp = maxWidth.value
+        val full = remember(wide, widthDp) { Doors.grid(wide, widthDp).height }
+        val heightDp = if (constraints.hasBoundedHeight) minOf(full, maxHeight.value) else full
+        val page = remember(wide, widthDp, heightDp) { Doors.page(wide, widthDp, heightDp) }
+        val arriving = Modifier.graphicsLayer {
+            alpha = GlassOfDoors.pageAlpha(GlassOfDoors.arrive(clock.read() - state.openedAt, reduced)) *
+                GlassOfDoors.dim(state.clear)
+        }
+        Box(Modifier.fillMaxWidth().height(heightDp.dp)) {
+            // A door's own scroll: the next door starts at its top.
+            key(door) {
+                val first = page.columns.first()
+                Column(Modifier.offset(first.x.dp, (first.y - PAGE_HEAD_RISE).dp).then(arriving)) {
+                    Mono(door.title, p.ink, Type.dataLg)
+                    Mono(door.holds, p.muted, Type.dataXs)
+                }
+                val cut = if (page.columns.size > 1) (rows.size + 1) / 2 else rows.size
+                page.columns.forEachIndexed { i, box ->
+                    Column(
+                        Modifier.offset(box.x.dp, box.y.dp).size(box.w.dp, box.h.dp).then(arriving)
+                            .verticalScroll(rememberScrollState(), overscrollEffect = null),
+                    ) {
+                        for (k in (if (i == 0) 0 else cut) until (if (i == 0) cut else rows.size)) rows[k]()
+                        // Upright, the half-moon lies over the foot of the column: a long page can be drawn clear of it.
+                        if (!wide) Spacer(Modifier.height((heightDp - page.back.y).dp))
+                    }
+                }
+            }
+            DoorMoon(state, clock, page, cream, beam, reduced)
+        }
+    }
+}
+
+/** A key the app cannot press yet: dashed, and saying so, so nobody takes it for a promise kept. */
+@Composable
+internal fun UnwiredKey(label: String, p: Palette, modifier: Modifier = Modifier) {
+    val d = LocalDensity.current.density
+    val dash = remember(d) { Stroke(d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))) }
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 6.dp)
+            .drawBehind { drawRoundRect(p.line, cornerRadius = CornerRadius(4f * d), style = dash) }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Mono(label, p.ink2, Type.data)
+        Mono("not wired yet", p.muted, Type.dataXs)
     }
 }

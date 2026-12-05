@@ -36,7 +36,7 @@ class DoubleTapPolicyTest {
             .substringBefore("// Stable gesture hosts")
         assertTrue("override fun setDoubleTapPlayback(on: Boolean) = actions.setDoubleTapPlayback(on)" in adapter)
         assertTrue("fun setDoubleTapPlayback(on: Boolean)" in sheets.substringAfter("interface SheetActions"))
-        val display = sheets.substringAfter("SettingsSectionHeading(\"DISPLAY\"").substringBefore("val fullscreen:")
+        val display = sheets.substringAfter("val doubleTap: @Composable").substringBefore("val linger: @Composable")
         assertTrue("active = state.doubleTapPlayback" in display)
         assertTrue("actions.setDoubleTapPlayback(!state.doubleTapPlayback)" in display)
         assertTrue("object : SheetActions by base" in screen)

@@ -763,25 +763,7 @@ private fun StyleSampleChip(room: Palette) {
     }
 }
 
-// ── SETTINGS (pass 1 structure; the full desktop port grows into these groups). ──
-@Composable
-private fun SettingsSectionHeading(
-    text: String,
-    glyph: SettingsGlyph,
-    p: Palette,
-    modifier: Modifier = Modifier,
-) {
-    val glyphSize = with(LocalDensity.current) { Type.dataSm.toDp() } + 5.dp
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsGlyphIcon(glyph, p, glyphSize)
-        Spacer(Modifier.width(Dim.gap))
-        SectionHeading(text, p, Modifier.weight(1f))
-    }
-}
-
+// ── SETTINGS: the glass of doors. Every row stands behind one of the twelve (ui/Doors.kt). ──
 @Composable
 private fun SettingsGlyphRow(
     label: String,
@@ -806,11 +788,12 @@ private fun SettingsGlyphRow(
 }
 
 @Composable
-fun SettingsSheet(
+internal fun SettingsSheet(
     state: ScopeUiState,
-    p: Palette,
+    theme: Palette,
     reduced: Boolean,
     actions: SheetActions,
+    glass: DoorGlassState,
     focusValue: Float,
     onFocus: (Float) -> Unit,
     entryReveal: PullRevealState? = null,
@@ -818,17 +801,30 @@ fun SettingsSheet(
 ) {
     val scroll = rememberScrollState()
     val landscape = LocalChromeLandscape.current
-    SheetHost(p, "SETTINGS", reduced, onDismiss, entryReveal, glyph = SettingsGlyph.Knob) {
-        // Reuse each settings group in one portrait column or two landscape columns.
-        // One shared scroll preserves top-curl and nested-dismiss behavior.
-        val signal: @Composable () -> Unit = {
-            SettingsSectionHeading(
-                "SIGNAL", SettingsGlyph.Signal, p, Modifier.padding(top = 0.dp),
-            )
+    val beam = theme.liveAccent
+    // The glass is dark in every theme, like a key's room, so the rows on it take cream inks.
+    val p = remember(theme, beam) {
+        theme.copy(
+            surface = DoorIcons.DARK, ink = roomCream(0.92f), ink2 = roomCream(0.8f), muted = roomCream(0.56f),
+            line = roomCream(0.3f), lineStrong = roomCream(0.5f), accent = beam,
+        )
+    }
+    val clock = rememberBarClock(reduced) { dt, _ -> glass.step(dt) }
+    // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
+    DisposableEffect(glass) { onDispose { glass.rest() } }
+    val open = glass.open
+    SheetHost(p, if (open == null) "" else "SETTINGS", reduced, onDismiss, entryReveal, glyph = SettingsGlyph.Knob) {
+        // Every row stands behind one of the twelve doors. The old groups are cut where the
+        // doors divide them; the rows themselves are as they were.
+        val focus: @Composable () -> Unit = {
             DragRule("FOCUS", focusValue, 0.3f, 3.0f, p, { "%.2f px".format(it) }, onChange = onFocus)
+        }
+        val zoom: @Composable () -> Unit = {
             DragRule(
                 "GAIN", state.gain, ZoomRange.MIN, ZoomRange.MAX, p, { "×%.2f".format(it) }, log = true,
             ) { actions.setGainAbsolute(it) }
+        }
+        val zoomLocks: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
                     ChipCell(
@@ -850,6 +846,8 @@ fun SettingsSheet(
                     "viewport — gain gestures just say so; this GAIN rule is the manual takeover.",
                 p.muted, modifier = Modifier.padding(top = 6.dp),
             )
+        }
+        val beamRule: @Composable () -> Unit = {
             DragRule(
                 "BEAM", state.beamEnergy, 1.0f, 30.0f, p, { "×%.0f".format(it) },
             ) { actions.setBeamEnergy(it) }
@@ -858,6 +856,8 @@ fun SettingsSheet(
                 armed = state.beamRandomArmed, onLabelTap = { actions.tapBeamRandom() },
                 format = { "×%.0f".format(it) },
             ) { lo, hi -> actions.setBeamRandomRange(lo, hi) }
+        }
+        val glowRule: @Composable () -> Unit = {
             DragRule(
                 "GLOW", state.glow, 0.0f, 0.98f, p, { "%.0f %%".format(it * 100) },
             ) { actions.setGlow(it) }
@@ -873,8 +873,7 @@ fun SettingsSheet(
                 p.muted, modifier = Modifier.padding(top = 6.dp),
             )
         }
-        val display: @Composable () -> Unit = {
-            SettingsSectionHeading("DISPLAY", SettingsGlyph.Display, p)
+        val bright: @Composable () -> Unit = {
             ChipCell(
                 "FIXED BRIGHTNESS · " + if (state.fixedBrightness) "on" else "off",
                 active = state.fixedBrightness, p = p, small = true,
@@ -889,6 +888,8 @@ fun SettingsSheet(
                     "brightness, automatic or not, returns when you leave.",
                 p.muted, modifier = Modifier.padding(bottom = 6.dp),
             )
+        }
+        val hdr: @Composable () -> Unit = {
             ChipCell(
                 "HDR BEAM · " + HdrBeamPolicy.chip(state.hdrBeam, state.hdrState),
                 active = state.hdrBeam, p = p, small = true,
@@ -902,19 +903,27 @@ fun SettingsSheet(
                 HdrBeamPolicy.note(state.hdrState, state.hdrHeadroom, android.os.Build.VERSION.SDK_INT),
                 p.muted, modifier = Modifier.padding(bottom = 6.dp),
             )
+        }
+        val alwaysVisible: @Composable () -> Unit = {
             ChipCell(
                 "CONTROLS ALWAYS VISIBLE · " + if (state.controlsAlwaysVisible) "on" else "off",
                 active = state.controlsAlwaysVisible, p = p, small = true,
             ) { actions.setControlsAlwaysVisible(!state.controlsAlwaysVisible) }
+        }
+        val pip: @Composable () -> Unit = {
             ChipCell(
                 "AUTO PiP · " + if (state.pipAutoEnter) "on" else "off",
                 active = state.pipAutoEnter, p = p, small = true,
             ) { actions.setPipAutoEnter(!state.pipAutoEnter) }
             FlatKey("ENTER PiP", p) { actions.enterPictureInPicture() }
+        }
+        val doubleTap: @Composable () -> Unit = {
             ChipCell(
                 "DOUBLE TAP PLAYBACK · " + if (state.doubleTapPlayback) "on" else "off",
                 active = state.doubleTapPlayback, p = p, small = true,
             ) { actions.setDoubleTapPlayback(!state.doubleTapPlayback) }
+        }
+        val linger: @Composable () -> Unit = {
             ChipCell(
                 "BACKGROUND LINGER · " + if (state.lingerBackground) "on" else "off",
                 active = state.lingerBackground, p = p, small = true,
@@ -924,6 +933,8 @@ fun SettingsSheet(
                     "Microphone stops with its Activity. Off stops sources when the task is removed.",
                 p.muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
             )
+        }
+        val gridMarks: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
                     ChipCell("GRID · " + (if (state.grid) "on" else "off"), active = state.grid, p = p, small = true) {
@@ -942,6 +953,8 @@ fun SettingsSheet(
                 active = state.channelMarks, p = p, small = true,
             ) { actions.setChannelMarks(!state.channelMarks) }
             Spacer(Modifier.height(6.dp))
+        }
+        val screen: @Composable () -> Unit = {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wideEnoughForOneRow = maxWidth >= 480.dp
                 val fullscreen: @Composable () -> Unit = {
@@ -1001,7 +1014,8 @@ fun SettingsSheet(
                 },
                 p.muted, modifier = Modifier.padding(top = 6.dp),
             )
-            Spacer(Modifier.height(Dim.gap))
+        }
+        val frameRate: @Composable () -> Unit = {
             Mono("FRAME RATE", p.muted, Type.dataXs, Modifier.padding(bottom = 4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FpsOptions.forEach { opt ->
@@ -1013,6 +1027,8 @@ fun SettingsSheet(
                 }
             }
             Prose(FpsNote, p.muted, modifier = Modifier.padding(top = 6.dp))
+        }
+        val beamRate: @Composable () -> Unit = {
             Mono("BEAM RATE", p.muted, Type.dataXs, Modifier.padding(top = Dim.gapLg, bottom = 4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BeamRates.forEach { opt ->
@@ -1025,11 +1041,7 @@ fun SettingsSheet(
             }
             Prose(BeamRateNote, p.muted, modifier = Modifier.padding(top = 6.dp))
         }
-        val performance: @Composable (Boolean) -> Unit = { head ->
-            SettingsSectionHeading(
-                "PERFORMANCE", SettingsGlyph.Performance, p,
-                if (head) Modifier.padding(top = 0.dp) else Modifier,
-            )
+        val hudBand: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
                     ChipCell(
@@ -1056,8 +1068,8 @@ fun SettingsSheet(
                 Prose(state.hudControlStatus, p.muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        val roomLight: @Composable () -> Unit = {
-            SettingsSectionHeading("ROOM & LIGHT", SettingsGlyph.RoomLight, p)
+        // The dress itself still lives in its own sheet and in the TV key's room; this door leads to both.
+        val look: @Composable () -> Unit = {
             SettingsGlyphRow("room · ${state.room.label}", SettingsGlyph.Room, p) {
                 actions.openRoom()
             }
@@ -1065,8 +1077,7 @@ fun SettingsSheet(
                 actions.openLight()
             }
         }
-        val migration: @Composable () -> Unit = {
-            SettingsSectionHeading("MIGRATION", SettingsGlyph.About, p)
+        val backup: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.weight(1f)) {
                     ChipCell("EXPORT SETTINGS", active = false, p = p, small = true) {
@@ -1092,8 +1103,7 @@ fun SettingsSheet(
                 )
             }
         }
-        val about: @Composable () -> Unit = {
-            SettingsSectionHeading("ABOUT", SettingsGlyph.About, p)
+        val help: @Composable () -> Unit = {
             Prose(
                 "Phosphor draws sound as light — a CRT oscilloscope in your pocket, " +
                     "sample-locked to what you hear. GPL-3.0. The beam remembers.",
@@ -1113,38 +1123,36 @@ fun SettingsSheet(
                 )
             }
         }
-        // One shared vertical scroll drives the sheet's fill (top-curl) and the
-        // nested-scroll dismiss. Landscape lays the groups into two weighted columns;
-        // portrait stacks them. Left column carries the tall SIGNAL + DISPLAY; the
-        // right carries PERFORMANCE + ROOM & LIGHT + ABOUT (balanced by eye).
-        Column(
-            Modifier
-                .verticalScroll(scroll, overscrollEffect = null)
-        ) {
-            if (landscape) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Dim.gapLg),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        signal()
-                        display()
-                    }
-                    Column(Modifier.weight(1f)) {
-                        performance(true)
-                        roomLight()
-                        migration()
-                        about()
-                    }
-                }
-            } else {
-                signal()
-                display()
-                performance(false)
-                roomLight()
-                migration()
-                about()
+        // Neither is built. The two keys keep their place, dashed, so nobody takes them for a promise kept.
+        val camera: @Composable () -> Unit = {
+            SettingsDoor.CAMERA.unwired.forEach { UnwiredKey(it, p) }
+        }
+        // One home for every row: each name stands behind exactly one door.
+        val rows: List<@Composable () -> Unit> = when (open) {
+            null -> emptyList()
+            SettingsDoor.TRACE -> listOf(focus, beamRule, glowRule)
+            SettingsDoor.ZOOM -> listOf(zoom, zoomLocks)
+            SettingsDoor.BRIGHT -> listOf(bright, hdr)
+            SettingsDoor.READOUT -> listOf(gridMarks, hudBand)
+            SettingsDoor.SCREEN -> listOf(screen)
+            SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
+            SettingsDoor.AWAY -> listOf(pip, linger)
+            SettingsDoor.RATE -> listOf(frameRate, beamRate)
+            SettingsDoor.LOOK -> listOf(look)
+            SettingsDoor.CAMERA -> listOf(camera)
+            SettingsDoor.BACKUP -> listOf(backup)
+            SettingsDoor.HELP -> listOf(help)
+        }
+        if (open == null) {
+            // The twelve keep the sheet's one scroll, so the top-curl and the pull that closes it still work.
+            Column(
+                Modifier
+                    .verticalScroll(scroll, overscrollEffect = null)
+            ) {
+                DoorsGrid(glass, clock, landscape, roomCream(1f), beam, reduced)
             }
+        } else {
+            DoorPage(glass, clock, landscape, p, roomCream(1f), beam, reduced, rows)
         }
     }
 }

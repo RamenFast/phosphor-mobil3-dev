@@ -256,6 +256,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     var rootWidthPx by remember { mutableIntStateOf(0) }
     var consoleHeightPx by remember { mutableIntStateOf(0) }
     var focusValue by remember { mutableFloatStateOf(0.3f) }
+    // The settings glass outlives its sheet, so the faders key brings back the door that was open.
+    val settingsGlass = remember { DoorGlassState() }
     val ribbon = remember { RibbonState() }
     // The dial's figure is the measured zoom whenever no finger is setting it.
     LaunchedEffect(state.gain, state.autoGain, ribbon.zoomHeld) {
@@ -676,6 +678,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                         },
                         openManual = { manualFrom = Sheet.SETTINGS; manualFromRoom = KeyRoom.NONE; sheet = Sheet.MANUAL },
                     ),
+                    glass = settingsGlass,
                     focusValue = focusValue,
                     onFocus = { focusValue = it; actions.setFocus(it) },
                     entryReveal = if (settingsPullActive) settingsReveal else null,

@@ -144,4 +144,35 @@ class GlassOfDoorsTest {
         assertEquals(5f, s.quickFlashAt[4])
         assertSame(SettingsDoor.LOOK, DoorGlassState(Doors.reopens(SettingsDoor.LOOK)).open, "the faders key brings back the page he left")
     }
+
+    @Test fun theGlassComingDownKeepsTheDoorAndLetsEveryStampGo() {
+        val s = DoorGlassState()
+        s.enter(SettingsDoor.HELP, 41f)
+        s.touchQuick(2, 40f)
+        s.held = true
+        s.step(1f / 60f)
+        s.rest()
+        assertSame(SettingsDoor.HELP, s.open, "closing the glass keeps the door")
+        assertEquals(GlassOfDoors.NEVER, s.openedAt)
+        assertEquals(GlassOfDoors.NEVER, s.tileFlashAt[SettingsDoor.HELP.ordinal])
+        assertEquals(GlassOfDoors.NEVER, s.quickFlashAt[2])
+        assertEquals(0f, s.clear)
+        // A clock that starts over at nothing finds the page already arrived, not waiting on an old stamp.
+        assertEquals(1f, GlassOfDoors.arrive(0f - s.openedAt, reduced = false), 1e-6f)
+    }
+
+    // One home for every option (Ben, 2026-12-01: "Menus/submenus could be organized into better categories").
+    @Test fun everyRowStandsBehindExactlyOneDoor() {
+        val sheets = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt").readText()
+        val sheet = sheets.substringAfter("fun SettingsSheet(").substringBefore("interface SheetActions")
+        val homes = sheet.substringAfter("val rows: List<@Composable () -> Unit> = when (open) {").substringBefore("if (open == null)")
+        for (door in SettingsDoor.entries) {
+            assertEquals(1, Regex("SettingsDoor\\.${door.name} -> listOf\\(").findAll(homes).count(), "${door.name} has one page")
+        }
+        val pieces = Regex("""\n        val (\w+): @Composable \(\) -> Unit = \{""").findAll(sheet).map { it.groupValues[1] }.toList()
+        assertEquals(20, pieces.size, "the rows of the old sheet, cut where the doors divide them, and the camera's two keys")
+        for (piece in pieces) {
+            assertEquals(1, Regex("[(, ]$piece[,)]").findAll(homes).count(), "$piece stands behind one door")
+        }
+    }
 }
