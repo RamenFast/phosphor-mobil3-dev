@@ -913,6 +913,177 @@ Checked on 12-04: all 8 canvases drew, in the capture run and in his tab; the ca
 passed; no layout shift at 390, 640, 780, 1000 or 1280. The settings page itself is left as a
 placeholder by his word, and sorting the inventory CSV is his.
 
+### Ben's calls on mock 4, and mock 5: the keys fixed, settings as a glass of doors, 2026-12-04
+
+Ben saved his calls 12-04 17:22 (`icons-rooms-mock.calls-20261204-1722.html`): I1, the TV key,
+B. I2, the tower key, B. I3, the settings key, B. R1, the rooms: SOURCE needs another pass. His
+notes on each, and the page note:
+
+I1:
+
+> Really close between B and D, but definitely B! There is a small problem with b
+> On the TV the legs seem to have some geometry popping on far left and right rotations, and the
+> antenna could be a little thinner. I would also appreciate the scope on the tv being a little
+> sharper, but other than that it looks great!
+
+I2:
+
+> Similar issue with the tower for B raised aswell. Some geometry popping when it rotates, but
+> other than that it's pretty awesome!
+
+I3:
+
+> No complaints here <3 Just double check for me rq
+
+R1:
+
+> For source, I think the "My library" option should have a new/different icon, and be renamed
+> to "local files direct". Using the inbuilt player.
+> And for the middle option, including the VLC icon a little smaller, maybe youtube music aswell
+> would be good. Keep the spotify icon, but Like, just make sure people recognize some media
+> players. And maybe it should go back to the name of "everything playing"
+
+The page:
+
+> I like what you did with the scope and having it move a bit out of the way, good eye <3
+>
+> One last thing, those bottom phrases at the bottom of the face and light and sources page
+> don't need to be there
+
+**His message with them** (CLI, 17:22:07), the design paragraphs:
+
+> Nexus this is getting really good, I'm pretty excited for this redesign!
+> Noticing that these symbols need some spacing,
+> /home/ben/Pictures/Snips/2026-12-04-spacing.png, and maybe letting them be a bit bigger to
+> take up the space that's there.
+>
+> Calls should be saved in the doc.
+>
+> Getting closer to usage limits, don't worry about that I have a reset and I'll be watching.
+>
+>
+> Settings:
+> I did not attempt to sort all of the various settings, I realized it was just too much of a
+> task and you would be able to do it better. However, I did do a sketch. and am requesting a
+> rough draft in this next design pass.
+>
+> I uploaded a picture/sketch of the general idea of what I want settings to look like, I want
+> it to be a rough draft for now, don't go all out on the icons, but basically when the settings
+> button is pressed there are *big animated icons* for the categories of stuff that are easy to
+> press.
+>
+> We'll do this later, but on the bottom of that settings page is where we could have actual
+> quick access items based off the data for what I find most benefitial to have quick access
+> to/settings I change the most, or maybe some quick access settings, but please break down all
+> the various settings into categories and come up with an easy menu for quick adjustments for
+> those particular settings. it will require a dedicated back tap on the icond or the arrow
+> under it to go back.
+>
+> It's the latest in Nexus dropbox for the photo of the sketch.
+>
+> And for now, I would like for you to include either a camera icon/category or individual
+> screen record/cast buttons for now. Those two don't have to be functional, but it's just a
+> reminder for later on.
+
+And in the same message: "this *probably* will be our last design pass before going forward with
+the next build of the application". The snip is `~/Pictures/Snips/2026-12-04-spacing.png`: the
+three door keys on the sideways bar. The sketch is `~/Documents/📮 Nexus Drop/2026-12-04 171416
+20261204_171408.jpg`: a phone with rows of four icons and one tapped, six squares at its foot
+labelled "Actual Quick settings"; beside it the opened page with "Glow" as a slider and
+"options....", and on its left edge a half-moon holding the tapped icon with an arrow under it,
+labelled "Back arrow + Radiant glow effect".
+
+Nexus poured a reading of the sketch at 17:26 (twelve doors, the half-moon as the way back,
+CAMERA as a door). Ben, 17:30:14:
+
+> Nope, you're pretty much spot on! thank you <3
+
+While the page was being built Ben wrote (17:54:44):
+
+> Small thing, the tower in landscape looks like it could move a lil bit to the right, but yeah
+> this is probably it!
+
+Page:
+`~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-04-settings-grid-mock/settings-grid-mock.html`
+(sources beside it in `build/`: `mock.js`, `settings-glass.js`, `make.py`, `render.sh`). Opened
+in Ben's Thorium on 12-04 at 17:55. It is a mock: nothing here is in the app.
+
+**What the page holds:**
+
+- The three keys wear take B, raised. The popping had one cause: a key is several raised parts,
+   and mock 4 drew them back to front by each part's depth, measured again every frame; at the
+   far ends of a turn two parts traded places. Each key is now drawn in one fixed order, every
+   side wall and then every face (`stone()` with `solid`). The TV's antennas are thinner and its
+   trace is a thin halo around a bright core. The faders are on the same fixed order. `#turn=1`
+   and `#turn=-1` hold every door key at an end of its turn.
+- The bar: the door keys are drawn 1.27 times their mock 4 size sideways and 1.2 times upright,
+   with a gap between each. Sideways the tower stands 8 dp further right than first drawn, from
+   his 17:54 note.
+- SOURCE: the keys read MICROPHONE, EVERYTHING PLAYING, LOCAL FILES DIRECT. LOCAL FILES DIRECT
+   wears a folder with a play head. EVERYTHING PLAYING carries a smaller VLC cone, a YouTube
+   Music ring and the Spotify arcs. The phrase at the foot of SOURCE and of FACE & LIGHT is gone.
+- Settings is one sheet of glass over the scope, raised by the faders key or a swipe up. On it
+   stand twelve doors, three rows of four upright and two rows of six sideways, each a line
+   drawing with one moving part in the beam's colour. A tap opens that door's controls, full
+   width from the top, nothing nested. The tapped icon waits in a half-moon on the left edge with
+   a glow in the beam's colour and an arrow under it; a tap on the moon or the arrow goes back.
+   Six empty QUICK slots sit at the foot of the doors.
+- CAMERA is a door holding RECORD A CLIP and CAST TO A SCREEN, dashed, not wired.
+- Nexus's own addition: while a finger holds a slider the glass clears and the scope shows
+   through. In the mock FOCUS, BEAM, GLOW, GAIN, GRID and HUD act on the scope; every other
+   control only holds its value.
+
+**The sort.** The inventory has 129 rows: 35 are controls on the settings page, 33 are the
+values of choices, 10 are headings the grid replaces, 36 live in the TV room and 15 in the tower
+room. With the 2 new CAMERA keys that is 37 controls behind 12 doors (inventory row numbers in
+brackets):
+
+- TRACE: FOCUS [3], BEAM [7] with its die [8], GLOW [9] with its die [10].
+- ZOOM: GAIN [4], AUTO-GAIN [5], VIEW LOCK [6].
+- BRIGHT: FIXED BRIGHTNESS [12], BRIGHTNESS [13], HDR BEAM [14], BEAM BOOST [15].
+- READOUT: GRID [21], GRID DATA [22], HUD [36], BAND [40].
+- SCREEN: FULLSCREEN [23], SCOPE ROTATION [24], UI PLACEMENT [25].
+- CONTROLS: CONTROLS ALWAYS VISIBLE [16], DOUBLE TAP PLAYBACK [19].
+- AWAY: AUTO PiP [17], ENTER PiP [18], BACKGROUND LINGER [20].
+- RATE: FRAME RATE [26], BEAM RATE [31].
+- LOOK: the theme [54] (the app calls it room; drawn as THEME), FEEL [59], MOTION [65], CORNERS
+   [71], LABELS [76].
+- CAMERA: RECORD A CLIP, CAST TO A SCREEN (new).
+- BACKUP: EXPORT SETTINGS [48], IMPORT SETTINGS [49].
+- HELP: the manual [51], the CAL sticker [52].
+
+`make.py` builds the doors from the inventory (choice values and slider ranges are read from it,
+and it fails if a settings-page row sits behind no door or behind two) and writes the sort
+beside it as `2026-12-04-settings-inventory/settings-sorted.csv`, 131 rows. Ben's
+`settings-inventory.csv` is untouched. The door names, their grouping and THEME are Nexus's
+offers, not his words.
+
+**Flagged on the page, not settled:**
+
+- The cone, the ring and the arcs are other companies' marks. A store build could draw the
+   phone's own icons for the players it hears; whether the capture code keeps their package names
+   is unread.
+- "Room" now names both the app's themes and a key's room.
+- LOOK holds the three themes and four style overrides of today's app; if the redesign ships as
+   one glass look, most of that door goes.
+- The app's ⚄ RANGE rows became a die at the end of the BEAM and GLOW tracks.
+- What a full-screen glass with its own back costs in the app is unread; today's settings is a
+   bottom sheet.
+- The QUICK slots wait for the devbuild counter of which settings he changes most.
+
+**Calls waiting on the page:** K1 the three keys (right, the TV again, the tower again, size or
+spacing again), S1 the doors (right, regroup, fewer and bigger), S2 the way back (as sketched,
+bottom centre, the right edge), S3 CAMERA (a door, two loose buttons), R1 SOURCE (right, another
+pass). They save under `phosphor-mobil3-settings-grid-mock-2026-12-04`.
+
+Checked on 12-04: all 15 canvases drew in the capture run; on the final file the calls test
+passed and there was no layout shift at 390, 640, 780, 1000 or 1280 (17:57). Looked at in 2x
+captures: the three keys held at both ends of the turn (stills, not every frame between), both
+bars, SOURCE and FACE & LIGHT upright, the doors both ways, eleven of the twelve door pages
+upright and BRIGHT, SCREEN and RATE sideways, a door opened by a tap, the way back by the moon,
+and GLOW held with the glass cleared. Not looked at: BRIGHT upright, SOURCE sideways, and the
+page at phone width by eye.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
