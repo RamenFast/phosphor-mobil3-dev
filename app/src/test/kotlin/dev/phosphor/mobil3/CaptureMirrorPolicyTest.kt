@@ -203,7 +203,7 @@ class CaptureMirrorPolicyTest {
         assertTrue(console.contains("if (!capture || state.captureCanPlay)"))
         assertTrue(console.contains("if (hasTransport && (!capture || state.captureCanNext))"))
         assertTrue(console.contains("if (hasTransport && (!capture || state.captureCanPrevious))"))
-        assertTrue(console.contains("Modifier.layoutId(BarSlot.Tower), designator = \"J1\",\n            ) { Haptics.light(view); onSrc() }"))
+        assertTrue(console.contains("Modifier.layoutId(BarSlot.Tower), designator = \"J1\", open = towerOpen,\n            ) { Haptics.light(view); onSrc() }"))
     }
 
     private fun candidate(state: Int, metadata: Boolean = true, current: Boolean = false) =

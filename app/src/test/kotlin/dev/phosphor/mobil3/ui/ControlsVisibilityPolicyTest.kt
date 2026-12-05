@@ -70,8 +70,9 @@ class ControlsVisibilityPolicyTest {
     }
 
     @Test fun sourceKeepsQueueJumpWithoutDeckOrConsoleVolume() {
-        val sheets = phase9Source("ui/Sheets.kt")
-        val source = sheets.substringAfter("fun SourceSheet(").substringBefore("fun RoomSheet(")
+        // The queue lives in the tower key's room, under the drawing.
+        val source = phase9Source("ui/SourceRoom.kt").substringAfter("private fun SourceDetail(")
+        assertFalse("fun SourceSheet(" in phase9Source("ui/Sheets.kt"))
         assertTrue("itemsIndexed(state.queueTitles)" in source)
         assertTrue("i == state.queueIndex" in source)
         assertTrue("actions.jumpToQueue(i)" in source)
@@ -82,7 +83,7 @@ class ControlsVisibilityPolicyTest {
         assertFalse("volumeFrac = { actions.volumeFrac() }" in screen)
         assertFalse("onVolume" in screen)
         assertFalse("DragRuleInline(" in phase9Source("ui/Console.kt"))
-        for (text in listOf(screen, sheets, phase9Source("ui/Console.kt"), phase9Source("ui/Glyphs.kt"))) {
+        for (text in listOf(screen, phase9Source("ui/Sheets.kt"), phase9Source("ui/SourceRoom.kt"), phase9Source("ui/Console.kt"), phase9Source("ui/Glyphs.kt"))) {
             for (removed in listOf("Sheet.DECK", "DeckSheet", "SettingsGlyph.Deck", "onDeck")) assertFalse(removed in text)
         }
         assertTrue("deckOpen" in phase9Source("PhosphorNative.kt"))

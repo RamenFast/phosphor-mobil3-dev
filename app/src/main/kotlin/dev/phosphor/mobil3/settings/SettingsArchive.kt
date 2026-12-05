@@ -68,6 +68,7 @@ object SettingsArchive {
         },
         "beam" to intRange(0, 8),
         "light_random_armed" to Spec(Kind.BOOLEAN),
+        "capture_on_startup" to Spec(Kind.BOOLEAN),
         "fps" to Spec(Kind.INT) { it as Int in setOf(-1, 0, 60, 90, 120) },
         "oversample" to Spec(Kind.INT) { it as Int in setOf(1, 2, 4) },
         "gain" to floatRange(ZoomRange.MIN, ZoomRange.MAX),

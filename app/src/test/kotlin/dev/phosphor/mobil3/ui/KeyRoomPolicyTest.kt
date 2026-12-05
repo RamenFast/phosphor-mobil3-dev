@@ -64,7 +64,10 @@ class KeyRoomPolicyTest {
         val screen = phase9Source("ui/PhosphorScreen.kt")
         assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
         assertTrue("if (keyRoom == KeyRoom.FACE_LIGHT) keyRoomClose++ else keyRoom = KeyRoom.FACE_LIGHT" in screen)
+        assertTrue("onSrc = { if (keyRoom == KeyRoom.SOURCE) keyRoomClose++ else keyRoom = KeyRoom.SOURCE }" in screen)
         assertTrue("LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }" in screen)
-        assertEquals(listOf("NONE", "SOURCE", "SETTINGS", "ROOM", "MANUAL"), Sheet.entries.map { it.name })
+        // SOURCE left the sheets when the tower key got its room.
+        assertEquals(listOf("NONE", "SETTINGS", "ROOM", "MANUAL"), Sheet.entries.map { it.name })
+        assertEquals(listOf("NONE", "FACE_LIGHT", "SOURCE"), KeyRoom.entries.map { it.name })
     }
 }

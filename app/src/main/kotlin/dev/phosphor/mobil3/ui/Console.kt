@@ -190,6 +190,7 @@ internal fun Console(
     onBarHeld: (Boolean) -> Unit = {},
     link: BarLink? = null,
     tvOpen: Boolean = false,
+    towerOpen: Boolean = false,
 ) {
     val view = LocalView.current
     val hasTransport = state.trackTitle != null
@@ -370,7 +371,7 @@ internal fun Console(
             }
             DoorKey(
                 StoneKind.Tower, BarSeat.Tower, bar, clock, p, reduced, state.modeIndex, "Source",
-                Modifier.layoutId(BarSlot.Tower), designator = "J1",
+                Modifier.layoutId(BarSlot.Tower), designator = "J1", open = towerOpen,
             ) { Haptics.light(view); onSrc() }
             DoorKey(
                 StoneKind.Faders, BarSeat.Faders, bar, clock, p, reduced, state.modeIndex, "Settings",

@@ -153,6 +153,7 @@ interface ScopeActions {
     fun setMode(index: Int)
     fun setBeam(index: Int)
     fun tapLightRandom()
+    fun setCaptureOnStartup(on: Boolean)
     fun setFps(value: Int)
     fun setOversample(n: Int)
     fun setRoom(room: Palette)
@@ -245,6 +246,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     // A sheet takes the glass whole: a key's room steps out for it.
     LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }
     var manualFrom by remember { mutableStateOf(Sheet.SETTINGS) } // where MANUAL returns to
+    var manualFromRoom by remember { mutableStateOf(KeyRoom.NONE) } // or the key's room it left
     var settingsPullActive by remember { mutableStateOf(false) }
     var bottomEdgePullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
@@ -568,6 +570,30 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     )
                 }
             }
+            if (keyRoom == KeyRoom.SOURCE) {
+                // What stands under the drawing grows with what the source needs.
+                var detailHeight by remember { mutableFloatStateOf(0f) }
+                KeyRoomHost(
+                    barLink, p, reduced,
+                    live = state.sourceLabel != "no source",
+                    closeRequest = keyRoomClose,
+                    contentHeight = { wide ->
+                        (if (wide) SourceLayout.WIDE_HEIGHT else SourceLayout.UPRIGHT_HEIGHT) + detailHeight
+                    },
+                    minWidth = { wide -> if (wide) SourceLayout.WIDE_MIN_W else SourceLayout.UPRIGHT_MIN_W },
+                    onDismiss = { keyRoom = KeyRoom.NONE },
+                ) { frame, wide, width ->
+                    SourceRoom(
+                        state, frame, p, p.liveAccent, wide, width, reduced, actions,
+                        openManual = {
+                            manualFrom = Sheet.NONE
+                            manualFromRoom = KeyRoom.SOURCE
+                            sheet = Sheet.MANUAL
+                        },
+                        onDetailHeight = { detailHeight = it },
+                    )
+                }
+            }
 
             // Layer 1b: console strip, auto-hiding, with the settle-down exit.
             AnimatedVisibility(
@@ -580,7 +606,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 Console(
                     state, p, reduced,
                     onMode = { if (keyRoom == KeyRoom.FACE_LIGHT) keyRoomClose++ else keyRoom = KeyRoom.FACE_LIGHT },
-                    onSrc = { sheet = Sheet.SOURCE },
+                    onSrc = { if (keyRoom == KeyRoom.SOURCE) keyRoomClose++ else keyRoom = KeyRoom.SOURCE },
                     onSettings = { sheet = Sheet.SETTINGS },
                     onPlay = { actions.togglePlay() },
                     onNext = { actions.next() },
@@ -594,6 +620,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onBarHeld = { barHeld = it },
                     link = barLink,
                     tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
+                    towerOpen = keyRoom == KeyRoom.SOURCE,
                 )
             }
 
@@ -617,12 +644,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
                 Box(Modifier.uprightRotate(sheetQuadrant)) {
                     when (sheet) {
-                Sheet.SOURCE -> SourceSheet(
-                    state, p, reduced,
-                    sheetActions.withSheetRouting(
-                        openManual = { manualFrom = Sheet.SOURCE; sheet = Sheet.MANUAL },
-                    ),
-                ) { sheet = Sheet.NONE }
                 Sheet.ROOM -> RoomSheet(state, p, reduced, onPick = { actions.setRoom(it) }) {
                     sheet = Sheet.NONE
                 }
@@ -637,7 +658,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                             consoleVisible = true
                             keyRoom = KeyRoom.FACE_LIGHT
                         },
-                        openManual = { manualFrom = Sheet.SETTINGS; sheet = Sheet.MANUAL },
+                        openManual = { manualFrom = Sheet.SETTINGS; manualFromRoom = KeyRoom.NONE; sheet = Sheet.MANUAL },
                     ),
                     focusValue = focusValue,
                     onFocus = { focusValue = it; actions.setFocus(it) },
@@ -656,7 +677,15 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onRootManager = actions::openRootManager,
                     onBestiaryFound = { actions.markBestiaryFound() },
                     onOpenLink = { actions.openLink(it) },
-                ) { sheet = manualFrom }
+                ) {
+                    sheet = manualFrom
+                    // Opened from a key's room, the manual hands back to that room, bar up.
+                    if (manualFromRoom != KeyRoom.NONE) {
+                        consoleVisible = true
+                        keyRoom = manualFromRoom
+                        manualFromRoom = KeyRoom.NONE
+                    }
+                }
                 Sheet.NONE -> {}
                     }
                 }

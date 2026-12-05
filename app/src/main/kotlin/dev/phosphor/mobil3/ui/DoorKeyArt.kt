@@ -35,6 +35,12 @@ internal class DoorSignal(
     val open: Float,          // its room, 0..1
     val turn: Float,          // -1..1, its sway
     val pitch: Float = -0.26f,
+    // The tower's waves: which way they leave the lamp, half their width, and how far they
+    // travel in dp at key size. On a key they go toward the TV, as wide as the key lets them
+    // be (NaN); grown in its room the tower sends them up and out.
+    val waveAim: Float = GlassMath.TAU / 2f,
+    val waveHalf: Float = Float.NaN,
+    val waveReach: Float = Float.NaN,
 )
 
 /** Where the tower's near foot and its lamp stand, so a room can run cords to them. */
@@ -224,21 +230,21 @@ private fun DrawScope.drawTower(
     else drawCircle(Door.CREAM.copy(alpha = 0.45f), bulb, lamp)
 
     if (s.live) {
-        // Its waves leave the lamp toward the TV, fading as they go.
+        // Its waves leave the lamp, fading as they go.
         val near = 4f * scale * dp
-        val far = Door.WAVE_REACH * scale * dp
+        val far = (if (s.waveReach.isNaN()) Door.WAVE_REACH else s.waveReach) * scale * dp
         val width = (if (scale > 2f) 1.9f else 1.3f) * dp
         val blur = 7f * dp
         val arc = scratch.trace
         for (j in 0..2) {
             val u = Door.cycle(s.ph + j / 3f)
             val radius = near + u * (far - near)
-            val spread = asin(min(1f, 7.5f * scale * dp / radius))
+            val spread = if (s.waveHalf.isNaN()) asin(min(1f, 7.5f * scale * dp / radius)) else s.waveHalf
             val alpha = GlassMath.clamp((1f - u).pow(0.8f) * (0.3f + 0.7f * s.env) + 0.12f)
             val steps = ceil(2f * spread * radius / (3f * dp)).toInt().coerceIn(6, 96)
             arc.rewind()
             for (i in 0..steps) {
-                val a = GlassMath.TAU / 2f - spread + 2f * spread * i / steps
+                val a = s.waveAim - spread + 2f * spread * i / steps
                 val x = lamp.x + radius * cos(a)
                 val y = lamp.y + radius * sin(a)
                 if (i == 0) arc.moveTo(x, y) else arc.lineTo(x, y)

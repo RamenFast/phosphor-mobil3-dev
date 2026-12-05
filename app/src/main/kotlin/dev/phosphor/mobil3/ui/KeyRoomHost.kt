@@ -63,7 +63,7 @@ import kotlin.math.roundToInt
 //    is pressed. It is not a sheet. The bar stays up under it, and the same key closes it;
 //    so does the grab line pulled down, a tap outside, or Back. ──
 
-internal enum class KeyRoom { NONE, FACE_LIGHT }
+internal enum class KeyRoom { NONE, FACE_LIGHT, SOURCE }
 
 /** Where a key's room stands on the glass, in dp. */
 internal object KeyRoomPolicy {
@@ -115,6 +115,10 @@ internal class RoomFrame(private val link: BarLink, live: Boolean, beam: Color) 
 
     /** For stamping a press. */
     fun now(): Float = link.bar?.clock?.now() ?: 0f
+
+    /** Where the tower's waves are on their way out, and when one last left the lamp. */
+    fun wavePhase(): Float = link.bar?.signal?.ph ?: 0f
+    fun waveLeftAt(): Float = link.bar?.signal?.rxAt ?: BarMotion.NEVER
 
     /** With motion reduced the clock sleeps: a press wakes it long enough to fade. */
     fun nudge() {
@@ -272,15 +276,28 @@ internal fun RoomCellNode(
     dim: Boolean = false,
     onClick: () -> Unit,
     draw: DrawScope.(box: Rect, s: RoomSignal, flash: Float) -> Unit,
+) = RoomCellNode(cell.box, cell.touch, frame, label, enabled, dim, onClick, draw)
+
+/** The same key, for a room whose layout has cells of its own kind. */
+@Composable
+internal fun RoomCellNode(
+    drawn: BarBox,
+    touch: BarBox,
+    frame: RoomFrame,
+    label: String,
+    enabled: Boolean = true,
+    dim: Boolean = false,
+    onClick: () -> Unit,
+    draw: DrawScope.(box: Rect, s: RoomSignal, flash: Float) -> Unit,
 ) {
     val d = LocalDensity.current.density
-    val box = remember(cell, d) { cell.drawnIn(cell.touch, d) }
+    val box = remember(drawn, touch, d) { drawn.pxIn(touch, d) }
     val pressAt = remember { FloatArray(1) { BarMotion.NEVER } }
     val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
-            .offset(cell.touch.x.dp, cell.touch.y.dp)
-            .size(cell.touch.w.dp, cell.touch.h.dp)
+            .offset(touch.x.dp, touch.y.dp)
+            .size(touch.w.dp, touch.h.dp)
             .alpha(if (dim) DIM else 1f)
             .semantics { contentDescription = label }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
@@ -299,8 +316,11 @@ internal fun RoomCellNode(
 internal const val DIM = 0.35f
 
 /** The cell's drawn box in px, measured from the corner of [within]. */
-internal fun RoomCell.drawnIn(within: BarBox, d: Float): Rect = Rect(
-    (box.x - within.x) * d, (box.y - within.y) * d, (box.right - within.x) * d, (box.bottom - within.y) * d,
+internal fun RoomCell.drawnIn(within: BarBox, d: Float): Rect = box.pxIn(within, d)
+
+/** This box in px, measured from the corner of [within]. */
+internal fun BarBox.pxIn(within: BarBox, d: Float): Rect = Rect(
+    (x - within.x) * d, (y - within.y) * d, (right - within.x) * d, (bottom - within.y) * d,
 )
 
 /**

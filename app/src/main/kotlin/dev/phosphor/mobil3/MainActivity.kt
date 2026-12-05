@@ -395,11 +395,15 @@ class MainActivity : ComponentActivity(), ScopeActions {
         // Resume only passive live sources once per process. Files remain explicit choices.
         if (taskIsCurrent() && !lastSourceReopened) {
             lastSourceReopened = true
-            if (!ui.live && ui.sourceLabel == "no source") {
-                when (runtimePrefs().getString("last_source", "none")) {
-                    "capture" -> if (!captureConsentNeeded()) startCapture()
-                    "mic" -> startMic()
-                }
+            when (CaptureStartupPolicy.atOpen(
+                idle = !ui.live && ui.sourceLabel == "no source",
+                captureOnStartup = ui.captureOnStartup,
+                lastSource = runtimePrefs().getString("last_source", "none"),
+                consentNeeded = captureConsentNeeded(),
+            )) {
+                CaptureStartupPolicy.Open.CAPTURE -> startCapture()
+                CaptureStartupPolicy.Open.MIC -> startMic()
+                CaptureStartupPolicy.Open.NOTHING -> {}
             }
         }
     }
@@ -1007,6 +1011,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putString("random_ban_modes", ui.randomBanModes.sorted().joinToString(","))
             putInt("beam", ui.beamIndex)
             putBoolean("light_random_armed", ui.lightRandomArmed)
+            putBoolean("capture_on_startup", ui.captureOnStartup)
             putInt("fps", ui.fpsValue)
             putInt("oversample", ui.oversample)
             // AUTO-GAIN breathes ui.gain; the manual landing remains the saved knob.
@@ -1079,6 +1084,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         )
         ui.beamIndex = p.getInt("beam", 7).also { PhosphorNative.setBeamColor(it) }
         ui.lightRandomArmed = p.getBoolean("light_random_armed", false)
+        ui.captureOnStartup = p.getBoolean("capture_on_startup", false)
         ui.fpsValue = p.getInt("fps", 0).also { PhosphorNative.setTargetFps(it) }
         ui.oversample = p.getInt("oversample", 1).also { PhosphorNative.setOversample(it) }
         gainValue = p.getFloat("gain", 1.8332275f)
@@ -1299,6 +1305,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun tapLightRandom() {
         ui.lightRandomArmed = !ui.lightRandomArmed
         if (ui.lightRandomArmed) rollLight()
+    }
+    // Written at once: the open that reads it may follow a kill, not a stop.
+    override fun setCaptureOnStartup(on: Boolean) {
+        ui.captureOnStartup = on
+        prefs().edit { putBoolean("capture_on_startup", on) }
     }
     override fun setFps(value: Int) { PhosphorNative.setTargetFps(value); ui.fpsValue = value }
     override fun setOversample(n: Int) { PhosphorNative.setOversample(n); ui.oversample = n }

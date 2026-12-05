@@ -42,8 +42,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -89,7 +87,7 @@ import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
-enum class Sheet { NONE, SOURCE, SETTINGS, ROOM, MANUAL }
+enum class Sheet { NONE, SETTINGS, ROOM, MANUAL }
 
 private fun sheetCurlProgress(
     fillFraction: Float,
@@ -588,185 +586,6 @@ fun RangeDragRule(
             val moved = unit.moveThumb(grab.intValue, it, lo, hi, min, max)
             onChange(moved.first, moved.second)
         }
-    }
-}
-
-// Source selection, capture disclosure and microphone.
-@Composable
-fun SourceSheet(
-    state: ScopeUiState,
-    p: Palette,
-    reduced: Boolean,
-    actions: SheetActions,
-    onDismiss: () -> Unit,
-) {
-    var consentCard by remember { mutableStateOf(false) }
-    val scroll = rememberScrollState()
-    SheetHost(p, "SOURCE", reduced, onDismiss, glyph = SettingsGlyph.Signal) {
-      Column(
-          Modifier
-              .verticalScroll(scroll, overscrollEffect = null)
-      ) {
-        if (consentCard) {
-            Prose(
-                "Android is about to say “start recording or casting” and ask you to " +
-                    "SHARE YOUR SCREEN. That's the system's blanket wording for media " +
-                    "capture — what phosphor actually takes is the AUDIO: the sound " +
-                    "other apps play (Spotify works today) becomes light on this glass.",
-                p.ink, modifier = Modifier.padding(bottom = Dim.gap),
-            )
-            Prose(
-                "Nothing is recorded, nothing leaves your phone, no data is taken — " +
-                    "ever. The source is public, so you don't have to take our word " +
-                    "for it. LIVE turns it off any time.",
-                p.muted, modifier = Modifier.padding(bottom = Dim.gap),
-            )
-            LinkCard(
-                "read the source", "github.com/RamenFast/phosphor-mobil3", p,
-            ) { actions.openLink("https://github.com/RamenFast/phosphor-mobil3") }
-            Spacer(Modifier.height(Dim.gapLg))
-            Row(horizontalArrangement = Arrangement.spacedBy(Dim.gap)) {
-                FlatKey("CONTINUE", p, active = true) {
-                    consentCard = false
-                    actions.startCapture()
-                    onDismiss()
-                }
-                FlatKey("NOT NOW", p) { consentCard = false }
-            }
-        } else {
-        SectionHeading("MY LIBRARY", p, Modifier.padding(top = 0.dp))
-        SheetRow(
-            "open file…", p,
-            checked = state.sourceLabel == "deck" && state.queueTitles.size <= 1,
-            glyph = SettingsGlyph.File,
-        ) { actions.openFile(); onDismiss() }
-        SheetRow(
-            "open folder → queue", p,
-            checked = state.sourceLabel == "deck" && state.queueTitles.size > 1,
-            glyph = SettingsGlyph.Folder,
-        ) { actions.openFolder(); onDismiss() }
-        SectionHeading("QUEUE", p)
-        if (state.queueTitles.isEmpty()) {
-            Prose("Open a folder to load its supported audio as a queue.", p.muted)
-        } else {
-            LazyColumn(Modifier.height(260.dp)) {
-                itemsIndexed(state.queueTitles) { i, title ->
-                    val active = i == state.queueIndex
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .border(Dim.hairline, if (active) p.accent else p.line)
-                            .clickable { actions.jumpToQueue(i) }
-                            .padding(horizontal = Dim.rowPad, vertical = 9.dp),
-                    ) {
-                        Mono("%02d".format(i + 1), if (active) p.accent else p.muted, Type.dataXs)
-                        Spacer(Modifier.width(Dim.gapLg))
-                        Mono(title, if (active) p.accent else p.ink, Type.data)
-                    }
-                    Spacer(Modifier.height(5.dp))
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionHeading("OTHER APPS · LOCAL MUSIC PLAYBACK", p)
-            Spacer(Modifier.weight(1f))
-            // Compatibility marks, not buttons: the apps known to feed the beam.
-            // SoundCloud is deliberately NOT here. It sets ALLOW_AUDIO_CAPTURE_BY_NONE,
-            // so its audio arrives as silence no matter what we do, and showing its mark
-            // beside apps that work would promise something the app cannot deliver.
-            listOf(
-                SettingsGlyph.Spotify, SettingsGlyph.AppleMusic,
-                SettingsGlyph.Vlc, SettingsGlyph.Mpv,
-            ).forEach { mark ->
-                SettingsGlyphIcon(mark, p, 14.dp)
-                Spacer(Modifier.width(5.dp))
-            }
-            Mono("…", p.muted, Type.dataXs)
-        }
-        SheetRow(
-            "everything playing", p,
-            checked = state.live && state.sourceLabel == "capture",
-            glyph = SettingsGlyph.Capture,
-        ) {
-            if (actions.captureConsentNeeded()) consentCard = true
-            else { actions.startCapture(); onDismiss() }
-        }
-        if (state.rootCaptureEnabled || state.captureRoot) {
-            Prose("Root input: 16 kHz mono · duplicated mono. Protected or NO_SYSTEM_CAPTURE sources remain excluded.", p.muted)
-            SheetRow("use standard capture · Android consent", p, checked = state.live && state.sourceLabel == "capture" && !state.captureRoot) {
-                actions.startStandardCapture(); onDismiss()
-            }
-            if (!state.live) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Dim.gap)) {
-                    if (state.rootCaptureEnabled) FlatKey("RETRY ROOT", p) { actions.startCapture() }
-                    FlatKey("ROOT MANAGER", p) { actions.openRootManager() }
-                }
-            }
-        }
-        if (state.captureStatus.isNotBlank()) {
-
-            Prose(
-                buildString {
-                    append(state.captureStatus)
-                    if (state.captureFix.isNotBlank()) append(" · fix: ${state.captureFix}")
-                },
-                if (state.live) p.accent else p.muted,
-                modifier = Modifier.padding(bottom = Dim.gap),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = Dim.gap),
-            horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Prose(
-                "Standard capture uses Android's “share your screen” consent for audio. " +
-                    "Enabled, authorized root capture uses its private helper instead. Nothing is recorded or sent away.",
-                p.muted,
-                modifier = Modifier.weight(1f),
-            )
-            FlatKey("manual…", p) { actions.openManual() }
-        }
-        if (!state.captureMetadataAccess) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = Dim.gap),
-                horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Prose(
-                    "Track names and cover art need NOTIFICATION ACCESS — a different " +
-                        "switch than “allow notifications”. grant… opens the right one. " +
-                        "Sound capture works without it.",
-                    p.muted,
-                    modifier = Modifier.weight(1f),
-                )
-                FlatKey("grant…", p) { actions.openCaptureMetadataSettings() }
-            }
-        }
-        SectionHeading("MICROPHONE", p)
-        SheetRow(
-            "built-in mic", p,
-            checked = state.sourceLabel == "mic",
-            glyph = SettingsGlyph.Mic,
-        ) { actions.startMic(); onDismiss() }
-        Prose(
-            "Standard capture respects app playback-capture opt-outs. " +
-                "Root capture can include BY_SYSTEM audio, but NO_SYSTEM_CAPTURE and protected sources remain excluded.",
-            p.muted, modifier = Modifier.padding(top = Dim.gap, bottom = Dim.gapLg),
-        )
-        StoneToggle(
-            if (state.live) "⏻ LIVE" else "⏻ LIVE · off",
-            engaged = state.live, p = p,
-            modifier = Modifier.fillMaxWidth(), reduced = reduced,
-        ) {
-            if (state.live) actions.stopLive() else if (actions.captureConsentNeeded()) {
-                consentCard = true
-            } else actions.startCapture()
-        }
-        }
-      }
     }
 }
 

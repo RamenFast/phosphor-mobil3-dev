@@ -16,6 +16,8 @@ class ScopeUiState {
     var beamIndex by mutableIntStateOf(7)
     /** The colour die: armed, it rolls a preset now and again on every new track. */
     var lightRandomArmed by mutableStateOf(false)
+    /** RECORD ON STARTUP: as the app opens with nothing playing, start capture, which asks. */
+    var captureOnStartup by mutableStateOf(false)
     var fpsValue by mutableIntStateOf(0)
     var oversample by mutableIntStateOf(1)
 
