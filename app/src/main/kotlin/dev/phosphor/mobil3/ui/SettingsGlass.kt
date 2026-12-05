@@ -6,7 +6,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,14 +25,18 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -443,6 +449,9 @@ internal fun DoorMoon(
 private const val PAGE_HEAD_RISE = 38f
 private const val SIDE_PAGE_HEAD_RISE = 33f
 
+/** How much of a column's edge fades where more rows wait beyond it. */
+private const val MORE_FADE = 30f
+
 /** The page's name is no row a finger can hold: it clears with the rest. */
 private const val PAGE_HEAD_ROW = -2
 
@@ -487,9 +496,29 @@ internal fun DoorPage(
                 }
                 val cut = if (page.columns.size > 1) (rows.size + 1) / 2 else rows.size
                 page.columns.forEachIndexed { i, box ->
+                    val scroll = rememberScrollState()
                     Column(
                         Modifier.offset(box.x.dp, box.y.dp).size(box.w.dp, box.h.dp)
-                            .verticalScroll(rememberScrollState(), overscrollEffect = null),
+                            // Where a column holds more than it shows, its rows fade out at that edge
+                            // instead of ending on a cut: the fade says there is more to draw up.
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithCache {
+                                val reach = MORE_FADE * density
+                                val foot = Brush.verticalGradient(
+                                    0f to Color.Black, 1f to Color.Transparent, startY = size.height - reach, endY = size.height,
+                                )
+                                val head = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = reach)
+                                onDrawWithContent {
+                                    drawContent()
+                                    if (scroll.canScrollForward) {
+                                        drawRect(foot, Offset(0f, size.height - reach), Size(size.width, reach), blendMode = BlendMode.DstIn)
+                                    }
+                                    if (scroll.canScrollBackward) {
+                                        drawRect(head, Offset.Zero, Size(size.width, reach), blendMode = BlendMode.DstIn)
+                                    }
+                                }
+                            }
+                            .verticalScroll(scroll, overscrollEffect = null),
                     ) {
                         val from = if (i == 0) 0 else cut
                         val until = if (i == 0) cut else rows.size
@@ -509,12 +538,28 @@ internal fun DoorPage(
                             }
                             if (k < until - 1) Spacer(Modifier.height(6.dp))
                         }
-                        // Upright, the half-moon lies over the foot of the column: a long page can be drawn clear of it.
-                        if (!wide) Spacer(Modifier.height((heightDp - page.back.y).dp))
+                    }
+                    // Upright the rows end over the moon's band, sometimes exactly between two groups,
+                    // where a fade has nothing to fade. The band beside the moon says it in a word.
+                    if (!wide && scroll.canScrollForward) {
+                        MoreBelow(p, Modifier.offset(box.x.dp, (box.bottom + 6f).dp).size(box.w.dp, 14.dp).then(lit(PAGE_HEAD_ROW)))
                     }
                 }
             }
             DoorMoon(state, clock, page, cream, beam, reduced)
+        }
+    }
+}
+
+/** Under a column that holds more than it shows: the word, and a small arrow down. */
+@Composable
+private fun MoreBelow(p: Palette, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        Mono("more", p.muted, Type.dataXs)
+        Canvas(Modifier.padding(start = 5.dp).size(8.dp, 5.dp)) {
+            val w = 1.2f * density
+            drawLine(p.muted, Offset(0f, 0f), Offset(size.width / 2f, size.height), w, StrokeCap.Round)
+            drawLine(p.muted, Offset(size.width / 2f, size.height), Offset(size.width, 0f), w, StrokeCap.Round)
         }
     }
 }

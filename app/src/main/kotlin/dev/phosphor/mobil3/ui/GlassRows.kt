@@ -246,6 +246,44 @@ internal fun GlassChip(
     }
 }
 
+/**
+ * One room of the THEME choice, painted in that room's own plane and ink, so the choice
+ * shows what it will do. The chosen one wears the beam's colour as a rim and a foot.
+ */
+@Composable
+internal fun RoomChip(
+    room: Palette,
+    selected: Boolean,
+    p: Palette,
+    onClick: () -> Unit,
+) {
+    val touch = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .selectable(
+                selected = selected, interactionSource = touch, indication = null,
+                role = Role.RadioButton, onClick = onClick,
+            )
+            .padding(vertical = 4.dp)
+            .drawBehind {
+                val d = density
+                drawRect(room.plane)
+                if (selected) {
+                    drawRect(p.accent, Offset(0.75f * d, 0.75f * d), Size(size.width - 1.5f * d, size.height - 1.5f * d), style = Stroke(1.5f * d))
+                    drawRect(p.accent, Offset(0f, size.height - 3f * d), Size(size.width, 3f * d))
+                } else {
+                    drawRect(p.line, Offset(0.5f * d, 0.5f * d), Size(size.width - d, size.height - d), style = Stroke(d))
+                }
+            }
+            .padding(horizontal = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Mono(room.label, room.ink, Type.dataSm)
+    }
+}
+
 /** A key as wide as its column: something to do, or with [leads] a way to another room. */
 @Composable
 internal fun GlassKey(

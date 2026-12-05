@@ -130,7 +130,12 @@ internal object Doors {
             moonY = my,
             moonR = r,
             back = BarBox(0f, my - r - MOON_SKIRT, r + MOON_REACH, 2f * r + 2f * MOON_SKIRT),
-            columns = List(n) { BarBox(x0 + it * (columnW + PAGE_COLUMN_GAP), top, columnW, heightDp - top) },
+            // Upright the rows end where the moon begins: a long page scrolls above it, and nothing
+            // rests half under it (TRACE's note did, on Ben's phone, 2026-12-05). Sideways the
+            // columns start clear of the moon and run the pane's whole height.
+            columns = List(n) {
+                BarBox(x0 + it * (columnW + PAGE_COLUMN_GAP), top, columnW, (if (wide) heightDp else my - r - MOON_SKIRT) - top)
+            },
         )
     }
 

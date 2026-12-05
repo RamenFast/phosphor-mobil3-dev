@@ -30,7 +30,7 @@ class GlassRowsTest {
         // Source structure: the page gives the dress, and the two rules ask for it before they change a colour.
         val base = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui")
         assertTrue("LocalGlassDress provides dress" in java.io.File(base, "SettingsGlass.kt").readText())
-        val rules = java.io.File(base, "Sheets.kt").readText().substringAfter("fun DragRule(").substringBefore("fun RoomSheet(")
+        val rules = java.io.File(base, "Sheets.kt").readText().substringAfter("fun DragRule(").substringBefore("internal fun SettingsSheet(")
         assertEquals(2, Regex("val glass = LocalGlassDress.current != null").findAll(rules).count())
         val lane = java.io.File(base, "Controls.kt").readText().substringAfter("internal fun SliderLane(").substringBefore("object Haptics")
         assertTrue("else Modifier.sliderTrack(p, fraction, highFraction)" in lane)

@@ -7,10 +7,16 @@ import android.content.pm.ActivityInfo
 import android.view.SurfaceView
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -126,6 +132,23 @@ class RoomPicturesTest(private val hold: String, private val chromeQuadrant: Int
             key("Back to all settings")
         }
         picture("doors-after-the-walk")
+    }
+
+    @Test
+    fun lookDoorInAnotherRoomAndAtItsFoot() {
+        show(benState())
+        key("Settings")
+        key(SettingsDoor.LOOK.title + ", " + SettingsDoor.LOOK.holds)
+        // A room is one tap from the door: the chrome behind changes, the glass stays dark.
+        compose.onNodeWithText(Blossom.label).performClick()
+        settle()
+        picture("look-in-another-room")
+        // The column is asked to scroll through its own semantics and the clock is then stepped by hand.
+        // performScrollTo never came back with the clock held still: the run hung until it was ended (2026-12-05).
+        compose.onNode(hasScrollAction() and hasAnyDescendant(hasText("light · beam color")))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 4_000f) }
+        settle()
+        picture("look-foot")
     }
 
     private fun show(state: ScopeUiState) {

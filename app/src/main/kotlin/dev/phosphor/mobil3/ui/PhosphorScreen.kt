@@ -341,7 +341,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             override fun isUiPlacementLocked() = actions.isUiPlacementLocked()
             override fun setUiPlacementLocked(locked: Boolean) =
                 actions.setUiPlacementLocked(locked)
-            override fun openRoom() { }
+            override fun setRoom(room: Palette) = actions.setRoom(room)
             override fun openLight() { }
             override fun openManual() { }
             override fun openLink(url: String) = actions.openLink(url)
@@ -662,13 +662,9 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
                 Box(Modifier.uprightRotate(sheetQuadrant)) {
                     when (sheet) {
-                Sheet.ROOM -> RoomSheet(state, p, reduced, onPick = { actions.setRoom(it) }) {
-                    sheet = Sheet.NONE
-                }
                 Sheet.SETTINGS -> SettingsSheet(
                     state, p, reduced,
                     sheetActions.withSheetRouting(
-                        openRoom = { sheet = Sheet.ROOM },
                         // The light lives in the TV key's room, and a room wants the bar up.
                         openLight = {
                             settingsPullActive = false
@@ -718,13 +714,11 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
 // Route the settings sheet's room/light/manual links back into the sheet state machine.
 private fun SheetActions.withSheetRouting(
-    openRoom: () -> Unit = {},
     openLight: () -> Unit = {},
     openManual: () -> Unit = {},
 ): SheetActions {
     val base = this
     return object : SheetActions by base {
-        override fun openRoom() = openRoom()
         override fun openLight() = openLight()
         override fun openManual() = openManual()
     }

@@ -87,7 +87,7 @@ import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
-enum class Sheet { NONE, SETTINGS, ROOM, MANUAL }
+enum class Sheet { NONE, SETTINGS, MANUAL }
 
 private fun sheetCurlProgress(
     fillFraction: Float,
@@ -625,180 +625,6 @@ fun RangeDragRule(
     }
 }
 
-// ── ROOM: the shipped chrome rooms. ──
-@Composable
-fun RoomSheet(
-    state: ScopeUiState,
-    p: Palette,
-    reduced: Boolean,
-    onPick: (Palette) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    SheetHost(p, "ROOM", reduced, onDismiss, glyph = SettingsGlyph.Room) {
-        // Breathing pulse for follows-beam tiles (one clock for all).
-        val breath by rememberInfiniteTransition(label = "breath").animateFloat(
-            initialValue = 0.35f, targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                tween(1400, easing = Motion.standard), RepeatMode.Reverse
-            ),
-            label = "breathA",
-        )
-        val gridState = rememberLazyGridState()
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            state = gridState,
-            modifier = Modifier
-                .heightIn(max = 340.dp),
-            overscrollEffect = null,
-        ) {
-            itemsIndexed(Rooms) { _, room ->
-                val active = room.id == state.room.id
-                val rs = room.style
-                Column(
-                    Modifier
-                        .padding(4.dp)
-                        .background(room.plane)
-                        .border(Dim.hairline, if (active) p.accent else room.lineStrong)
-                        .clickable {
-                            if (room.id == "amoled") state.amoledCaptionSeen = true
-                            onPick(room)
-                        }
-                        .padding(10.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(rs.cornerRadius))
-                            .background(
-                                if (rs.character == ChromeCharacter.Glass)
-                                    room.surface.copy(alpha = 0.6f)
-                                else room.surface
-                            )
-                            .border(Dim.hairline, room.line, RoundedCornerShape(rs.cornerRadius)),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Mono(
-                            "  " + room.label, room.ink, Type.dataXs,
-                            letterSpacing = if (rs.designators) 1.2.sp else TextUnit.Unspecified,
-                        )
-                        if (rs.designators) {
-                            Mono(
-                                "A2 ", room.muted, Type.dataXs,
-                                Modifier.align(Alignment.CenterEnd),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Its own beam, tracing: the room's self-portrait glyph.
-                        ModeGlyph(1, room.accent)
-                        Spacer(Modifier.width(6.dp))
-                        // A sample of the room's control character:
-                        StyleSampleChip(room)
-                        if (room.accentFollowsBeam) {
-                            Spacer(Modifier.width(6.dp))
-                            Box(
-                                Modifier.size(6.dp)
-                                    .background(room.accent.copy(alpha = breath))
-                            )
-                        }
-                    }
-                    if (room.id == "amoled" && !state.amoledCaptionSeen) {
-                        Mono(
-                            "true black · made for this panel",
-                            room.muted, Type.dataXs, Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.fillMaxWidth()) {
-                    SectionHeading("STYLE", p)
-                    val ov = state.styleOverride
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.weight(1f)) {
-                            ChipCell(
-                                "FEEL · " + (ov.character?.name?.lowercase() ?: "match"),
-                                active = ov.character != null, p = p, small = true,
-                            ) {
-                                state.styleOverride = state.styleOverride.nextCharacter()
-                            }
-                        }
-                        Box(Modifier.weight(1f)) {
-                            ChipCell(
-                                "MOTION · " + (ov.motion?.name?.lowercase() ?: "match"),
-                                active = ov.motion != null, p = p, small = true,
-                            ) {
-                                state.styleOverride = state.styleOverride.nextMotion()
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.weight(1f)) {
-                            ChipCell(
-                                "CORNERS · " + (ov.radiusDp?.let { "${it}dp" } ?: "match"),
-                                active = ov.radiusDp != null, p = p, small = true,
-                            ) {
-                                state.styleOverride = state.styleOverride.nextCorners()
-                            }
-                        }
-                        Box(Modifier.weight(1f)) {
-                            ChipCell(
-                                "LABELS · " + (ov.designators?.let { if (it) "part-nos" else "plain" } ?: "match"),
-                                active = ov.designators != null, p = p, small = true,
-                            ) {
-                                state.styleOverride = state.styleOverride.nextLabels()
-                            }
-                        }
-                    }
-                    LiveStyleSample(p, reduced, state.styleOverride)
-                    Prose(
-                        "FEEL sets the chrome defaults. MOTION, CORNERS and LABELS override them. Match follows FEEL, or the room when FEEL matches.",
-                        p.muted, modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-// A tiny swatch of a room's control character — carved bevel, engraved outline,
-// annotated bevel, or a glass slab.
-@Composable
-private fun StyleSampleChip(room: Palette) {
-    val rs = room.style
-    val shape = RoundedCornerShape(if (rs.character == ChromeCharacter.Glass) 4.dp else 0.dp)
-    Box(
-        Modifier
-            .width(26.dp)
-            .height(12.dp)
-            .clip(shape)
-            .background(
-                when (rs.character) {
-                    ChromeCharacter.Engraved -> Color.Transparent
-                    ChromeCharacter.Glass -> room.stone.copy(alpha = 0.55f)
-                    else -> room.stone
-                }
-            )
-            .border(
-                Dim.hairline,
-                when (rs.character) {
-                    ChromeCharacter.Engraved -> room.lineStrong
-                    ChromeCharacter.Glass -> room.stoneHi.copy(alpha = 0.9f)
-                    else -> room.stoneHi
-                },
-                shape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (rs.character == ChromeCharacter.Annotated) {
-            Mono("A2", room.muted, 7.sp)
-        }
-    }
-}
-
 // ── SETTINGS: the glass of doors. Every row stands behind one of the twelve (ui/Doors.kt). ──
 @Composable
 internal fun SettingsSheet(
@@ -1002,14 +828,45 @@ internal fun SettingsSheet(
                 Prose(state.hudControlStatus, p.muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
-        // The dress itself still lives in its own sheet and in the TV key's room; this door leads to both.
-        val look: @Composable () -> Unit = {
-            GlassKey("room · ${state.room.label}", p, glyph = SettingsGlyph.Room, leads = true) {
-                actions.openRoom()
+        // The interface's own dress, every value showing (design mock 5: five choices). The room
+        // sheet these lived in is gone: a room is one tap from the door now, and FEEL, MOTION,
+        // CORNERS and LABELS no longer cycle blind. The beam's colour keeps its place in the TV key's room.
+        val lookRoom: @Composable () -> Unit = {
+            Mono("THEME", p.ink, Type.data, Modifier.padding(top = 6.dp))
+            ChipRows(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp)) {
+                Rooms.forEach { room ->
+                    RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }
+                }
             }
+        }
+        val lookFeel: @Composable () -> Unit = {
+            val ov = state.styleOverride
+            GlassChoice("FEEL", StyleChoices.feel.map(StyleChoices::feelWord), StyleChoices.feel.indexOf(ov.character), p) {
+                state.styleOverride = state.styleOverride.copy(character = StyleChoices.feel[it])
+            }
+            GlassChoice("MOTION", StyleChoices.motion.map(StyleChoices::motionWord), StyleChoices.motion.indexOf(ov.motion), p) {
+                state.styleOverride = state.styleOverride.copy(motion = StyleChoices.motion[it])
+            }
+        }
+        val lookTrim: @Composable () -> Unit = {
+            val ov = state.styleOverride
+            GlassChoice("CORNERS", StyleChoices.corners.map(StyleChoices::cornersWord), StyleChoices.corners.indexOf(ov.radiusDp), p) {
+                state.styleOverride = state.styleOverride.copy(radiusDp = StyleChoices.corners[it])
+            }
+            GlassChoice("LABELS", StyleChoices.labels.map(StyleChoices::labelsWord), StyleChoices.labels.indexOf(ov.designators), p) {
+                state.styleOverride = state.styleOverride.copy(designators = StyleChoices.labels[it])
+            }
+        }
+        val lookSample: @Composable () -> Unit = {
             GlassKey("light · beam color", p, glyph = SettingsGlyph.BeamColor, leads = true) {
                 actions.openLight()
             }
+            // The sample wears the room's own palette, not the glass's: it is a window onto the dress being chosen.
+            LiveStyleSample(theme, reduced, state.styleOverride)
+            Prose(
+                "FEEL sets the chrome defaults. MOTION, CORNERS and LABELS override them. Match follows FEEL, or the room when FEEL matches.",
+                p.muted, modifier = Modifier.padding(top = 6.dp),
+            )
         }
         val backup: @Composable () -> Unit = {
             GlassKey("EXPORT SETTINGS", p) { actions.exportSettings() }
@@ -1062,7 +919,7 @@ internal fun SettingsSheet(
             SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
             SettingsDoor.AWAY -> listOf(pip, linger)
             SettingsDoor.RATE -> listOf(frameRate, beamRate)
-            SettingsDoor.LOOK -> listOf(look)
+            SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookSample)
             SettingsDoor.CAMERA -> listOf(camera)
             SettingsDoor.BACKUP -> listOf(backup)
             SettingsDoor.HELP -> listOf(help)
@@ -1124,7 +981,7 @@ interface SheetActions {
     fun setGridData(on: Boolean)
     fun setChannelMarks(on: Boolean)
     fun setHudMode(mode: Int)
-    fun openRoom()
+    fun setRoom(room: Palette)
     fun openLight()
     fun openManual()
     fun openLink(url: String)

@@ -109,22 +109,24 @@ fun RoomStyle.overridden(o: StyleOverride): RoomStyle {
     )
 }
 
-fun StyleOverride.nextCharacter(): StyleOverride {
-    val values = listOf(null) + ChromeCharacter.entries
-    return copy(character = values[(values.indexOf(character) + 1) % values.size])
-}
+/**
+ * What the LOOK door offers for each override, and the word each value goes by. The first
+ * of each is null, "match": follow FEEL, or the room where FEEL matches too.
+ */
+object StyleChoices {
+    val feel: List<ChromeCharacter?> = listOf(null) + ChromeCharacter.entries
+    val motion: List<MotionFeel?> = listOf(null) + MotionFeel.entries
+    val corners: List<Int?> = listOf(null, 0, 8, 12)
+    val labels: List<Boolean?> = listOf(null, true, false)
 
-fun StyleOverride.nextMotion(): StyleOverride {
-    val values = listOf(null) + MotionFeel.entries
-    return copy(motion = values[(values.indexOf(motion) + 1) % values.size])
-}
+    const val MATCH = "match"
 
-fun StyleOverride.nextCorners(): StyleOverride {
-    val values = listOf(null, 0, 8, 12)
-    return copy(radiusDp = values[(values.indexOf(radiusDp) + 1) % values.size])
-}
-
-fun StyleOverride.nextLabels(): StyleOverride {
-    val values = listOf(null, true, false)
-    return copy(designators = values[(values.indexOf(designators) + 1) % values.size])
+    fun feelWord(value: ChromeCharacter?): String = value?.name?.lowercase() ?: MATCH
+    fun motionWord(value: MotionFeel?): String = value?.name?.lowercase() ?: MATCH
+    fun cornersWord(value: Int?): String = value?.let { "${it}dp" } ?: MATCH
+    fun labelsWord(value: Boolean?): String = when (value) {
+        null -> MATCH
+        true -> "part-nos"
+        false -> "plain"
+    }
 }

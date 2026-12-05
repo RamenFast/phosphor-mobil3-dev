@@ -10,26 +10,27 @@ import kotlin.test.*
 class RoomStyleOverrideTest {
     private val styles = listOf(CarvedStyle, VoidStyle, BenchStyle, GlassStyle)
 
-    @Test fun roomTilesAndFullSpanStyleSampleShareOneBoundedScrollOwner() {
-        // Source structure only. Short and rotated viewport reachability still needs live acceptance.
-        val room = phase9Source("ui/Sheets.kt").substringAfter("fun RoomSheet(")
-            .substringBefore("private fun StyleSampleChip(")
-        assertEquals(1, Regex("LazyVerticalGrid\\(").findAll(room).count())
-        assertFalse(".verticalScroll(" in room)
-        assertFalse("LazyColumn(" in room)
-        assertTrue("SheetHost(p, \"ROOM\", reduced, onDismiss" in room)
-        assertTrue(".heightIn(max = 340.dp)" in room)
-        assertTrue("state = gridState" in room)
-        assertFalse("bottomBloomOverscroll" in room)
-        val grid = sourceBodyAfter(room, "overscrollEffect = null,\n        ) {")
-        assertTrue("itemsIndexed(Rooms)" in grid)
-        val footer = sourceBodyAfter(grid, "item(span = { GridItemSpan(maxLineSpan) }) {")
-        assertTrue("Column(Modifier.fillMaxWidth())" in footer)
-        assertTrue("SectionHeading(\"STYLE\", p)" in footer)
-        for (next in listOf("nextCharacter", "nextMotion", "nextCorners", "nextLabels")) {
-            assertTrue("state.styleOverride.$next()" in footer)
+    @Test fun theLookDoorHoldsTheRoomsTheFourOverridesAndTheOneSample() {
+        // Source structure only. The room sheet is gone: its tiles and its STYLE footer stand behind the LOOK door.
+        val sheets = phase9Source("ui/Sheets.kt")
+        assertFalse("fun RoomSheet(" in sheets)
+        assertFalse("LazyVerticalGrid(" in sheets)
+        val look = sheets.substringAfter("val lookRoom: @Composable").substringBefore("val backup: @Composable")
+        assertTrue("Rooms.forEach { room ->" in look)
+        assertTrue("RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }" in look)
+        for (field in listOf("character = StyleChoices.feel[it]", "motion = StyleChoices.motion[it]",
+            "radiusDp = StyleChoices.corners[it]", "designators = StyleChoices.labels[it]")) {
+            assertTrue("state.styleOverride = state.styleOverride.copy($field)" in look, field)
         }
-        assertEquals(1, Regex("LiveStyleSample\\(p, reduced, state.styleOverride\\)").findAll(footer).count())
+        assertEquals(1, Regex("LiveStyleSample\\(theme, reduced, state.styleOverride\\)").findAll(look).count())
+        assertTrue("SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookSample)" in sheets)
+    }
+
+    @Test fun everyValueOfAChoiceGoesByTheWordTheDesignShowed() {
+        assertEquals(listOf("match", "carved", "engraved", "annotated", "glass"), StyleChoices.feel.map(StyleChoices::feelWord))
+        assertEquals(listOf("match", "eased", "cut", "detented", "springy"), StyleChoices.motion.map(StyleChoices::motionWord))
+        assertEquals(listOf("match", "0dp", "8dp", "12dp"), StyleChoices.corners.map(StyleChoices::cornersWord))
+        assertEquals(listOf("match", "part-nos", "plain"), StyleChoices.labels.map(StyleChoices::labelsWord))
     }
 
     @Test fun sampleReadsAnimatedOffsetDuringPlacementInsteadOfComposition() {
@@ -38,21 +39,6 @@ class RoomStyleOverrideTest {
         assertTrue(".offset { IntOffset(travel.roundToPx(), 0) }" in sample)
         assertFalse(".offset(x = travel)" in sample)
         assertTrue("if (active && !reduced) 8.dp else 0.dp" in sample)
-    }
-
-    private fun sourceBodyAfter(text: String, marker: String): String {
-        val start = text.indexOf(marker)
-        assertTrue(start >= 0, "Missing source block: $marker")
-        val bodyStart = start + marker.length
-        var depth = 1
-        for (index in bodyStart until text.length) {
-            when (text[index]) {
-                '{' -> depth++
-                '}' -> depth--
-            }
-            if (depth == 0) return text.substring(bodyStart, index)
-        }
-        error("Unclosed source block: $marker")
     }
 
     @Test fun nullOverridesFollowEachRoomAndUnknownRoomsKeepFallback() {
@@ -96,31 +82,36 @@ class RoomStyleOverrideTest {
         assertEquals(1f, VoidStyle.overridden(StyleOverride(motion = MotionFeel.Eased)).durationScale)
     }
 
-    @Test fun actualStateCallbacksCycleEachChoiceWithoutLosingOtherOverrides() {
+    @Test fun actualStateTakesEachValueOfAChoiceWithoutLosingTheOtherOverrides() {
         val state = ScopeUiState()
         state.styleOverride = StyleOverride(radiusDp = 12, designators = false)
-        repeat(ChromeCharacter.entries.size) { i ->
-            state.styleOverride = state.styleOverride.nextCharacter()
-            assertEquals(ChromeCharacter.entries[i], state.styleOverride.character)
+        for (feel in StyleChoices.feel.drop(1)) {
+            state.styleOverride = state.styleOverride.copy(character = feel)
+            assertEquals(feel, state.styleOverride.character)
             assertEquals(12, state.styleOverride.radiusDp)
             assertEquals(false, state.styleOverride.designators)
-            assertEquals(ChromeCharacter.entries[i], state.room.style.overridden(state.styleOverride).character)
+            assertEquals(feel, state.room.style.overridden(state.styleOverride).character)
         }
-        state.styleOverride = state.styleOverride.nextCharacter()
+        state.styleOverride = state.styleOverride.copy(character = StyleChoices.feel.first())
         assertNull(state.styleOverride.character)
-        for (expected in MotionFeel.entries + listOf(null)) {
-            state.styleOverride = state.styleOverride.nextMotion()
-            assertEquals(expected, state.styleOverride.motion)
+        assertEquals(state.room.style.character, state.room.style.overridden(state.styleOverride).character, "match follows the room")
+        assertEquals(MotionFeel.entries.size + 1, StyleChoices.motion.size)
+        for (motion in StyleChoices.motion) {
+            state.styleOverride = state.styleOverride.copy(motion = motion)
+            assertEquals(motion, state.styleOverride.motion)
+            assertEquals(12, state.styleOverride.radiusDp)
         }
-        state.styleOverride = StyleOverride()
-        for (expected in listOf(0, 8, 12, null)) {
-            state.styleOverride = state.styleOverride.nextCorners()
-            assertEquals(expected, state.styleOverride.radiusDp)
+        for (corners in StyleChoices.corners) {
+            state.styleOverride = state.styleOverride.copy(radiusDp = corners)
+            assertEquals(corners, state.styleOverride.radiusDp)
+            assertEquals(false, state.styleOverride.designators)
         }
-        for (expected in listOf(true, false, null)) {
-            state.styleOverride = state.styleOverride.nextLabels()
-            assertEquals(expected, state.styleOverride.designators)
+        for (labels in StyleChoices.labels) {
+            state.styleOverride = state.styleOverride.copy(designators = labels)
+            assertEquals(labels, state.styleOverride.designators)
         }
+        // A value the door does not offer shows no chip lit, and never throws.
+        assertEquals(-1, StyleChoices.corners.indexOf(5))
     }
 
     @Test fun motionSpecUsesEffectiveFeelAndReducedMotionAlwaysWins() {
@@ -141,10 +132,8 @@ class RoomStyleOverrideTest {
         assertTrue(".style.overridden(state.styleOverride)" in screen)
         assertTrue("LocalRoomStyle provides style" in screen)
         val sheets = phase9Source("ui/Sheets.kt")
-        for (next in listOf("nextCharacter", "nextMotion", "nextCorners", "nextLabels")) {
-            assertTrue("state.styleOverride = state.styleOverride.$next()" in sheets)
-        }
-        assertEquals(1, Regex("LiveStyleSample\\(p, reduced, state.styleOverride\\)").findAll(sheets).count())
+        assertEquals(4, Regex("state.styleOverride = state.styleOverride.copy\\(").findAll(sheets).count())
+        assertEquals(1, Regex("LiveStyleSample\\(theme, reduced, state.styleOverride\\)").findAll(sheets).count())
         val sample = phase9Source("ui/Controls.kt").substringAfter("internal fun LiveStyleSample(").substringBefore("internal fun Modifier.sliderTrack")
         assertTrue("val style = LocalRoomStyle.current" in sample)
         assertTrue("LaunchedEffect(overrides)" in sample)

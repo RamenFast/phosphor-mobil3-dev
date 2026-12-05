@@ -75,7 +75,7 @@ class SliderGeometryTest {
         assertTrue(".height(SliderGeometry.HIT_LANE_DP.dp)" in lane)
         assertTrue(".consoleSeekGesture(" in lane)
         assertFalse("detectTapGestures" in lane)
-        val rules = phase9Source("ui/Sheets.kt").substringAfter("fun DragRule(").substringBefore("fun RoomSheet(")
+        val rules = phase9Source("ui/Sheets.kt").substringAfter("fun DragRule(").substringBefore("internal fun SettingsSheet(")
         assertEquals(2, Regex("SliderLane\\(").findAll(rules).count())
         assertTrue("unit.nearestThumb" in rules)
         assertTrue("unit.moveThumb" in rules)
