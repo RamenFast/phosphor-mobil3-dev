@@ -88,7 +88,7 @@ Ref: https://support.google.com/googleplay/android-developer/answer/9866151
 - [ ] Feature graphic: 1024 by 500 px, JPEG or 24-bit PNG, no alpha.
 - [ ] At least two screenshots, JPEG or 24-bit PNG, no alpha, taken from the release build. `docs/screenshots/` holds older candidates.
 - [ ] Short description, full description, and support email.
-- [ ] Optional: a demo video for the listing. Ben, 2026-12-01, on an in-app clip recorder: "Would also be useful for making a google play demo for the app." The recorder is an idea only (`STEP-3-ESSENTIALS.md`, Later: clips for sharing). What Play accepts as a preview video is unread; check the listing help page before planning around it.
+- [ ] Optional: a demo video for the listing. Ben, 2026-12-01, on an in-app clip recorder: "Would also be useful for making a google play demo for the app." The recorder is an idea only (`docs/dev/STEP-3-ESSENTIALS.md`, Later: clips for sharing). What Play accepts as a preview video is unread; check the listing help page before planning around it.
 
 ## 6. Build and internal test · agent builds, Ben uploads
 
