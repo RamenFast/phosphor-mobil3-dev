@@ -223,9 +223,10 @@ internal fun Modifier.barPlate(
     p: Palette,
     alphaScale: Float,
     scratch: PlateScratch,
+    roomUp: () -> Float = { 0f },
 ): Modifier = drawBehind {
     val plan = bar.plan ?: return@drawBehind
-    drawPlate(plan, bar, clock.read(), p, alphaScale, scratch)
+    drawPlate(plan, bar, clock.read(), p, alphaScale, scratch, roomUp())
 }
 
 private fun Path.polygon(points: FloatArray, count: Int, d: Float, close: Boolean) {
@@ -237,7 +238,9 @@ private fun Path.polygon(points: FloatArray, count: Int, d: Float, close: Boolea
     if (close) close()
 }
 
-private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palette, alphaScale: Float, s: PlateScratch) {
+private fun DrawScope.drawPlate(
+    plan: BarPlan, bar: BarState, t: Float, p: Palette, alphaScale: Float, s: PlateScratch, roomUp: Float,
+) {
     val d = 1.dp.toPx()
     val o = plan.outline
     val inn = plan.inner
@@ -336,11 +339,13 @@ private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palet
         }
     }
 
-    // Nothing lives in the quiet square: it is where a thumb starts its swipe up.
-    plan.quiet?.let { q ->
+    // Nothing lives in the quiet square: it is where a thumb starts its swipe up. Its mark
+    // fades as a room comes up, since there is nothing left to swipe up then.
+    val mark = 0.3f * (1f - roomUp)
+    if (mark > 0.004f) plan.quiet?.let { q ->
         val x = q.cx * d
         val y = (q.cy - 1.5f * sin(t * 1.6f)) * d
-        val chevron = ink.copy(alpha = 0.3f)
+        val chevron = ink.copy(alpha = mark)
         drawLine(chevron, Offset(x - 6f * d, y + 3f * d), Offset(x, y - 3f * d), 1.3f * d, StrokeCap.Round)
         drawLine(chevron, Offset(x, y - 3f * d), Offset(x + 6f * d, y + 3f * d), 1.3f * d, StrokeCap.Round)
     }

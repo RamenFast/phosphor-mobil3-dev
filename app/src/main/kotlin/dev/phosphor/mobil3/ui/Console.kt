@@ -4,6 +4,7 @@ import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.basicMarquee
@@ -213,6 +214,10 @@ internal fun Console(
     val pxPerDp = LocalDensity.current.density
     // The engine's own word for sound: a source is live and its beam has not come to rest.
     val flowing = state.sourceLabel != "no source" && !state.noSignal
+    // How far any key's room is up: the plate's swipe-up mark fades with it, as the mock's does.
+    val roomUp by animateFloatAsState(
+        if (tvOpen || towerOpen || fadersOpen) 1f else 0f, motionSpec(reduced, Motion.settle), label = "roomUp",
+    )
     // Read on every frame, the first one after a rest included: that read empties what piled
     // up while the bar was away. With motion reduced nothing listens.
     val clock = rememberBarClock(reduced) { dt, t ->
@@ -256,7 +261,7 @@ internal fun Console(
                     else Modifier.fillMaxWidth()
                 )
                 .stageChromeBounds(StageChromeBounds.Card.Console, chromeMoving)
-                .barPlate(bar, clock, p, style.panelAlphaScale, plate)
+                .barPlate(bar, clock, p, style.panelAlphaScale, plate) { roomUp }
                 // A finger anywhere on the plate holds the bar up.
                 .barTouchWatch(onBarHeld)
                 // The play bar owns this deliberate upward reveal. Stage drags remain
