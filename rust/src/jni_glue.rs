@@ -539,6 +539,23 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_hdrState(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setScopeRect(
+    _env: JNIEnv,
+    _class: JClass,
+    x: jni::sys::jint,
+    y: jni::sys::jint,
+    width: jni::sys::jint,
+    height: jni::sys::jint,
+) {
+    let _ = crate::render::sender().send(crate::render::Cmd::SetScopeRect {
+        x: x.max(0) as u32,
+        y: y.max(0) as u32,
+        width: width.max(0) as u32,
+        height: height.max(0) as u32,
+    });
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_levelSinceLastRead(
     _env: JNIEnv,
     _class: JClass,

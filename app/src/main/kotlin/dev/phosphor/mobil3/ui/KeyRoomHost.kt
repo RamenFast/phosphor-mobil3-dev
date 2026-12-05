@@ -79,7 +79,10 @@ internal object KeyRoomPolicy {
     /** The grab line's strip: no key of any room reaches above it. */
     const val HEAD = 30f
 
-    /** Nothing blurs a surface that is not ours to read, so the pane is this dark while the scope runs under it. */
+    /**
+     * Nothing blurs a surface that is not ours to read, so the pane is this dark while the scope
+     * runs under it: as it rises and leaves, and on a glass too small for the scope to step aside.
+     */
     const val TINT_OVER_SCOPE = 0.86f
     const val UPRIGHT_MAX_W = 420f
     const val WIDE_MAX_W = 470f
@@ -207,6 +210,8 @@ internal fun KeyRoomHost(
         ) {
             AnimatedVisibility(
                 visibleState = openState,
+                // Where the pane settles, outside its slide: the scope steps aside for it at once.
+                modifier = Modifier.scopeStepsAside(openState.targetState),
                 enter = if (reduced) fadeIn() else if (style.motion == MotionFeel.Springy)
                     slideInVertically(
                         spring(dampingRatio = 0.72f, stiffness = 380f,
