@@ -1,7 +1,9 @@
 package dev.phosphor.mobil3.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -273,19 +278,10 @@ internal fun DoorsGrid(
             Modifier.fillMaxWidth().height(plan.height.dp).pointerInput(plan) {
                 detectTapGestures { at ->
                     val d = 1.dp.toPx()
-                    val x = at.x / d
-                    val y = at.y / d
-                    val door = plan.doorAt(x, y)
-                    if (door != null) {
-                        state.enter(door, clock.now())
+                    val slot = plan.quick.indexOfFirst { it.contains(at.x / d, at.y / d) }
+                    if (slot >= 0) {
+                        state.touchQuick(slot, clock.now())
                         clock.nudge()
-                        onOpen(door)
-                    } else {
-                        val slot = plan.quick.indexOfFirst { it.contains(x, y) }
-                        if (slot >= 0) {
-                            state.touchQuick(slot, clock.now())
-                            clock.nudge()
-                        }
                     }
                 }
             },
@@ -336,6 +332,21 @@ internal fun DoorsGrid(
                 drawLine(plus, Offset(mid.x, mid.y - 5f * d), Offset(mid.x, mid.y + 5f * d), d)
             }
         }
+        // A door is drawn above, and it is a key here: a screen reader finds it by its name and
+        // what it holds, and a finger presses the same box (seen missing on the S25, 2026-12-05).
+        for (door in SettingsDoor.entries) {
+            val q = plan.tile(door)
+            val interaction = remember(door) { MutableInteractionSource() }
+            Box(
+                Modifier.offset(q.x.dp, q.y.dp).size(q.w.dp, q.h.dp)
+                    .semantics { contentDescription = door.title + ", " + door.holds }
+                    .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                        state.enter(door, clock.now())
+                        clock.nudge()
+                        onOpen(door)
+                    },
+            )
+        }
     }
 }
 
@@ -354,6 +365,7 @@ internal fun DoorMoon(
     val d = density.density
     val brush = remember { DoorIconBrush() }
     val half = remember { Path() }
+    val moonTouch = remember { MutableInteractionSource() }
     val mx = (page.moonX - page.back.x) * d
     val my = (page.moonY - page.back.y) * d
     val r = page.moonR * d
@@ -371,13 +383,13 @@ internal fun DoorMoon(
         Triple(Stroke(1.2f * d), Stroke(1.5f * d), Stroke(GlassMath.glowWidth(1.5f * d, blur)))
     }
     Canvas(
-        modifier.offset(page.back.x.dp, page.back.y.dp).size(page.back.w.dp, page.back.h.dp).pointerInput(Unit) {
-            detectTapGestures {
+        modifier.offset(page.back.x.dp, page.back.y.dp).size(page.back.w.dp, page.back.h.dp)
+            .semantics { contentDescription = "Back to all settings" }
+            .clickable(interactionSource = moonTouch, indication = null, role = Role.Button) {
                 state.leave(clock.now())
                 clock.nudge()
                 onBack()
-            }
-        },
+            },
     ) {
         val now = clock.read()
         val t = if (reduced) 0f else now

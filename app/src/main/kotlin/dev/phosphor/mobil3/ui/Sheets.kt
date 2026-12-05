@@ -1028,7 +1028,8 @@ internal fun SettingsSheet(
             Mono("FRAME RATE", p.muted, Type.dataXs, Modifier.padding(bottom = 4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FpsOptions.forEach { opt ->
-                    Box(Modifier.weight(1f)) {
+                    // Each chip as wide as its words need: an even quarter cut "120 · panel max" short on a door's page.
+                    Box(Modifier.weight(opt.label.length * 7f + 18f)) {
                         ChipCell(opt.label, active = opt.value == state.fpsValue, p = p, small = true) {
                             actions.setFps(opt.value)
                         }
