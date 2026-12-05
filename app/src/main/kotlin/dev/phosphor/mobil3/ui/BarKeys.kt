@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -191,7 +190,6 @@ internal fun BarPlate(
 internal class PlateScratch {
     val outline = Path()
     val inner = Path()
-    val ring = Path().apply { fillType = PathFillType.EvenOdd }
     val top = Path()
     val piece = Path()
     var forPlan: BarPlan? = null
@@ -202,10 +200,9 @@ private object PlateInk {
     val PINK = Color(0xFFFFC4DA)
     val GOLD = Color(0xFFF1BF40)
     val SPARK = Color(0xFFFFF6E8)
-    val STREAK = Color(0xFFFFF4DC)
 }
 
-/** The faceplate: glass that takes the beam's colour under its top edge, a cut bevel, a walking glint. */
+/** The faceplate: glass that takes the beam's colour under its top edge, and a cut bevel. */
 internal fun Modifier.barPlate(
     bar: BarState,
     clock: BarClock,
@@ -236,9 +233,6 @@ private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palet
         s.outline.polygon(o, n, d, close = true)
         s.inner.rewind()
         s.inner.polygon(inn, n, d, close = true)
-        s.ring.rewind()
-        s.ring.polygon(o, n, d, close = true)
-        s.ring.polygon(inn, n, d, close = true)
         s.top.rewind()
         s.top.polygon(o, plan.topCount, d, close = false)
         s.forPlan = plan
@@ -258,15 +252,6 @@ private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palet
     val glassFoot = lerp(p.surface, Color.Black, if (p.dark) 0.45f else 0.05f).copy(alpha = alpha)
     drawPath(s.outline, Brush.verticalGradient(listOf(glassTop, glassFoot), 0f, h))
 
-    val glintX = BarMotion.glintX(t, plan.width)
-    if (glintX != null) {
-        s.piece.rewind()
-        s.piece.moveTo((glintX - 6f) * d, -24f * d)
-        s.piece.lineTo((glintX + 26f) * d, -24f * d)
-        s.piece.lineTo((glintX - 30f) * d, h)
-        s.piece.lineTo((glintX - 62f) * d, h)
-        s.piece.close()
-    }
     clipPath(s.outline) {
         // Light pools under the top edge in the beam's own colour.
         drawRect(
@@ -275,9 +260,7 @@ private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palet
             ),
             size = Size(w, 54f * d),
         )
-        if (glintX != null) drawPath(s.piece, PlateInk.STREAK.copy(alpha = 0.07f))
     }
-    if (glintX != null) clipPath(s.ring) { drawPath(s.piece, PlateInk.STREAK.copy(alpha = 0.6f)) }
 
     // Each facet of the bevel takes the light it faces: pink from up-left, gold low-right,
     // the beam on the facets that look up at the scope.
@@ -404,14 +387,11 @@ internal fun GlassStoneKey(
                 val frame = BarMotion.pose(
                     seat, shown == StoneKind.Pause, touch, t, signal.env, signal.beatAt, signal.beatAcc, reduced,
                 )
-                val glintX = BarMotion.glintX(t, plan.width)
                 val height = plan.stoneHeight(seat)
                 val look = StoneLook(
                     yaw = BarMotion.yaw(seat, t, reduced),
                     pitch = BarMotion.pitch(seat, t, reduced),
                     beam = p.liveAccent,
-                    glint = BarMotion.glintAt(key.cx, glintX, height * 0.7f),
-                    glintX = ((glintX ?: 0f) - box.x) * d,
                     lit = signal.lit,
                 )
                 val center = Offset((key.cx - box.x) * d, (plan.stoneCenterY(seat) - box.y) * d)

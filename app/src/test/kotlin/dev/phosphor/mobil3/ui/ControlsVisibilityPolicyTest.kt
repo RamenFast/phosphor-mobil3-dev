@@ -34,13 +34,32 @@ class ControlsVisibilityPolicyTest {
         assertTrue(ControlsVisibilityPolicy.timeoutCanHide(false, state.controlsVisibilityRevision, state.controlsVisibilityRevision))
     }
 
+    @Test fun theHideCountWaitsForTheLastFingerToLeaveTheBar() {
+        assertTrue(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = true, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = false, sheetOpen = false, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = true, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = false, alwaysVisible = true))
+        // The finger is a key of the timer, so the four seconds start again when it lifts.
+        val screen = phase9Source("ui/PhosphorScreen.kt")
+        assertTrue("consoleShown, sheet != Sheet.NONE, barHeld, state.controlsAlwaysVisible," in screen)
+        assertTrue("onBarHeld = { barHeld = it }," in screen)
+        assertTrue(".barTouchWatch(onBarHeld)" in phase9Source("ui/Console.kt"))
+        val watch = phase9Source("ui/Gestures.kt").substringAfter("fun Modifier.barTouchWatch(")
+            .substringBefore("fun Modifier.consoleSeekGesture(")
+        assertTrue("awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)" in watch)
+        assertTrue("awaitPointerEvent(PointerEventPass.Initial)" in watch)
+        assertTrue("currentHeld(false)" in watch.substringAfter("finally"))
+        assertFalse(".consume()" in watch)
+    }
+
     @Test fun sourceGatesBackTimeoutCancelledPullAndTapWithoutForcingOverSheets() {
         val screen = phase9Source("ui/PhosphorScreen.kt")
         assertFalse("consoleVisible = false" in screen)
         assertFalse("consoleVisible = !consoleVisible" in screen)
         assertEquals(3, Regex("ControlsVisibilityPolicy.afterHide\\(state.controlsAlwaysVisible\\)").findAll(screen).count())
         assertTrue("ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)" in screen)
-        assertTrue("LaunchedEffect(consoleShown, sheet, state.controlsVisibilityRevision)" in screen)
+        assertTrue("LaunchedEffect(consoleShown, sheet, barHeld, state.controlsVisibilityRevision)" in screen)
         assertTrue("state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision" in screen)
         assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
         assertTrue("sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible" in screen)

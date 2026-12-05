@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -124,6 +125,26 @@ fun Modifier.playBarSwipeUp(
         }
     }
   }
+}
+
+// Watches fingers on the bar and takes nothing from them: it reports the first one down
+// and the last one up, so the bar's hide count can wait for a hand that is still on it.
+@Composable
+fun Modifier.barTouchWatch(onHeld: (Boolean) -> Unit): Modifier {
+    val currentHeld by rememberUpdatedState(onHeld)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            currentHeld(true)
+            try {
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                } while (event.changes.any { it.pressed })
+            } finally {
+                currentHeld(false)
+            }
+        }
+    }
 }
 
 // The seek rule is a console child, never a stage shortcut. It waits for a

@@ -299,29 +299,4 @@ class BarMotionTest {
         near(0f, BarMotion.flash(6f, 5f))
         near(0f, BarMotion.flash(5f, BarMotion.NEVER))
     }
-
-    @Test fun theGlintIsOffThePlateForMostOfItsCycleAndInsideTheSlackWhenOn() {
-        val width = 400f
-        var on = 0
-        val n = 5400
-        for (i in 0 until n) {
-            val x = BarMotion.glintX(i * 0.01f, width) ?: continue
-            on++
-            assertTrue(x >= -60f - 1e-3f && x <= width + 60f + 1e-3f, "glint at $x")
-        }
-        assertTrue(on > n * 0.15 && on < n * 0.22, "on for $on of $n samples")
-        assertNull(BarMotion.glintX(1f, width))
-        assertNull(BarMotion.glintX(4.5f, width))
-        near(-56.23f, BarMotion.glintX(3.25f, width)!!, 0.01f)
-        near(200f, BarMotion.glintX(3.7f, width)!!, 0.01f)
-        near(width + 60f, BarMotion.glintX(4.1999f, width)!!, 0.5f)
-    }
-
-    @Test fun theGlintLightsAPointByItsDistanceFromTheStrip() {
-        near(0f, BarMotion.glintAt(120f, null, 30f))
-        near(1f, BarMotion.glintAt(200f, 200f, 30f))
-        near(exp(-1f), BarMotion.glintAt(230f, 200f, 30f))
-        near(BarMotion.glintAt(170f, 200f, 30f), BarMotion.glintAt(230f, 200f, 30f))
-        near(0f, BarMotion.glintAt(500f, 200f, 30f), 1e-6f)
-    }
 }

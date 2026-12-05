@@ -329,19 +329,4 @@ internal object BarMotion {
 
     /** A press's flash: 1 at the press, gone 0.35 s later. */
     fun flash(t: Float, pressedAt: Float): Float = max(0f, 1f - (t - pressedAt) / 0.35f)
-
-    // ── the glint ──
-
-    /** A strip of light walks across the plate every 5.4 s; null while it is off the plate. */
-    fun glintX(t: Float, width: Float): Float? {
-        val gu = (t + 1.2f) % 5.4f - 4.4f
-        return if (gu >= 0f && gu <= 1f) -60f + (width + 120f) * smooth(gu) else null
-    }
-
-    /** How much of the glint reaches a point at x, with falloff width wd. */
-    fun glintAt(x: Float, glintX: Float?, wd: Float): Float {
-        if (glintX == null) return 0f
-        val r = (x - glintX) / wd
-        return exp(-(r * r))
-    }
 }

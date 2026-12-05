@@ -194,7 +194,6 @@ internal class StoneFront {
 internal class StoneScratch {
     val outline = Path()
     val quad = Path()
-    val strip = Path()
     val trace = Path()
 
     val front = StoneFront()
@@ -278,7 +277,7 @@ internal class StoneScratch {
 
 internal class StoneLook(
     val yaw: Float, val pitch: Float, val beam: Color,
-    val depth: Float = 0.46f, val glint: Float = 0f, val glintX: Float = 0f, val lit: Float = 0f,
+    val depth: Float = 0.46f, val lit: Float = 0f,
     val solid: Boolean = false, val partDepth: FloatArray? = null, val floorY: Float? = null,
 )
 
@@ -290,7 +289,6 @@ private object Glass {
     val FLOOD_CLEAR = Color(0xFF7A5200).copy(alpha = 0f)
     val FLOOD_MID = Color(0xFF926200)
     val FLOOD_EDGE = Color(0xFFE8A61E)
-    val STRIP = Color(0xFFFFF4D6)
     val GOLD = Color(0xFFF1BF40)
     val DIM = Color(0xFFC8AAC8).copy(alpha = 0.22f)
     val FLASH = Color(0xFFFFE296)
@@ -396,7 +394,7 @@ internal fun DrawScope.drawStoneParts(
     // swap at far turns and a leg pops over the body.
     if (!look.solid) sortByDepth(order, scratch.partZ, 0, partCount)
 
-    val fl = GlassMath.clamp(pose.flash + look.glint * 0.8f)
+    val fl = GlassMath.clamp(pose.flash)
     val lit = look.lit
     val beamR = look.beam.red * 255f
     val beamG = look.beam.green * 255f
@@ -483,19 +481,6 @@ internal fun DrawScope.drawStoneParts(
     val pad = 2f * dp
     val washAt = Offset(x0 - pad, y0 - pad)
     val washSize = Size(x1 - x0 + 2f * pad, y1 - y0 + 2f * pad)
-    // The strip of light that walks across the plate, where it crosses this stone.
-    val strip = scratch.strip
-    val glint = look.glint > 0.01f
-    if (glint) {
-        val gx = look.glintX
-        strip.rewind()
-        strip.moveTo(gx - heightPx * 0.08f, y0 - pad)
-        strip.lineTo(gx + heightPx * 0.16f, y0 - pad)
-        strip.lineTo(gx - heightPx * 0.1f, y1 + pad)
-        strip.lineTo(gx - heightPx * 0.34f, y1 + pad)
-        strip.close()
-    }
-    val stripInk = Glass.STRIP.copy(alpha = GlassMath.clamp(0.32f * look.glint))
 
     val lw = max(dp, heightPx * 0.02f)
     val outline = scratch.outline
@@ -515,7 +500,6 @@ internal fun DrawScope.drawStoneParts(
         clipPath(outline) {
             drawRect(sheen, washAt, washSize)
             if (flood != null) drawRect(flood, washAt, washSize)
-            if (glint) drawPath(strip, stripInk)
         }
 
         // The bevel: gold low-right, the cool key light up-left.

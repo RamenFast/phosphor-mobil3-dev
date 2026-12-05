@@ -186,6 +186,7 @@ fun Console(
     settingsPullHost: PullGestureHost,
     onHeightChanged: (Int) -> Unit,
     chromeMoving: Boolean = false,
+    onBarHeld: (Boolean) -> Unit = {},
 ) {
     val view = LocalView.current
     val hasTransport = state.trackTitle != null
@@ -229,6 +230,8 @@ fun Console(
                 )
                 .stageChromeBounds(StageChromeBounds.Card.Console, chromeMoving)
                 .barPlate(bar, clock, p, style.panelAlphaScale, plate)
+                // A finger anywhere on the plate holds the bar up.
+                .barTouchWatch(onBarHeld)
                 // The play bar owns this deliberate upward reveal. Stage drags remain
                 // gain/orbit gestures, and horizontal seek scrubs keep their lane.
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),

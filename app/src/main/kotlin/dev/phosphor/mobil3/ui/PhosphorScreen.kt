@@ -263,10 +263,14 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
     }
 
-    // Console auto-hides after 4 s of no interaction (burn-in + clean stage).
-    LaunchedEffect(consoleShown, sheet, state.controlsVisibilityRevision) {
+    // Console auto-hides 4 s after the last finger leaves it (burn-in + clean stage). A
+    // finger resting on the bar holds it up, so a long scrub is never cut off under the thumb.
+    var barHeld by remember { mutableStateOf(false) }
+    LaunchedEffect(consoleShown, sheet, barHeld, state.controlsVisibilityRevision) {
         val revision = state.controlsVisibilityRevision
-        if (consoleShown && sheet == Sheet.NONE && !state.controlsAlwaysVisible) {
+        if (ControlsVisibilityPolicy.countsDown(
+                consoleShown, sheet != Sheet.NONE, barHeld, state.controlsAlwaysVisible,
+            )) {
             delay(4000)
             if (ControlsVisibilityPolicy.timeoutCanHide(
                     state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision,
@@ -556,6 +560,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     settingsPullHost = settingsPullHost,
                     onHeightChanged = { consoleHeightPx = it },
                     chromeMoving = transition.isRunning,
+                    onBarHeld = { barHeld = it },
                 )
             }
 
