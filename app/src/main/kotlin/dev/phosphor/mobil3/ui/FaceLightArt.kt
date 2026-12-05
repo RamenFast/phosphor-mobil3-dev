@@ -67,8 +67,8 @@ internal class RoomScratch {
     }
 
     private companion object {
-        // A cell asks for four: the line and its glow, lit and unlit.
-        const val STROKES = 6
+        // A cell asks for eight: the line and its three glow strokes, lit and unlit.
+        const val STROKES = 16
     }
 }
 
@@ -153,10 +153,12 @@ internal fun DrawScope.drawFaceTube(
     val width = (if (active) 1.3f else 1f) * dp
     val blur = (if (active) 6f else 2.5f) * dp
     clipPath(glass) {
-        drawPath(
-            wire, s.beam.copy(alpha = ink * GlassMath.glowAlpha(width, blur)),
-            style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-        )
+        for (g in 0 until GlassMath.GLOW_LAYERS) {
+            drawPath(
+                wire, s.beam.copy(alpha = ink * GlassMath.glowAlpha(width, blur, g)),
+                style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+            )
+        }
         drawPath(wire, s.beam.copy(alpha = ink), style = scratch.stroke(width))
     }
     if (banned) {
@@ -232,10 +234,12 @@ internal fun DrawScope.drawSwatch(
     }
     val width = 1.2f * dp
     val blur = (if (active) 6f else 3f) * dp
-    drawPath(
-        wire, colour.copy(alpha = GlassMath.glowAlpha(width, blur)),
-        style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        drawPath(
+            wire, colour.copy(alpha = GlassMath.glowAlpha(width, blur, g)),
+            style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+        )
+    }
     drawPath(wire, colour.copy(alpha = 1f), style = scratch.stroke(width))
 }
 
@@ -338,10 +342,12 @@ internal fun DrawScope.drawLegRule(box: Rect, u: Float, s: RoomSignal, alpha: Fl
     val ink = s.beam.copy(alpha = 0.9f * a)
     val width = 1.4f * dp
     val blur = RoomInk.BLUR * dp
-    drawLine(
-        ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)), Offset(xa, my), Offset(px, my),
-        GlassMath.glowWidth(width, blur), StrokeCap.Round,
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        drawLine(
+            ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)), Offset(xa, my), Offset(px, my),
+            GlassMath.glowWidth(width, blur, g), StrokeCap.Round,
+        )
+    }
     drawLine(ink, Offset(xa, my), Offset(px, my), width, StrokeCap.Round)
     beamDot(Offset(px, my), 4f * dp, ink, blur)
 }
@@ -386,10 +392,12 @@ private fun DrawScope.outline(left: Float, top: Float, right: Float, bottom: Flo
 private fun DrawScope.beamOutline(
     left: Float, top: Float, right: Float, bottom: Float, width: Float, ink: Color, blur: Float,
 ) {
-    outline(
-        left, top, right, bottom, GlassMath.glowWidth(width, blur),
-        ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)),
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        outline(
+            left, top, right, bottom, GlassMath.glowWidth(width, blur, g),
+            ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)),
+        )
+    }
     outline(left, top, right, bottom, width, ink)
 }
 

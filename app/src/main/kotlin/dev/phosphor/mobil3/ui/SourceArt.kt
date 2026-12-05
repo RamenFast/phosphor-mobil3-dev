@@ -111,8 +111,8 @@ internal class SourceScratch {
     }
 
     private companion object {
-        // The whole room asks for thirteen widths: every line and every glow under one.
-        const val STROKES = 16
+        // The whole room asks for some thirty widths: every line, and three glow strokes under each.
+        const val STROKES = 40
 
         // A cord's beads, a switch's knob and its contact, a card's corner.
         const val HALOS = 6
@@ -370,10 +370,12 @@ internal fun DrawScope.drawWhyRing(center: Offset, open: Boolean, s: RoomSignal)
         return
     }
     val blur = SourceInk.BLUR * dp
-    drawCircle(
-        s.beam.copy(alpha = 0.95f * GlassMath.glowAlpha(width, blur)), radius, center,
-        style = Stroke(GlassMath.glowWidth(width, blur)),
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        drawCircle(
+            s.beam.copy(alpha = 0.95f * GlassMath.glowAlpha(width, blur, g)), radius, center,
+            style = Stroke(GlassMath.glowWidth(width, blur, g)),
+        )
+    }
     drawCircle(s.beam.copy(alpha = 0.95f), radius, center, style = Stroke(width))
 }
 
@@ -478,19 +480,27 @@ internal fun DrawScope.drawEdgeCatch(
     val dp = 1.dp.toPx()
     val width = 1.6f * dp
     val blur = SourceInk.BLUR * dp
-    val wide = GlassMath.glowWidth(width, blur)
-    val faint = lit * GlassMath.glowAlpha(width, blur)
     val ink = s.beam.copy(alpha = 1f)
     // Each brush is laid out from (0, 0), so the cards share it; the draw's own alpha is the strength.
     translate(corner.x, corner.y) {
         if (down > 0f) {
             val brush = scratch.fall(true, down, ink)
-            drawLine(brush, Offset.Zero, Offset(0f, down), wide, StrokeCap.Round, alpha = faint)
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawLine(
+                    brush, Offset.Zero, Offset(0f, down), GlassMath.glowWidth(width, blur, g), StrokeCap.Round,
+                    alpha = lit * GlassMath.glowAlpha(width, blur, g),
+                )
+            }
             drawLine(brush, Offset.Zero, Offset(0f, down), width, StrokeCap.Round, alpha = lit)
         }
         if (along > 0f) {
             val brush = scratch.fall(false, along, ink)
-            drawLine(brush, Offset.Zero, Offset(along, 0f), wide, StrokeCap.Round, alpha = faint)
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawLine(
+                    brush, Offset.Zero, Offset(along, 0f), GlassMath.glowWidth(width, blur, g), StrokeCap.Round,
+                    alpha = lit * GlassMath.glowAlpha(width, blur, g),
+                )
+            }
             drawLine(brush, Offset.Zero, Offset(along, 0f), width, StrokeCap.Round, alpha = lit)
         }
     }
@@ -686,10 +696,12 @@ private fun DrawScope.sourceWash(box: Rect, ink: Color) {
 /** The line in [path], [width] wide, in [ink]. With a [blur], its glow lies under it. */
 private fun DrawScope.inkStroke(path: Path, ink: Color, width: Float, blur: Float, scratch: SourceScratch) {
     if (blur > 0f) {
-        drawPath(
-            path, ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)),
-            style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-        )
+        for (g in 0 until GlassMath.GLOW_LAYERS) {
+            drawPath(
+                path, ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)),
+                style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+            )
+        }
     }
     drawPath(path, ink, style = scratch.stroke(width))
 }
@@ -697,20 +709,24 @@ private fun DrawScope.inkStroke(path: Path, ink: Color, width: Float, blur: Floa
 /** The shape in [path], filled. With a [blur], it glows as a line [width] wide along its outline would. */
 private fun DrawScope.inkFill(path: Path, ink: Color, width: Float, blur: Float, scratch: SourceScratch) {
     if (blur > 0f) {
-        drawPath(
-            path, ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)),
-            style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-        )
+        for (g in 0 until GlassMath.GLOW_LAYERS) {
+            drawPath(
+                path, ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)),
+                style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+            )
+        }
     }
     drawPath(path, ink)
 }
 
 /** A straight line the beam writes, round at both ends, its glow under it. */
 private fun DrawScope.writtenLine(from: Offset, to: Offset, width: Float, ink: Color, blur: Float) {
-    drawLine(
-        ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)), from, to,
-        GlassMath.glowWidth(width, blur), StrokeCap.Round,
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        drawLine(
+            ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)), from, to,
+            GlassMath.glowWidth(width, blur, g), StrokeCap.Round,
+        )
+    }
     drawLine(ink, from, to, width, StrokeCap.Round)
 }
 
@@ -740,10 +756,12 @@ private fun DrawScope.sourceFrame(left: Float, top: Float, right: Float, bottom:
 private fun DrawScope.writtenFrame(
     left: Float, top: Float, right: Float, bottom: Float, width: Float, ink: Color, blur: Float,
 ) {
-    sourceFrame(
-        left, top, right, bottom, GlassMath.glowWidth(width, blur),
-        ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur)),
-    )
+    for (g in 0 until GlassMath.GLOW_LAYERS) {
+        sourceFrame(
+            left, top, right, bottom, GlassMath.glowWidth(width, blur, g),
+            ink.copy(alpha = ink.alpha * GlassMath.glowAlpha(width, blur, g)),
+        )
+    }
     sourceFrame(left, top, right, bottom, width, ink)
 }
 

@@ -178,10 +178,12 @@ private fun DrawScope.drawTv(
         val width = max(1.2f, scale) * dp
         val blur = 2f * dp
         clipPath(tube) {
-            drawPath(
-                wire, s.beam.copy(alpha = 0.55f * GlassMath.glowAlpha(width, blur)),
-                style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-            )
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawPath(
+                    wire, s.beam.copy(alpha = 0.55f * GlassMath.glowAlpha(width, blur, g)),
+                    style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+                )
+            }
             drawPath(wire, s.beam.copy(alpha = 0.55f), style = scratch.stroke(width))
             drawPath(
                 wire, ZoomDialMath.hot(s.beam, 0.5f).copy(alpha = 1f),
@@ -251,10 +253,12 @@ private fun DrawScope.drawTower(
                 val y = lamp.y + radius * sin(a)
                 if (i == 0) arc.moveTo(x, y) else arc.lineTo(x, y)
             }
-            drawPath(
-                arc, s.beam.copy(alpha = alpha * GlassMath.glowAlpha(width, blur)),
-                style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-            )
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawPath(
+                    arc, s.beam.copy(alpha = alpha * GlassMath.glowAlpha(width, blur, g)),
+                    style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+                )
+            }
             drawPath(arc, s.beam.copy(alpha = alpha), style = scratch.stroke(width))
         }
     }

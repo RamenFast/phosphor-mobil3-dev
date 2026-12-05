@@ -44,16 +44,30 @@ internal object GlassMath {
         return c * c * (3f - 2f * c)
     }
 
-    /** How much of a canvas shadowBlur the glow stroke under a line spans. */
-    const val GLOW_SPREAD = 0.5f
+    // ── A line's glow. The mock writes a line with a canvas shadowBlur under it: the line
+    //    again, blurred by a Gaussian half the blur wide. Here it is laid as three strokes
+    //    under the line, widest and faintest first, that step down along that same bell. One
+    //    wide stroke read as a second border around every lit key (Ben, 2026-12-05: "some
+    //    discrepencies, especially around the boarders and the design of the buttons"). ──
 
-    /** The width of the glow stroke under a line [width] wide, for a blur of [blur] px. */
-    fun glowWidth(width: Float, blur: Float): Float = width + GLOW_SPREAD * blur
+    const val GLOW_LAYERS = 3
 
-    /** The share of the line's alpha that stroke carries. */
-    fun glowAlpha(width: Float, blur: Float): Float {
-        val wide = glowWidth(width, blur)
-        return if (wide > 0f) width / wide else 1f
+    /** How far each layer reaches to either side of the line, in Gaussian widths. */
+    private val GLOW_REACH = floatArrayOf(2f, 1.2f, 0.6f)
+
+    /** What each layer adds, as a share of the bell's height at the line. */
+    private val GLOW_SHARE = floatArrayOf(0.278f, 0.389f, 0.289f)
+
+    /** √(2π) / 2: a line [width] wide blurred by [blur] is width / (this × blur) high at its middle. */
+    private const val GLOW_BELL = 1.2533f
+
+    /** The width of glow stroke [layer] under a line [width] wide, for a blur of [blur] px. */
+    fun glowWidth(width: Float, blur: Float, layer: Int): Float = width + GLOW_REACH[layer] * blur
+
+    /** The share of the line's alpha that stroke carries. A blur of nothing leaves the line itself. */
+    fun glowAlpha(width: Float, blur: Float, layer: Int): Float {
+        val height = if (blur > 0f) width / (GLOW_BELL * blur) else 1f
+        return GLOW_SHARE[layer] * min(1f, height)
     }
 }
 
@@ -271,7 +285,7 @@ internal class StoneScratch {
     }
 
     private companion object {
-        const val STROKES = 12
+        const val STROKES = 24
     }
 }
 
@@ -529,20 +543,24 @@ internal fun DrawScope.drawStoneParts(
         if (fl > 0.02f) {
             val width = lw * 1.2f
             val blur = 10f * dp * fl
-            drawPath(
-                outline, Glass.GOLD.copy(alpha = fl * GlassMath.glowAlpha(width, blur)),
-                style = Stroke(GlassMath.glowWidth(width, blur), cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawPath(
+                    outline, Glass.GOLD.copy(alpha = fl * GlassMath.glowAlpha(width, blur, g)),
+                    style = Stroke(GlassMath.glowWidth(width, blur, g), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
             drawPath(outline, Glass.FLASH.copy(alpha = fl), style = scratch.stroke(width))
         }
         // The glint that travels the bevel on a press.
         if (pose.live > 0f && stretchOf(scratch.trace, frontX, frontY, s0, n, pose.phase - 0.1f, pose.phase + 0.1f)) {
             val width = lw * 1.9f
             val blur = 12f * dp
-            drawPath(
-                scratch.trace, Glass.GOLD.copy(alpha = GlassMath.glowAlpha(width, blur)),
-                style = scratch.stroke(GlassMath.glowWidth(width, blur)),
-            )
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawPath(
+                    scratch.trace, Glass.GOLD.copy(alpha = GlassMath.glowAlpha(width, blur, g)),
+                    style = scratch.stroke(GlassMath.glowWidth(width, blur, g)),
+                )
+            }
             drawPath(scratch.trace, Glass.SPARK, style = scratch.stroke(width))
         }
     }

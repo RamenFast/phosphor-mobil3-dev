@@ -386,7 +386,10 @@ internal fun DoorMoon(
     }
     val pens = remember(d) {
         val blur = 11.5f * d
-        Triple(Stroke(1.2f * d), Stroke(1.5f * d), Stroke(GlassMath.glowWidth(1.5f * d, blur)))
+        Triple(
+            Stroke(1.2f * d), Stroke(1.5f * d),
+            Array(GlassMath.GLOW_LAYERS) { Stroke(GlassMath.glowWidth(1.5f * d, blur, it)) },
+        )
     }
     Canvas(
         modifier.offset((page.back.x - edge).dp, page.back.y.dp).size((page.back.w + edge).dp, page.back.h.dp)
@@ -427,10 +430,12 @@ internal fun DoorMoon(
         drawPath(half, DoorIcons.DARK.copy(alpha = 0.95f * fade))
         drawPath(half, beam.copy(alpha = (0.07f + 0.2f * back) * fade))
         val edge = 0.95f * fade
-        drawPath(
-            half, beam.copy(alpha = edge * GlassMath.glowAlpha(1.5f * d, 11.5f * d) * (0.8f + 0.4f * pulse)),
-            style = pens.third,
-        )
+        for (g in 0 until GlassMath.GLOW_LAYERS) {
+            drawPath(
+                half, beam.copy(alpha = edge * GlassMath.glowAlpha(1.5f * d, 11.5f * d, g) * (0.8f + 0.4f * pulse)),
+                style = pens.third[g],
+            )
+        }
         drawPath(half, beam.copy(alpha = edge), style = pens.second)
         val ix = mx + r * GlassOfDoors.MOON_ICON_IN
         brush.draw(
