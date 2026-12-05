@@ -13,6 +13,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,8 +38,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// The zoom dial: one live wire at the chrome's right edge, there only while a zoom
-// gesture runs. No ground plate, so the scope stays whole behind it. Its scale is a
+// The zoom dial: one live wire at the chrome's right edge, there while a finger zooms or
+// rests on the scope, and beside a bar a tap called up. No ground plate, so the scope stays whole behind it. Its scale is a
 // straight log tape: the value at the pointer is the zoom, larger values wait below.
 // The wire leans with the music's level and a pulse runs out along the ticks on each
 // beat; every stroke is the beam's own colour at some heat. One dial for the one-finger
@@ -51,6 +52,22 @@ internal object ZoomDialMath {
     /** The tape shows this far either side of the pointer, fading toward both ends. */
     const val HALF_SPAN_DP = 150f
     const val HIDE_AFTER_MS = 600L
+
+    /** Up while a finger zooms or rests on the scope, and beside a bar that a tap called up. */
+    fun up(zoomVisible: Boolean, rides: Boolean): Boolean = zoomVisible || rides
+
+    /**
+     * The dial rides with the bar a tap called up and leaves with it. A bar that never
+     * leaves would keep it lit for good, and a room or a sheet has the glass to itself.
+     */
+    fun rides(barShown: Boolean, barAlways: Boolean, covered: Boolean): Boolean =
+        barShown && !barAlways && !covered
+
+    /**
+     * The figure reads the measured zoom unless a finger is setting it. A finger resting
+     * under auto-gain is not setting it, so it watches the zoom move.
+     */
+    fun follows(held: Boolean, autoGain: Boolean): Boolean = !held || autoGain
     const val FIGURE_DP = 22f
     const val LABEL_DP = 9f
     const val POINTER_DP = 20f
@@ -186,13 +203,21 @@ internal class DialSignal {
 }
 
 @Composable
-fun ZoomDial(ribbon: RibbonState, p: Palette, level: () -> Float, modifier: Modifier = Modifier) {
+fun ZoomDial(
+    ribbon: RibbonState,
+    p: Palette,
+    level: () -> Float,
+    modifier: Modifier = Modifier,
+    rides: Boolean = false,
+) {
     val reduced = LocalReducedMotion.current
+    val up = ZoomDialMath.up(ribbon.zoomVisible, rides)
+    val upNow = rememberUpdatedState(up)
     val shown = animateFloatAsState(
-        targetValue = if (ribbon.zoomVisible) 1f else 0f,
+        targetValue = if (up) 1f else 0f,
         animationSpec = when {
             reduced -> snap()
-            ribbon.zoomVisible -> tween(140, easing = Motion.decelerate)
+            up -> tween(140, easing = Motion.decelerate)
             else -> tween(180)
         },
         label = "zoomDial",
@@ -204,7 +229,7 @@ fun ZoomDial(ribbon: RibbonState, p: Palette, level: () -> Float, modifier: Modi
             ribbon.zoomVisible = false
         }
     }
-    val composed by remember { derivedStateOf { ribbon.zoomVisible || shown.value > 0f } }
+    val composed by remember { derivedStateOf { upNow.value || shown.value > 0f } }
     if (!composed) return
 
     // The music is read only while the dial is up. Reduced motion holds the wire still.

@@ -314,6 +314,29 @@ class StageGesturePolicyTest {
         assertTrue(owner.indexOf("policy.rejectEdge()") < owner.indexOf("if (scopeFrame !="))
     }
 
+    @Test fun aThumbDownOnOpenScopeRaisesTheDialBeforeItMovesAndNowhereElse() {
+        assertTrue(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Apply))
+        assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Blocked))
+        assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Rebase))
+        // Chrome under the finger, the bottom band and unknown geometry are all Blocked.
+        assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(true, true)))
+        assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(false, false)))
+        assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().apply { rejectEdge() }.frame(true, false)))
+        assertTrue(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(true, false)))
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick")
+        // Judged on the first touch's own frame, after the top band has left and before any travel.
+        val raise = owner.indexOf("if (StageGesturePolicy.raisesDial(firstFrame)) ribbon.holdZoom(host.currentGain())")
+        assertTrue(raise > owner.indexOf("return@awaitEachGesture"))
+        assertTrue(raise > owner.indexOf("val firstFrame = policy.frame("))
+        assertTrue(raise < owner.indexOf("val event = awaitPointerEvent()", raise))
+        assertTrue(raise < owner.indexOf("try {"))
+        // A finger already down when the chrome settles gets it then, behind the scope guard.
+        val late = owner.indexOf("if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())")
+        assertTrue(late > owner.indexOf("if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply)"))
+        assertTrue(late < owner.indexOf("val a = pressed[0].position"))
+        assertTrue("ribbon.releaseZoom()" in owner.substringAfter("} finally {"))
+    }
+
     private fun source(path: String): String = phase8Source(path)
 }
 

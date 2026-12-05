@@ -88,6 +88,12 @@ internal object StageGesturePolicy {
 
     enum class ScopeFrame { Blocked, Rebase, Apply }
 
+    /**
+     * A finger on open scope raises the zoom dial, whether or not it ever moves. Chrome
+     * under the finger, the chrome's bottom band and unknown geometry raise nothing.
+     */
+    fun raisesDial(frame: ScopeFrame): Boolean = frame == ScopeFrame.Apply
+
     /** One instance per existing arbiter sequence. Edge rejection ends only at all-up. */
     class Sequence {
         var edgeRejected = false

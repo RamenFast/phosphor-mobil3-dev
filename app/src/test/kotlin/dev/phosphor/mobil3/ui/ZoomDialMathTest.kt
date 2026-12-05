@@ -238,6 +238,43 @@ class ZoomDialMathTest {
         assertEquals(25f, unit.logValueAt(1f, 0.1f, 25f))
     }
 
+    @Test fun aRestingThumbHoldsTheDialAndATapBringsItUpBesideTheBar() {
+        val ribbon = RibbonState()
+        ribbon.visible = true
+        ribbon.holdZoom(2.25f)
+        assertEquals(2.25f, ribbon.zoom)
+        assertTrue(ribbon.zoomVisible && ribbon.zoomHeld)
+        assertTrue(ribbon.visible, "a resting thumb does not wipe the lock note")
+        ribbon.releaseZoom()
+        assertTrue(ribbon.zoomVisible)
+        assertFalse(ribbon.zoomHeld)
+
+        // Up for a finger, up beside the bar, down with neither.
+        assertTrue(ZoomDialMath.up(zoomVisible = true, rides = false))
+        assertTrue(ZoomDialMath.up(zoomVisible = false, rides = true))
+        assertFalse(ZoomDialMath.up(zoomVisible = false, rides = false))
+        // It rides the bar a tap called up, not a bar that never leaves, not over a room or sheet.
+        assertTrue(ZoomDialMath.rides(barShown = true, barAlways = false, covered = false))
+        assertFalse(ZoomDialMath.rides(barShown = false, barAlways = false, covered = false))
+        assertFalse(ZoomDialMath.rides(barShown = true, barAlways = true, covered = false))
+        assertFalse(ZoomDialMath.rides(barShown = true, barAlways = false, covered = true))
+        // The figure is the measured zoom unless a finger is setting it.
+        assertTrue(ZoomDialMath.follows(held = false, autoGain = false))
+        assertTrue(ZoomDialMath.follows(held = false, autoGain = true))
+        assertTrue(ZoomDialMath.follows(held = true, autoGain = true))
+        assertFalse(ZoomDialMath.follows(held = true, autoGain = false))
+
+        val screen = phase8Source("ui/PhosphorScreen.kt")
+        assertTrue("if (ZoomDialMath.follows(ribbon.zoomHeld, state.autoGain)) ribbon.zoom = state.gain" in screen)
+        val call = screen.substringAfter("ZoomDial(\n").substringBefore("// Layer 2: sheets.")
+        assertTrue("rides = ZoomDialMath.rides(" in call)
+        assertTrue("consoleShown, state.controlsAlwaysVisible," in call)
+        assertTrue("sheet != Sheet.NONE || keyRoom != KeyRoom.NONE," in call)
+        val dial = phase8Source("ui/ZoomDial.kt")
+        assertTrue("val up = ZoomDialMath.up(ribbon.zoomVisible, rides)" in dial)
+        assertTrue("targetValue = if (up) 1f else 0f" in dial)
+    }
+
     @Test fun oneDialServesTheDragAndThePinchAndLeavesOnlyAfterTheFingersLift() {
         val gestures = phase8Source("ui/Gestures.kt")
         val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick")
@@ -261,6 +298,8 @@ class ZoomDialMathTest {
         // ground plate left to hide the scope.
         assertFalse(Regex("Color\\(0x|Color\\.(Black|White|Red)").containsMatchIn(dial))
         assertFalse("p.surface" in dial || "p.ink" in dial)
-        assertEquals(1, Regex("ZoomDial\\(ribbon, p, actions::dialLevel\\)").findAll(phase8Source("ui/PhosphorScreen.kt")).count())
+        val screen = phase8Source("ui/PhosphorScreen.kt")
+        assertEquals(1, Regex("ZoomDial\\(").findAll(screen).count())
+        assertTrue("ribbon, p, actions::dialLevel," in screen.substringAfter("ZoomDial("))
     }
 }

@@ -139,18 +139,23 @@ internal fun SeekRule(
     modifier: Modifier = Modifier,
     onReadout: (String?) -> Unit = {},
     onTap: (Offset) -> Boolean = { false },
+    playing: Boolean = false,
 ) {
     fun fmt(ms: Long): String {
         val s = ms / 1000
         return "%d:%02d".format(s / 60, s % 60)
     }
     var scrub by remember { mutableFloatStateOf(-1f) }
-    val frac =
-        if (scrub >= 0f) scrub
-        else if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
+    // The player reports twice a second; the head glides between reports on the bar's clock
+    // (Ben, 2026-12-05: "I notice the ticks along the way"). Read where the wire is drawn, so
+    // a frame of gliding redraws the wire and recomposes nothing.
+    val glide = remember { SeekGlide() }
     val wire = remember { Path() }
-    val readout = if (scrub >= 0f) "${fmt((frac * durationMs).toLong())}  /  ${fmt(durationMs)}" else null
-    SideEffect { onReadout(readout) }
+    val readout = if (scrub >= 0f) "${fmt((scrub * durationMs).toLong())}  /  ${fmt(durationMs)}" else null
+    SideEffect {
+        glide.report(positionMs, durationMs, playing, clock.now())
+        onReadout(readout)
+    }
     Box(
         modifier
             .height(SliderGeometry.HIT_LANE_DP.dp)
@@ -158,13 +163,17 @@ internal fun SeekRule(
                 durationMs = durationMs,
                 onScrub = { scrub = it },
                 onCommit = {
-                    if (durationMs > 0) onSeek((it * durationMs).toLong())
+                    if (durationMs > 0) {
+                        val to = (it * durationMs).toLong()
+                        glide.jump(to, clock.now())
+                        onSeek(to)
+                    }
                     scrub = -1f
                 },
                 onCancel = { scrub = -1f },
                 onTap = onTap,
             )
-            .seekWire(p, frac, bar, clock, reduced, wire),
+            .seekWire(p, { now -> if (scrub >= 0f) scrub else glide.fraction(now, !reduced) }, bar, clock, reduced, wire),
     )
 }
 
@@ -314,6 +323,7 @@ internal fun Console(
                 SeekRule(
                     p, state.positionMs, state.durationMs, onSeek, bar, clock, reduced,
                     Modifier.layoutId(BarSlot.Lane),
+                    playing = state.playing,
                     onReadout = { scrubReadout = it },
                     // The lane lies over the title so a drag that starts on the words still
                     // seeks. A tap on the words is the title's, when the title is a key.

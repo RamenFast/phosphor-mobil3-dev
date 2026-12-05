@@ -256,6 +256,10 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     var consoleHeightPx by remember { mutableIntStateOf(0) }
     var focusValue by remember { mutableFloatStateOf(0.3f) }
     val ribbon = remember { RibbonState() }
+    // The dial's figure is the measured zoom whenever no finger is setting it.
+    LaunchedEffect(state.gain, state.autoGain, ribbon.zoomHeld) {
+        if (ZoomDialMath.follows(ribbon.zoomHeld, state.autoGain)) ribbon.zoom = state.gain
+    }
     val stageGeometry = remember { StageGeometry() }
     val currentActions by rememberUpdatedState(actions)
     val revealScope = rememberCoroutineScope()
@@ -624,9 +628,16 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 )
             }
 
-            // The zoom dial comes in from the chrome's right edge, over the console, only
-            // while a zoom gesture runs. It takes no touches.
-            ZoomDial(ribbon, p, actions::dialLevel)
+            // The zoom dial comes in from the chrome's right edge, over the console: while a
+            // finger zooms or rests on the scope, and beside a bar a tap called up. It takes
+            // no touches.
+            ZoomDial(
+                ribbon, p, actions::dialLevel,
+                rides = ZoomDialMath.rides(
+                    consoleShown, state.controlsAlwaysVisible,
+                    sheet != Sheet.NONE || keyRoom != KeyRoom.NONE,
+                ),
+            )
 
             // Layer 2: sheets. Under UI PLACEMENT lock a sideways-held phone presents
             // the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —

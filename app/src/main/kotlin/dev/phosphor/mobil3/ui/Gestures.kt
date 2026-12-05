@@ -261,6 +261,13 @@ class RibbonState {
         visible = false
     }
 
+    /** A finger rests on open scope: the dial comes up with the zoom as it stands, and stays. */
+    fun holdZoom(gain: Float) {
+        zoom = gain
+        zoomVisible = true
+        zoomHeld = true
+    }
+
     /** The fingers are up: the dial may leave after its pause. */
     fun releaseZoom() {
         if (!zoomHeld) return
@@ -320,10 +327,13 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
             val policy = StageGesturePolicy.Sequence()
             if (firstInBand) policy.rejectEdge()
             val firstPoints = listOfNotNull(physicalOrigin)
-            policy.frame(
+            val firstFrame = policy.frame(
                 physicalOrigin != null && physicalRoot != null,
                 host.chromeBlocks(firstPoints, SystemClock.uptimeMillis()),
             )
+            // A thumb down on open scope raises the dial at once. Still or moving, it stays
+            // up for as long as the thumb does (Ben, 2026-12-05: "even if it's in the same spot").
+            if (StageGesturePolicy.raisesDial(firstFrame)) ribbon.holdZoom(host.currentGain())
             var bottomChromeActive = false
             var finishedNormally = false
             val velocity = VelocityTracker().apply {
@@ -392,6 +402,9 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 }
 
                 if (pressed.size >= 2 && (mode == 0 || mode == 1)) {
+                    // A pinch starts from the view as it stands now: auto-gain may have moved
+                    // it under a finger that was resting.
+                    if (mode == 0) gain = host.currentGain()
                     mode = 2
                     pinchScale.reset()
                 }
@@ -407,6 +420,8 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     }
                     continue
                 }
+                // The scope came clear under a finger already down: the dial is owed now.
+                if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())
                 if (pressed.size >= 2) {
                     val a = pressed[0].position
                     val b = pressed[1].position
@@ -434,6 +449,8 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     if (mode == 0 && (abs(delta.x) > slop || abs(delta.y) > slop)) {
                         mode = 1
                         origin = ch.position
+                        // The same for a drag: it takes over from the zoom the dial is showing.
+                        gain = host.currentGain()
                         continue
                     }
                     if (mode == 1 && ch.positionChanged()) {

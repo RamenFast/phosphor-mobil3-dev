@@ -142,9 +142,10 @@ internal object BarLayout {
     const val SIDE_MIN_W = 560f
     const val SIDE_DOOR_SCALE = 1.27f
 
-    // Upright: the strip on top, one row of keys under it.
+    // Upright: the strip on top, one row of keys under it. The strip starts at the plate's
+    // top edge, so the title has the same air over it as in the sideways notch.
     const val UP_CUT = 14f
-    const val UP_STRIP_TOP = 4f
+    const val UP_STRIP_TOP = 0f
     const val UP_KEYS_TOP = 44f
     const val UP_UNDER = 8f
     const val UP_MIN_W = 316f

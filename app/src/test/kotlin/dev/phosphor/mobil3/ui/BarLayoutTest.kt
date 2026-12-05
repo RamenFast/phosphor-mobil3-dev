@@ -115,6 +115,21 @@ class BarLayoutTest {
         }
     }
 
+    @Test fun theTitleHasTheSameAirOverItUprightAndSideways() {
+        for (w in uprightWidths) {
+            val up = BarLayout.plan(BarProfile.Upright, w, true, true, true, true)
+            // Upright the plate's top edge is the strip's top.
+            assertEquals(BarLayout.TITLE_TOP, up.title!!.y, name(up))
+        }
+        for (w in sidewaysWidths) {
+            val side = BarLayout.plan(BarProfile.Sideways, w, true, true, true, true)
+            // Sideways the edge over the title is the floor of the notch between the shoulders.
+            val notchFloor = side.height - BarLayout.STRIP_H
+            assertEquals(notchFloor, side.outline[7], name(side))
+            assertEquals(BarLayout.TITLE_TOP, side.title!!.y - notchFloor, name(side))
+        }
+    }
+
     @Test fun aKeyTheSourceCannotServeLeavesItsPlaceEmptyAndMovesNothing() {
         for (profile in BarProfile.entries) {
             val w = if (profile == BarProfile.Upright) 336f else 700f

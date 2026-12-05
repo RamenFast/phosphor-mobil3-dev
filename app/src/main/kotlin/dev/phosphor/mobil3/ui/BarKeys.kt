@@ -504,7 +504,7 @@ internal fun DoorKey(
 
 internal fun Modifier.seekWire(
     p: Palette,
-    fraction: Float,
+    fraction: (Float) -> Float,
     bar: BarState,
     clock: BarClock,
     reduced: Boolean,
@@ -513,12 +513,12 @@ internal fun Modifier.seekWire(
     val geometry = SliderGeometry(size.width, density)
     val plan = bar.plan ?: return@drawBehind
     val strip = plan.strip ?: return@drawBehind
-    clock.read()
+    val now = clock.read()
     val d = 1.dp.toPx()
     val y = (plan.wireY - strip.y) * d
     val x0 = geometry.start
     val x1 = geometry.end
-    val head = geometry.xAt(fraction)
+    val head = geometry.xAt(fraction(now))
     val ink = p.ink
     val beam = sliderAccent(p)
     val env = if (reduced) 0f else bar.signal.env

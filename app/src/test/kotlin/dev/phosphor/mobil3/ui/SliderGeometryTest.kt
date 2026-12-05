@@ -60,11 +60,11 @@ class SliderGeometryTest {
     @Test fun realRulesUseSharedGeometryAndOneRecognizerNotAnOverlayTapHandler() {
         val console = phase9Source("ui/Console.kt").substringAfter("fun SeekRule(").substringBefore("fun Console(")
         assertTrue(".height(SliderGeometry.HIT_LANE_DP.dp)" in console)
-        assertTrue(".seekWire(p, frac, bar, clock, reduced, wire)" in console)
+        assertTrue(".seekWire(p, { now -> if (scrub >= 0f) scrub else glide.fraction(now, !reduced) }, bar, clock, reduced, wire)" in console)
         // The wire is drawn on the same inset track the gesture reads.
         val wire = phase9Source("ui/BarKeys.kt").substringAfter("internal fun Modifier.seekWire(").substringBefore("internal val TitleCapRoom")
         assertTrue("val geometry = SliderGeometry(size.width, density)" in wire)
-        assertTrue("val head = geometry.xAt(fraction)" in wire)
+        assertTrue("val head = geometry.xAt(fraction(now))" in wire)
         assertTrue("onTap = onTap," in console)
         assertTrue(".consoleSeekGesture(" in console)
         assertTrue("onCancel = { scrub = -1f }" in console)
