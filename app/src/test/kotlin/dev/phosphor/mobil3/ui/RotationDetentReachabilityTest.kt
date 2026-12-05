@@ -197,7 +197,7 @@ class RotationDetentReachabilityTest {
         assertTrue(screen.contains("val currentUiLocked = rememberUpdatedState(uiLocked)"))
         assertTrue(screen.contains("val settingsPullHost = remember(settingsReveal) {"))
         val host = screen.substringAfter("val settingsPullHost = remember(settingsReveal) {")
-            .substringBefore("val overflowPullHost")
+            .substringBefore("CompositionLocalProvider(")
         assertTrue(host.contains("object : PullGestureHost"))
         val begin = host.substringAfter("override fun begin() {").substringBefore("override fun dragBy(")
         assertTrue(begin.contains("if (currentChromeLandscape.value && currentUiLocked.value)"))

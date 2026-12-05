@@ -5,7 +5,7 @@ import androidx.compose.ui.geometry.Rect
 
 /** Numeric geometry only. Compose owns coordinate conversion and monotonic timestamps. */
 internal class StageChromeBounds {
-    enum class Card { Console, Sheet, Overflow }
+    enum class Card { Console, Sheet }
 
     private class Slot {
         var owner: Any? = null

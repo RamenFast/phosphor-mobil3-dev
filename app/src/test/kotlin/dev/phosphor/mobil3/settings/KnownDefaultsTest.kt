@@ -240,9 +240,9 @@ class KnownDefaultsTest {
             assertTrue(screen.contains("override fun $action(on: Boolean) = actions.$action(on)"), "$key action adapter")
         }
         val console = source("ui/Console.kt")
-        assertEquals(1, Regex(Regex.escape("AUTO PiP · ")).findAll(console).count())
-        assertTrue(console.contains("onClick = onPipAutoEnter"))
-        assertTrue(screen.contains("onPipAutoEnter = { actions.setPipAutoEnter(!state.pipAutoEnter) }"))
+        // The bar carries no quick toggles at all: every one of these lives in SETTINGS only.
+        assertFalse(console.contains("AUTO PiP"))
+        assertFalse(console.contains("pipAutoEnter"))
         for (field in listOf("controlsAlwaysVisible", "gridData", "doubleTapPlayback", "lingerBackground")) {
             assertFalse(console.contains("!state.$field"), "$field has no quick toggle")
         }

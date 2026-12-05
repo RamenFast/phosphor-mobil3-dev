@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -127,67 +126,12 @@ fun Modifier.playBarSwipeUp(
   }
 }
 
-/**
- * S9 owns tap and upward pull in one detector, consuming only once the pull wins.
- * Initial-pass consumption prevents the enclosing play-bar door from opening SETTINGS.
- */
-@Composable
-fun Modifier.overflowHandleGesture(
-    pullHost: PullGestureHost,
-    onTap: () -> Unit,
-    onPressed: (Boolean) -> Unit,
-): Modifier {
-  val currentTap by rememberUpdatedState(onTap)
-  val currentPressed by rememberUpdatedState(onPressed)
-  return pointerInput(pullHost) {
-    val slop = viewConfiguration.touchSlop
-    awaitEachGesture {
-        val first = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        currentPressed(true)
-        val origin = first.position
-        val velocity = VelocityTracker().apply {
-            addPosition(first.uptimeMillis, first.position)
-        }
-        var pulling = false
-        var disqualifiedTap = false
-        var finishedNormally = false
-        try {
-            while (true) {
-                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                val change = event.changes.firstOrNull() ?: break
-                velocity.addPosition(change.uptimeMillis, change.position)
-                if (!change.pressed) {
-                    finishedNormally = true
-                    break
-                }
-                val travel = change.position - origin
-                if (!pulling && travel.getDistance() > slop) disqualifiedTap = true
-                if (!pulling && travel.y < -slop && abs(travel.y) > abs(travel.x) * 1.25f) {
-                    pulling = true
-                    pullHost.begin()
-                    pullHost.dragBy((-travel.y - slop).coerceAtLeast(0f))
-                    change.consume()
-                } else if (pulling && change.positionChanged()) {
-                    pullHost.dragBy(-(change.position.y - change.previousPosition.y))
-                    change.consume()
-                }
-            }
-        } finally {
-            currentPressed(false)
-            when {
-                pulling && finishedNormally -> pullHost.release(velocity.calculateVelocity().y)
-                pulling -> pullHost.cancel()
-                finishedNormally && !disqualifiedTap -> currentTap()
-            }
-        }
-    }
-  }
-}
-
 // The seek rule is a console child, never a stage shortcut. It waits for a
 // horizontal-dominant classification before publishing any scrub value; crossing
 // vertical slop first rejects the whole sequence, so a settings-door pull cannot
-// skip toward the end as it passes over the timeline.
+// skip toward the end as it passes over the timeline. A tap is first offered to
+// [onTap], with where it landed in the lane: a caller that takes it (the title over
+// the console's wire is a key) answers true, and nothing is sought.
 @Composable
 fun Modifier.consoleSeekGesture(
     durationMs: Long,
@@ -195,11 +139,13 @@ fun Modifier.consoleSeekGesture(
     onCommit: (Float) -> Unit,
     onCancel: () -> Unit,
     onStart: (Float) -> Unit = {},
+    onTap: (Offset) -> Boolean = { false },
 ): Modifier {
     val currentScrub by rememberUpdatedState(onScrub)
     val currentCommit by rememberUpdatedState(onCommit)
     val currentCancel by rememberUpdatedState(onCancel)
     val currentStart by rememberUpdatedState(onStart)
+    val currentTap by rememberUpdatedState(onTap)
     return pointerInput(durationMs) {
         if (durationMs <= 0L) return@pointerInput
         val slop = viewConfiguration.touchSlop
@@ -229,6 +175,10 @@ fun Modifier.consoleSeekGesture(
                         }
                     }
                     if (pressed.isEmpty()) {
+                        if (ownership == 0 && change != null && currentTap(origin)) {
+                            change.consume()
+                            break
+                        }
                         if (ownership != 2 && change != null) {
                             if (!started) currentStart(geometry.fractionAt(origin.x))
                             fraction = geometry.fractionAt(change.position.x)

@@ -40,7 +40,7 @@ class ControlsVisibilityPolicyTest {
         assertFalse("consoleVisible = !consoleVisible" in screen)
         assertEquals(3, Regex("ControlsVisibilityPolicy.afterHide\\(state.controlsAlwaysVisible\\)").findAll(screen).count())
         assertTrue("ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)" in screen)
-        assertTrue("LaunchedEffect(consoleShown, sheet, overflowComposed, state.controlsVisibilityRevision)" in screen)
+        assertTrue("LaunchedEffect(consoleShown, sheet, state.controlsVisibilityRevision)" in screen)
         assertTrue("state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision" in screen)
         assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
         assertTrue("sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible" in screen)
@@ -83,9 +83,12 @@ class ControlsVisibilityPolicyTest {
         assertFalse("Mono(\"VOL\"" in console)
         assertFalse("DragRuleInline" in phase9Source("ui/Controls.kt"))
         assertTrue(".onSizeChanged { onHeightChanged(it.height) }" in console)
-        assertTrue("FlatKey(\"MODE\"" in console)
-        assertTrue("FlatKey(\"SRC\"" in console)
-        assertTrue("OverflowHandleKey(" in console)
+        // The three doors are keys on the plate: the TV, the tower, the faders.
+        for (door in listOf("Tv", "Tower", "Faders")) {
+            assertTrue("StoneKind.$door, BarSeat.$door, bar, clock, p, reduced" in console, door)
+            assertTrue("Modifier.layoutId(BarSlot.$door)" in console, door)
+        }
+        for (gone in listOf("FlatKey(", "OverflowHandleKey(", "OverflowPopout")) assertFalse(gone in console, gone)
         val tick = activity.substringAfter("private val uiTick = object : Runnable {")
             .substringBefore("override fun onNewIntent(")
         val run = tick.substringAfter("override fun run() {").trimStart()
@@ -95,22 +98,12 @@ class ControlsVisibilityPolicyTest {
         assertEquals(1, Regex("tick.removeCallbacks\\(uiTick\\)").findAll(activity).count())
     }
 
-    @Test fun viewportUsesRemainingSafeHeightWithoutShrinkingSliderLanes() {
-        for (density in listOf(1f, 2.625f, 3f)) {
-            // 360dp frame, 24dp safe top, 200dp measured titled/seekable console, 8dp gap.
-            val viewport = OverflowPopoutPolicy.viewportHeight(336f * density, 200f * density, 8f * density)
-            assertEquals(128f * density, viewport, 0.001f)
-            assertEquals(360f * density, viewport + (24f + 200f + 8f) * density, 0.001f)
-            assertEquals(44, SliderGeometry.HIT_LANE_DP)
-        }
-        assertEquals(578f, OverflowPopoutPolicy.viewportHeight(776f, 190f, 8f))
-        assertEquals(78f, OverflowPopoutPolicy.viewportHeight(336f, 250f, 8f))
-        assertEquals(0f, OverflowPopoutPolicy.viewportHeight(198f, 200f, 8f))
-        assertEquals(0f, OverflowPopoutPolicy.viewportHeight(0f, 0f, 8f))
+    @Test fun sliderLanesKeepTheirFullHeight() {
+        assertEquals(44, SliderGeometry.HIT_LANE_DP)
     }
 
     @Test fun consoleReportsOccupiedHeightBeforeInsetsAndMargins() {
-        // Producer wiring is checked separately from the numeric viewport consumer.
+        // Producer wiring: the bottom-edge pull measures its handoff against this height.
         // This does not execute Compose measurement or Android insets.
         val outer = phase9Source("ui/Console.kt").substringAfter("fun Console(")
             .substringBefore("contentAlignment = Alignment.BottomCenter")
@@ -119,26 +112,16 @@ class ControlsVisibilityPolicyTest {
         val margin = outer.indexOf(".padding(start = Dim.cardMarginH")
         assertTrue(observer >= 0 && insets > observer && margin > insets)
         assertEquals(1, Regex("onHeightChanged\\(it.height\\)").findAll(outer).count())
-        for (density in listOf(1f, 2.625f, 3f)) {
-            for (bottomInset in listOf(0f, 24f, 48f)) {
-                val occupied = (190f + 10f + bottomInset) * density
-                val gap = 8f * density
-                val viewport = OverflowPopoutPolicy.viewportHeight(336f * density, occupied, gap)
-                val consoleTop = 360f * density - occupied
-                val popoutBottom = 24f * density + viewport
-                assertEquals(gap, consoleTop - popoutBottom, 0.001f)
-            }
-        }
     }
 
     @Test fun safeInsetsFollowEveryCounterclockwiseChromeQuadrant() {
         val physical = listOf(11, 23, 37, 49)
-        assertEquals(physical, OverflowPopoutPolicy.rotatedInsets(physical, 0))
-        assertEquals(listOf(49, 11, 23, 37), OverflowPopoutPolicy.rotatedInsets(physical, 1))
-        assertEquals(listOf(37, 49, 11, 23), OverflowPopoutPolicy.rotatedInsets(physical, 2))
-        assertEquals(listOf(23, 37, 49, 11), OverflowPopoutPolicy.rotatedInsets(physical, 3))
-        assertEquals(physical, OverflowPopoutPolicy.rotatedInsets(physical, 4))
-        assertEquals(listOf(23, 37, 49, 11), OverflowPopoutPolicy.rotatedInsets(physical, -1))
+        assertEquals(physical, ChromeInsetPolicy.rotatedInsets(physical, 0))
+        assertEquals(listOf(49, 11, 23, 37), ChromeInsetPolicy.rotatedInsets(physical, 1))
+        assertEquals(listOf(37, 49, 11, 23), ChromeInsetPolicy.rotatedInsets(physical, 2))
+        assertEquals(listOf(23, 37, 49, 11), ChromeInsetPolicy.rotatedInsets(physical, 3))
+        assertEquals(physical, ChromeInsetPolicy.rotatedInsets(physical, 4))
+        assertEquals(listOf(23, 37, 49, 11), ChromeInsetPolicy.rotatedInsets(physical, -1))
     }
 
     @Test fun appliedSafeDrawingPolicyMapsAsymmetricPhysicalEdgesInAllQuadrants() {
@@ -151,7 +134,7 @@ class ControlsVisibilityPolicyTest {
             assertEquals(expected[quadrant], ChromeInsetPolicy.safeInsets(
                 physical, CornerRadii(), 16f, 6f, quadrant,
             ))
-            assertEquals(expected[quadrant], OverflowPopoutPolicy.rotatedInsets(physical, quadrant))
+            assertEquals(expected[quadrant], ChromeInsetPolicy.rotatedInsets(physical, quadrant))
         }
     }
 
@@ -210,7 +193,6 @@ class ControlsVisibilityPolicyTest {
         val console = phase9Source("ui/Console.kt")
         assertTrue(console.contains("chromeSafeDrawingInsets(16.dp, 6.dp)"))
         assertTrue(console.contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))
-        assertTrue(console.contains("ChromeInsetPolicy.rotatedInsets(physical, quadrant)"))
         val insets = phase9Source("ui/Insets.kt")
         assertTrue(insets.contains("LocalChromeInsetQuadrant = compositionLocalOf { 0 }"))
         assertTrue(insets.contains("appliedQuadrant: Int = LocalChromeInsetQuadrant.current"))
@@ -224,62 +206,5 @@ class ControlsVisibilityPolicyTest {
         assertTrue(insets.contains("view.addOnLayoutChangeListener(listener)"))
         assertTrue(insets.contains("onDispose { view.removeOnLayoutChangeListener(listener) }"))
         // Source-only propagation guard, not Compose measurement or Android RTL/cutout execution.
-    }
-
-    @Test fun dismissalReversalConsumesOnlyDisplacementAndRetainsExistingCloseThreshold() {
-        assertEquals(0f, OverflowPopoutPolicy.reverseDelta(-20f, 0f))
-        assertEquals(0f, OverflowPopoutPolicy.reverseDelta(20f, 12f))
-        assertEquals(-7f, OverflowPopoutPolicy.reverseDelta(-7f, 12f))
-        assertEquals(-12f, OverflowPopoutPolicy.reverseDelta(-20f, 12f))
-        assertFalse(OverflowPopoutPolicy.shouldClose(0f, 128f))
-        assertFalse(OverflowPopoutPolicy.shouldClose(40f, 100f))
-        assertTrue(OverflowPopoutPolicy.shouldClose(40.1f, 100f))
-        assertTrue(OverflowPopoutPolicy.shouldClose(128f, 128f))
-        assertFalse(OverflowPopoutPolicy.shouldClose(1f, 0f))
-    }
-
-    @Test fun allQuickContentSharesOneBoundedScrollOwnerBeforeTopRemainderDismissal() {
-        val popout = phase9Source("ui/Console.kt").substringAfter("fun OverflowPopout(")
-            .substringBefore("// One quick-settings cell")
-        assertEquals(1, Regex("rememberScrollState\\(").findAll(popout).count())
-        assertEquals(1, Regex("\\.verticalScroll\\(scroll\\)").findAll(popout).count())
-        assertTrue(".heightIn(max = maxHeight)" in popout)
-        assertTrue(".nestedScroll(dismissScroll)\n            .verticalScroll(scroll)\n            .padding(Dim.popoutPad)" in popout)
-        assertFalse("pointerInput" in popout)
-        assertFalse("detectVerticalDragGestures" in popout)
-        val content = popout.substringAfter(".padding(Dim.popoutPad)")
-        for (action in listOf("onPictureInPicture", "onLight", "onRoom", "onSettings", "onFps", "onHud", "onGrid", "onPipAutoEnter")) {
-            assertTrue(action in content, action)
-        }
-        assertTrue("AUTO PiP" in content)
-        assertTrue("source != NestedScrollSource.UserInput || available.y <= 0f || scroll.canScrollBackward" in popout)
-        assertTrue("OverflowPopoutPolicy.reverseDelta(available.y, dismissPx)" in popout)
-        assertTrue("override suspend fun onPreFling" in popout)
-        assertTrue("if (!dragging) return Velocity.Zero" in popout)
-        assertTrue("OverflowPopoutPolicy.shouldClose(dismissPx, heightPx.toFloat())" in popout)
-        assertTrue("currentClose()" in popout)
-        assertTrue("reveal.settleTo(true, currentStyle, currentReduced)" in popout)
-        assertTrue("rememberUpdatedState(onRequestClose)" in popout)
-        assertTrue("StageChromeBounds.Card.Overflow" in popout)
-        assertTrue("reveal.setTravelPx(it.height.toFloat())" in popout)
-    }
-
-    @Test fun popoutMeasuresInsideRotatedFrameAndKeepsAnchoringAndSingleScreenClosePath() {
-        val screen = phase9Source("ui/PhosphorScreen.kt")
-        val popout = screen.substringAfter("// The ⋯ overflow popout").substringBefore("// Layer 2: sheets")
-        assertTrue(screen.indexOf(".uprightRotate(chromeQuadrant)") < screen.indexOf("// The ⋯ overflow popout"))
-        assertTrue("chromeSafeDrawingInsets(0.dp, 0.dp, appliedQuadrant = 0)" in popout)
-        assertTrue("OverflowPopoutPolicy.rotatedInsets(" in popout)
-        assertTrue("chromeQuadrant," in popout)
-        assertTrue("BoxWithConstraints(" in popout)
-        assertTrue(".windowInsetsPadding(WindowInsets(left = insets[0], top = insets[1], right = insets[2]))" in popout)
-        assertTrue("maxHeight.value, consoleHeight.value, Dim.popoutGap.value" in popout)
-        assertTrue("Box(Modifier.padding(bottom = consoleHeight + Dim.popoutGap))" in popout)
-        assertTrue("maxHeight = viewportHeight" in popout)
-        assertTrue("onPictureInPicture = { actions.enterPictureInPicture() }" in popout)
-        assertTrue("onPipAutoEnter = { actions.setPipAutoEnter(!state.pipAutoEnter) }" in popout)
-        assertTrue("onRequestClose = { closeOverflow(Sheet.NONE) }" in popout)
-        assertTrue("BackHandler(enabled = overflowComposed) { closeOverflow(Sheet.NONE) }" in screen)
-        assertTrue("!overflowComposed && !state.controlsAlwaysVisible" in screen)
     }
 }

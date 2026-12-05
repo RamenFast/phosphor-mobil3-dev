@@ -25,7 +25,6 @@ class BrightnessRetirementTest {
         assertTrue(File(ui, "Motion.kt").readText().contains("class PullRevealState("))
         val screen = File(ui, "PhosphorScreen.kt").readText()
         assertTrue(screen.contains("val settingsReveal = remember(revealScope) { PullRevealState(revealScope) }"))
-        assertTrue(screen.contains("val overflowReveal = remember(revealScope) { PullRevealState(revealScope) }"))
         assertTrue(File(ui, "Gestures.kt").readText().contains("host.beginBottomChromePull()"))
     }
 

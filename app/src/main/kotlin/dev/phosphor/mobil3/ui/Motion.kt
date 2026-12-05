@@ -32,7 +32,7 @@ object Motion {
 }
 
 /**
- * One-dimensional, finger-tracked reveal shared by the play-bar sheet door and S9 menu.
+ * One-dimensional, finger-tracked reveal for the play-bar sheet door.
  *
  * Pointer-input scopes may only call the synchronous methods here. Animatable work is
  * serialized onto the real composition scope, preserving the restricted-scope law that

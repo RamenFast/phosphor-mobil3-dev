@@ -1,0 +1,274 @@
+package dev.phosphor.mobil3.ui
+
+import org.junit.Test
+import kotlin.math.abs
+import kotlin.test.*
+
+/** The bar's numbers, computed by the production layout. Not Compose measurement. */
+class BarLayoutTest {
+    private val uprightWidths = listOf(336f, 364f, 388f, 428f, 600f)
+    private val sidewaysWidths = listOf(560f, 640f, 700f, 756f, 812f)
+
+    private fun plans(strip: Boolean = true): List<BarPlan> =
+        uprightWidths.map { BarLayout.plan(BarProfile.Upright, it, true, true, true, strip) } +
+            sidewaysWidths.map { BarLayout.plan(BarProfile.Sideways, it, true, true, true, strip) }
+
+    private fun name(p: BarPlan) = "${p.profile} ${p.width}"
+
+    @Test fun everyFingerTargetIsAtLeastFortyFourDpBothWaysInBothProfiles() {
+        assertEquals(44f, BarLayout.MIN_TOUCH)
+        for (strip in listOf(true, false)) for (p in plans(strip)) {
+            for (seat in BarSeat.entries) {
+                val t = assertNotNull(p.touch(seat), "${name(p)} $seat")
+                assertTrue(t.w >= BarLayout.MIN_TOUCH, "${name(p)} $seat is ${t.w} wide")
+                assertTrue(t.h >= BarLayout.MIN_TOUCH, "${name(p)} $seat is ${t.h} tall")
+            }
+            p.strip?.let {
+                assertTrue(it.h >= BarLayout.MIN_TOUCH, "${name(p)} strip is ${it.h} tall")
+                assertTrue(it.w >= 100f, "${name(p)} strip is ${it.w} wide")
+            }
+        }
+        assertEquals(SliderGeometry.HIT_LANE_DP.toFloat(), BarLayout.STRIP_TOUCH)
+    }
+
+    @Test fun noTwoTargetsShareGlassAndNoneHangsOffThePlate() {
+        for (strip in listOf(true, false)) for (p in plans(strip)) {
+            val boxes = BarSeat.entries.map { it.name to p.touch(it)!! } + listOfNotNull(p.strip?.let { "strip" to it })
+            for ((i, a) in boxes.withIndex()) {
+                assertTrue(a.second.x >= 0f && a.second.right <= p.width + 0.001f, "${name(p)} ${a.first} x")
+                assertTrue(a.second.y >= 0f && a.second.bottom <= p.height + 0.001f, "${name(p)} ${a.first} y")
+                for (b in boxes.drop(i + 1)) {
+                    assertFalse(a.second.overlaps(b.second), "${name(p)} ${a.first} over ${b.first}")
+                }
+            }
+            for (seat in BarSeat.entries) {
+                val k = p.key(seat)!!
+                val t = p.touch(seat)!!
+                assertTrue(t.x <= k.x && t.right >= k.right - 0.001f, "${name(p)} $seat touch narrower than its key")
+                assertTrue(t.y <= k.y && t.bottom >= k.bottom, "${name(p)} $seat touch shorter than its key")
+                assertSame(seat, p.seatAt(k.cx, k.cy))
+            }
+            p.quiet?.let { q ->
+                assertNull(p.seatAt(q.cx, q.cy), "${name(p)}: the quiet square answers to a key")
+            }
+        }
+    }
+
+    @Test fun theUprightRowFitsAPhoneThreeHundredSixtyDpWideWithEveryKeyShown() {
+        // 360 dp of screen less the card's 12 dp margin on each side.
+        val p = BarLayout.plan(BarProfile.Upright, 336f, true, true, true, true)
+        val order = listOf(BarSeat.Tv, BarSeat.Tower, BarSeat.Prev, BarSeat.Play, BarSeat.Next, BarSeat.Faders)
+        for ((a, b) in order.zipWithNext()) {
+            assertTrue(p.key(a)!!.right <= p.key(b)!!.x, "$a runs into $b")
+        }
+        assertTrue(p.key(BarSeat.Faders)!!.right <= 336f)
+        assertEquals(46f, p.key(BarSeat.Play)!!.w)
+        assertEquals(98f, p.height)
+        // The quiet square keeps a place there: the faders give 6 dp of edge glass for it.
+        assertEquals(336f - 5f, p.key(BarSeat.Faders)!!.right)
+        assertTrue(p.quiet!!.w >= BarLayout.QUIET_MIN_W)
+        assertTrue(p.quiet!!.x >= p.key(BarSeat.Next)!!.right && p.quiet!!.right <= p.key(BarSeat.Faders)!!.x)
+        // The mock's own plate, 364 wide: every key where the drawing has it.
+        val mock = BarLayout.plan(BarProfile.Upright, 364f, true, true, true, true)
+        val xs = order.map { mock.key(it)!!.x }
+        assertEquals(listOf(5f, 56f, 109f, 159f, 209f, 307f), xs)
+        assertEquals(260f, mock.quiet!!.x)
+        assertEquals(38f, mock.quiet!!.w)
+    }
+
+    @Test fun theSidewaysPlateIsTheMocksAtTheMocksWidthAndKeepsItsShouldersOnANarrowerPhone() {
+        val mock = BarLayout.plan(BarProfile.Sideways, 812f, true, true, true, true)
+        assertEquals(74f, mock.height)
+        assertEquals(listOf(12f, 66f, 120f), listOf(BarSeat.Prev, BarSeat.Play, BarSeat.Next).map { mock.key(it)!!.x })
+        assertEquals(listOf(638f, 702f, 762f), listOf(BarSeat.Tv, BarSeat.Tower, BarSeat.Faders).map { mock.key(it)!!.x })
+        assertEquals(50f, mock.key(BarSeat.Tower)!!.w)
+        assertEquals(226f, mock.title!!.x)
+        assertEquals(360f, mock.title!!.w)
+        assertEquals(listOf(226f, 586f), listOf(mock.wireX0, mock.wireX1))
+        val phone = BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true)
+        assertEquals(mock.key(BarSeat.Next)!!.x, phone.key(BarSeat.Next)!!.x)
+        assertEquals(812f - mock.key(BarSeat.Tv)!!.x, 700f - phone.key(BarSeat.Tv)!!.x)
+        assertEquals(248f, phone.title!!.w)
+        assertNull(phone.quiet)
+        assertSame(BarProfile.Sideways, BarLayout.profileFor(true, 700f))
+        assertSame(BarProfile.Upright, BarLayout.profileFor(true, 559f))
+        assertSame(BarProfile.Upright, BarLayout.profileFor(false, 900f))
+    }
+
+    // Ben, 2026-12-04: the title and the seek bar looked different sideways and upright.
+    @Test fun theTitleAndTheWireAreTheSameSizesInBothProfiles() {
+        val up = BarLayout.plan(BarProfile.Upright, 336f, true, true, true, true)
+        val side = BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true)
+        assertEquals(up.title!!.h, side.title!!.h)
+        assertEquals(BarLayout.TITLE_H, up.title!!.h)
+        assertEquals(up.wireY - up.title!!.y, side.wireY - side.title!!.y)
+        assertEquals(up.strip!!.h, side.strip!!.h)
+        for (p in listOf(up, side)) {
+            val s = p.strip!!
+            val t = p.title!!
+            assertTrue(s.contains(t.x, t.y) && s.contains(t.right - 0.01f, t.bottom - 0.01f), "${name(p)} title outside its strip")
+            assertTrue(p.wireY > t.bottom && p.wireY < s.bottom, "${name(p)} wire outside its strip")
+            assertEquals(t.x, p.wireX0)
+            assertEquals(t.right, p.wireX1, 0.001f)
+            // Slim to look at: the drawn pair is well under the height a finger gets.
+            assertTrue(p.wireY - t.y <= 24f)
+        }
+    }
+
+    @Test fun aKeyTheSourceCannotServeLeavesItsPlaceEmptyAndMovesNothing() {
+        for (profile in BarProfile.entries) {
+            val w = if (profile == BarProfile.Upright) 336f else 700f
+            val all = BarLayout.plan(profile, w, true, true, true, true)
+            val bare = BarLayout.plan(profile, w, false, true, false, true)
+            assertNull(bare.key(BarSeat.Prev))
+            assertNull(bare.touch(BarSeat.Next))
+            assertNull(bare.seatAt(all.key(BarSeat.Prev)!!.cx, all.key(BarSeat.Prev)!!.cy))
+            for (seat in listOf(BarSeat.Play, BarSeat.Tv, BarSeat.Tower, BarSeat.Faders)) {
+                assertEquals(all.key(seat)!!.x, bare.key(seat)!!.x)
+                assertEquals(all.touch(seat)!!.w, bare.touch(seat)!!.w)
+            }
+            assertEquals(all.height, bare.height)
+        }
+    }
+
+    @Test fun withoutATitleOrAWireTheUprightPlateIsOnlyItsRowAndTheSidewaysPlateKeepsItsShape() {
+        val up = BarLayout.plan(BarProfile.Upright, 336f, false, true, false, false)
+        assertNull(up.strip)
+        assertNull(up.title)
+        assertEquals(62f, up.height)
+        assertEquals(62f, up.touch(BarSeat.Play)!!.h)
+        val side = BarLayout.plan(BarProfile.Sideways, 700f, false, true, false, false)
+        assertNull(side.strip)
+        assertEquals(74f, side.height)
+        assertContentEquals(
+            BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true).outline, side.outline,
+        )
+    }
+
+    @Test fun theStonesStandOnOneFloorInsideTheirKeys() {
+        for (p in plans()) {
+            for (seat in listOf(BarSeat.Prev, BarSeat.Play, BarSeat.Next)) {
+                val k = p.key(seat)!!
+                val h = p.stoneHeight(seat)
+                assertTrue(h in 30f..40f)
+                assertEquals(p.floorY, p.stoneCenterY(seat) + h / 2f, 0.001f)
+                assertTrue(p.stoneCenterY(seat) - h / 2f >= k.y && p.floorY <= k.bottom, "${name(p)} $seat")
+            }
+            assertTrue(p.stoneHeight(BarSeat.Play) > p.stoneHeight(BarSeat.Prev))
+        }
+    }
+
+    @Test fun theBevelRunsInsideTheOutlineAndATapCanRunTheWholeTopEdge() {
+        for (p in plans()) {
+            val n = p.outline.size / 2
+            assertEquals(p.outline.size, p.inner.size)
+            for (i in 0 until n) {
+                val x = p.inner[2 * i]
+                val y = p.inner[2 * i + 1]
+                assertTrue(x > 0f && x < p.width && y > 0f && y < p.height, "${name(p)} inner point $i")
+                val moved = kotlin.math.hypot(x - p.outline[2 * i], y - p.outline[2 * i + 1])
+                assertTrue(moved >= BarLayout.BEVEL - 0.001f && moved < BarLayout.BEVEL * 3f, "${name(p)} mitre $i = $moved")
+            }
+            // Straight edges move in by exactly the bevel: the bottom edge is the plainest witness.
+            assertEquals(p.height - BarLayout.BEVEL, p.inner[2 * (n - 1) + 1], 0.001f)
+            assertTrue(p.topLength > p.width - 2f * BarLayout.UP_CUT)
+            assertEquals(p.outline[0], p.topX(0f), 0.001f)
+            assertEquals(p.outline[1], p.topY(0f), 0.001f)
+            assertEquals(p.outline[2 * (p.topCount - 1)], p.topX(p.topLength), 0.01f)
+            assertTrue(p.topX(p.topLength + 1f).isNaN())
+            assertTrue(p.topX(-1f).isNaN())
+            var d = 0f
+            while (d <= p.topLength) {
+                val x = p.topX(d)
+                assertTrue(abs(p.topDistanceAt(x) - d) < 0.05f, "${name(p)} at $d")
+                d += 7.3f
+            }
+        }
+    }
+
+    // The strip is the seek lane: the gesture's inset track has to end on the drawn wire's ends.
+    @Test fun theSeekLanesInsetTrackLandsOnTheWireAtEveryDensity() {
+        for (p in plans()) for (density in listOf(1f, 2.625f, 3f)) {
+            val s = p.strip!!
+            val g = SliderGeometry(s.w * density, density)
+            assertEquals(p.wireX0, s.x + g.start / density, 0.001f, "${name(p)} x0 at $density")
+            assertEquals(p.wireX1, s.x + g.end / density, 0.001f, "${name(p)} x1 at $density")
+        }
+    }
+
+    @Test fun aTapOnTheWordsIsTheTitlesAndATapOnTheWireSeeks() {
+        for (p in plans()) {
+            val s = p.strip!!
+            val t = p.title!!
+            assertTrue(p.stripTapIsTitle(0f), name(p))
+            assertTrue(p.stripTapIsTitle(t.cy - s.y), name(p))
+            assertTrue(p.stripTapIsTitle(t.bottom - s.y), name(p))
+            assertFalse(p.stripTapIsTitle(p.wireY - s.y), name(p))
+            assertFalse(p.stripTapIsTitle(s.h - 0.5f), name(p))
+        }
+        assertFalse(BarLayout.plan(BarProfile.Upright, 336f, true, true, true, false).stripTapIsTitle(0f))
+    }
+
+    @Test fun aFingerLiftsTheStoneAClickSetsItOffAndASlideAwaySetsItDown() {
+        val touch = StoneTouch(from = StoneKind.Play, to = StoneKind.Play)
+        touch.down(2f)
+        assertTrue(touch.hov && touch.held)
+        assertEquals(2f, touch.hovAt)
+        touch.down(2.5f) // the same finger, still down: the hover began once
+        assertEquals(2f, touch.hovAt)
+        assertEquals(1f, BarMotion.pose(BarSeat.Play, false, touch, 3f, 0.5f, BarMotion.NEVER, 1f, false).pose.gold)
+        touch.click(3f, StoneKind.Play)
+        assertFalse(touch.hov || touch.held)
+        assertEquals(3f, touch.pressAt)
+        assertEquals(3f, touch.outAt)
+        assertSame(StoneKind.Play, touch.from)
+        // The glyph the stone turns into is whatever the player reports once the old one has had its move.
+        touch.to = StoneKind.Pause
+        assertSame(StoneKind.Play, BarMotion.pose(BarSeat.Play, true, touch, 3.1f, 0.5f, BarMotion.NEVER, 1f, false).kind)
+        assertSame(StoneKind.Pause, BarMotion.pose(BarSeat.Play, true, touch, 3.3f, 0.5f, BarMotion.NEVER, 1f, false).kind)
+        touch.to = StoneKind.Play // the player refused: the stone never claims a state it was not given
+        assertSame(StoneKind.Play, BarMotion.pose(BarSeat.Play, false, touch, 3.3f, 0.5f, BarMotion.NEVER, 1f, false).kind)
+        val away = StoneTouch(from = StoneKind.Next, to = StoneKind.Next)
+        away.down(1f)
+        away.leave(1.4f)
+        assertFalse(away.hov || away.held)
+        assertEquals(1.4f, away.outAt)
+        assertEquals(BarMotion.NEVER, away.pressAt)
+    }
+
+    @Test fun theGlassIsLitWhileSoundFlowsAndNeverReportsABeat() {
+        val s = BarSignal()
+        assertEquals(BarSignal.DARK, s.env)
+        var t = 0f
+        repeat(240) {
+            t += 1f / 120f
+            s.step(1f / 120f, t, flowing = true)
+        }
+        assertEquals(BarSignal.LIT, s.env, 0.01f)
+        assertEquals(2f, s.sig, 0.01f)
+        assertTrue(s.ph > 0f && s.rxAt > 0f)
+        assertEquals(BarMotion.NEVER, s.beatAt)
+        val sig = s.sig
+        repeat(240) {
+            t += 1f / 120f
+            s.step(1f / 120f, t, flowing = false)
+        }
+        assertEquals(BarSignal.DARK, s.env, 0.01f)
+        assertEquals(sig, s.sig)
+        s.snap(true)
+        assertEquals(BarSignal.LIT, s.env)
+        // No beat exists yet, so no stone hops: the pose at rest has no lift whenever it is asked.
+        val still = StoneTouch(from = StoneKind.Prev, to = StoneKind.Prev)
+        for (i in 0..40) {
+            assertEquals(0f, BarMotion.pose(BarSeat.Prev, true, still, i * 0.37f, s.env, s.beatAt, s.beatAcc, false).pose.y)
+        }
+    }
+
+    @Test fun aLongFrameIsAPauseAndTheFirstFrameMovesNothing() {
+        assertEquals(0f, FrameStep.delta(0L, 5_000_000_000L))
+        assertEquals(1f / 120f, FrameStep.delta(1_000_000_000L, 1_008_333_333L), 0.0001f)
+        assertEquals(FrameStep.MAX_STEP_S, FrameStep.delta(1_000_000_000L, 9_000_000_000L))
+        assertEquals(0f, FrameStep.delta(2_000_000_000L, 1_000_000_000L))
+        assertTrue(FrameStep.WAKE_S > 0.46f + 0.35f) // a press swaps its glyph at .46 s and its flash lasts .35
+    }
+}

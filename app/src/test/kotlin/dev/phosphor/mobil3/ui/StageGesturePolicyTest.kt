@@ -245,10 +245,10 @@ class StageGesturePolicyTest {
         assertTrue("while (currentMoving)" in screen)
         assertTrue("chromeMoving = transition.isRunning" in screen)
         val console = source("ui/Console.kt")
-        assertTrue(console.indexOf("StageChromeBounds.Card.Console") < console.indexOf(".padding(horizontal = Dim.consolePadH"))
-        val overflow = console.substringAfter("fun OverflowPopout(")
-        assertTrue(overflow.indexOf("translationY =") < overflow.indexOf("StageChromeBounds.Card.Overflow"))
-        assertTrue(overflow.indexOf("StageChromeBounds.Card.Overflow") < overflow.indexOf(".padding(Dim.popoutPad)"))
+        // The plate reports its bounds before it draws or takes its upward pull.
+        assertTrue(console.indexOf("StageChromeBounds.Card.Console") in 0 until console.indexOf(".barPlate(bar, clock"))
+        assertTrue(console.indexOf(".barPlate(bar, clock") < console.indexOf(".playBarSwipeUp(onSettingsSwipe, settingsPullHost)"))
+        assertEquals(listOf("Console", "Sheet"), StageChromeBounds.Card.entries.map { it.name })
         val sheet = source("ui/Sheets.kt").substringAfter("fun SheetHost(").substringBefore("fun DragRule(")
         assertTrue(sheet.indexOf("translationY =") < sheet.indexOf("StageChromeBounds.Card.Sheet"))
         assertTrue(sheet.indexOf("StageChromeBounds.Card.Sheet") < sheet.indexOf(".padding(Dim.sheetPad)"))
@@ -275,7 +275,7 @@ class StageGesturePolicyTest {
 
     // The title is the door to the player it mirrors; no separate key adds height to its line.
     @Test fun theTrackTitleIsThePlayerKey() {
-        val console = source("ui/Console.kt").substringAfter("fun Console(").substringBefore("fun OverflowPopout(")
+        val console = source("ui/Console.kt").substringAfter("fun Console(").substringBefore("fun BenchPost(")
         assertFalse("PLAYER" in console)
         val title = console.substringAfter("state.trackTitle?.let { title ->").substringBefore("if (state.seekable")
         assertTrue("val opensPlayer = capture && state.captureCanOpenPlayer" in title)

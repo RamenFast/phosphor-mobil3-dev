@@ -13,8 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -44,7 +42,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -241,9 +238,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
     var manualFrom by remember { mutableStateOf(Sheet.SETTINGS) } // where MANUAL returns to
-    var overflowComposed by remember { mutableStateOf(false) }
-    var overflowTargetOpen by remember { mutableStateOf(false) }
-    var overflowPendingSheet by remember { mutableStateOf(Sheet.NONE) }
     var settingsPullActive by remember { mutableStateOf(false) }
     var bottomEdgePullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
@@ -257,50 +251,22 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val currentActions by rememberUpdatedState(actions)
     val revealScope = rememberCoroutineScope()
     val settingsReveal = remember(revealScope) { PullRevealState(revealScope) }
-    val overflowReveal = remember(revealScope) { PullRevealState(revealScope) }
-    val overflowGestureActive = remember { mutableStateOf(false) }
     val currentStyle = rememberUpdatedState(style)
     val currentReduced = rememberUpdatedState(reduced)
     val currentChromeLandscape = rememberUpdatedState(chromeLandscape)
     val currentUiLocked = rememberUpdatedState(uiLocked)
     val flickVelocityPx = with(density) { Dim.chromeFlickVelocity.toPx() }
-    val popoutTravelPx = with(density) { Dim.popoutPullTravel.toPx() }
 
-    val finishOverflowClosed = {
-        overflowComposed = false
-        overflowTargetOpen = false
-        val next = overflowPendingSheet
-        overflowPendingSheet = Sheet.NONE
-        if (next != Sheet.NONE) sheet = next
-    }
-    val closeOverflow: (Sheet) -> Unit = { next ->
-        overflowPendingSheet = next
-        overflowTargetOpen = false
-        overflowReveal.settleTo(false, style, reduced) { open ->
-            if (!open) finishOverflowClosed()
-        }
-    }
-    val openOverflow = {
-        if (sheet == Sheet.NONE) {
-            overflowPendingSheet = Sheet.NONE
-            overflowComposed = true
-            overflowTargetOpen = true
-            overflowReveal.setTravelPx(popoutTravelPx)
-            overflowReveal.settleTo(true, style, reduced)
-        }
-    }
-
-    // Predictive back peels one layer at a time: popout → sheet → console → system.
-    BackHandler(enabled = overflowComposed) { closeOverflow(Sheet.NONE) }
-    BackHandler(enabled = !overflowComposed && sheet != Sheet.NONE) { sheet = Sheet.NONE }
-    BackHandler(enabled = !overflowComposed && sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible) {
+    // Predictive back peels one layer at a time: sheet → console → system.
+    BackHandler(enabled = sheet != Sheet.NONE) { sheet = Sheet.NONE }
+    BackHandler(enabled = sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible) {
         consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
     }
 
     // Console auto-hides after 4 s of no interaction (burn-in + clean stage).
-    LaunchedEffect(consoleShown, sheet, overflowComposed, state.controlsVisibilityRevision) {
+    LaunchedEffect(consoleShown, sheet, state.controlsVisibilityRevision) {
         val revision = state.controlsVisibilityRevision
-        if (consoleShown && sheet == Sheet.NONE && !overflowComposed && !state.controlsAlwaysVisible) {
+        if (consoleShown && sheet == Sheet.NONE && !state.controlsAlwaysVisible) {
             delay(4000)
             if (ControlsVisibilityPolicy.timeoutCanHide(
                     state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision,
@@ -369,8 +335,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             private var ignored = false
 
             override fun begin() {
-                ignored = currentReduced.value || sheet != Sheet.NONE || overflowComposed ||
-                    overflowGestureActive.value
+                ignored = currentReduced.value || sheet != Sheet.NONE
                 if (ignored) return
                 settingsReveal.setTravelPx(
                     // Locked landscape slides the card in sideways, so the travel is a
@@ -415,51 +380,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             }
         }
     }
-    val overflowPullHost = remember(overflowReveal) {
-        object : PullGestureHost {
-            private var ignored = false
-
-            override fun begin() {
-                ignored = sheet != Sheet.NONE
-                if (ignored) return
-                overflowGestureActive.value = true
-                val startsClosed = !overflowComposed
-                overflowPendingSheet = Sheet.NONE
-                overflowComposed = true
-                overflowTargetOpen = true
-                overflowReveal.setTravelPx(popoutTravelPx)
-                overflowReveal.begin(resetClosed = startsClosed)
-            }
-
-            override fun dragBy(upwardDeltaPx: Float) {
-                if (!ignored) overflowReveal.dragBy(upwardDeltaPx)
-            }
-
-            override fun release(verticalVelocityPxPerSecond: Float) {
-                overflowGestureActive.value = false
-                if (ignored) return
-                overflowReveal.settleFromRelease(
-                    verticalVelocityPxPerSecond,
-                    flickVelocityPx,
-                    currentStyle.value,
-                    currentReduced.value,
-                ) { open ->
-                    overflowTargetOpen = open
-                    if (!open) finishOverflowClosed()
-                }
-            }
-
-            override fun cancel() {
-                overflowGestureActive.value = false
-                if (ignored) return
-                overflowTargetOpen = false
-                overflowReveal.settleTo(
-                    false, currentStyle.value, currentReduced.value,
-                ) { open -> if (!open) finishOverflowClosed() }
-            }
-        }
-    }
-
     CompositionLocalProvider(
         LocalReducedMotion provides reduced,
         LocalRoomStyle provides style,
@@ -476,7 +396,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             // Picture-in-picture shows only the scope.
             if (state.pip) return@Box
 
-          // The chrome overlay — band, console, popout, sheets, ribbon, stage — as one
+          // The chrome overlay — band, console, sheets, ribbon, stage — as one
           // unit. In the NEW mode it rotates to gravity around the pinned scope; the
           // custom layout swaps constraints on odd quadrants so the chrome lays out in
           // the transposed frame and pointer input stays correctly transformed. rootHeightPx
@@ -528,7 +448,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                     // own bottom band may summon it; gain
                                     // keep every other clearly classified stage drag.
                                     override fun bottomPullArmed() =
-                                        !ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible) && !overflowComposed
+                                        !ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible)
                                     override fun beginBottomChromePull() {
                                         edgeTravelPx = 0f
                                         settingsHandedOff = false
@@ -579,8 +499,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                         .pointerInput(state.doubleTapPlayback) {
                             detectTapGestures(
                                 onTap = {
-                                    if (overflowComposed) closeOverflow(Sheet.NONE)
-                                    else consoleVisible = ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)
+                                    consoleVisible = ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)
                                 },
                                 onDoubleTap = if (state.doubleTapPlayback) {
                                     { currentActions.togglePlay() }
@@ -627,73 +546,17 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     state, p, reduced,
                     onMode = { sheet = Sheet.MODE },
                     onSrc = { sheet = Sheet.SOURCE },
-                    onMore = {
-                        if (overflowComposed && overflowTargetOpen) {
-                            closeOverflow(Sheet.NONE)
-                        } else openOverflow()
-                    },
+                    onSettings = { sheet = Sheet.SETTINGS },
                     onPlay = { actions.togglePlay() },
                     onNext = { actions.next() },
                     onPrev = { actions.prev() },
                     onOpenPlayer = { actions.openCapturePlayer() },
                     onSeek = { actions.seekTo(it) },
-                    onSettingsSwipe = {
-                        if (!overflowComposed) sheet = Sheet.SETTINGS
-                    },
+                    onSettingsSwipe = { sheet = Sheet.SETTINGS },
                     settingsPullHost = settingsPullHost,
-                    moreActive = overflowComposed,
-                    overflowPullHost = overflowPullHost,
                     onHeightChanged = { consoleHeightPx = it },
                     chromeMoving = transition.isRunning,
                 )
-            }
-
-            // The ⋯ overflow popout (Obsidian-persistent, anchored above the console).
-            if (overflowComposed && sheet == Sheet.NONE) {
-                val physicalInsets = chromeSafeDrawingInsets(0.dp, 0.dp, appliedQuadrant = 0)
-                val direction = LocalLayoutDirection.current
-                val insets = OverflowPopoutPolicy.rotatedInsets(
-                    listOf(
-                        physicalInsets.getLeft(density, direction), physicalInsets.getTop(density),
-                        physicalInsets.getRight(density, direction), physicalInsets.getBottom(density),
-                    ),
-                    chromeQuadrant,
-                )
-                val consoleHeight = with(density) { consoleHeightPx.toDp() }
-                BoxWithConstraints(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        // Console height already includes its bottom inset and margin.
-                        .windowInsetsPadding(WindowInsets(left = insets[0], top = insets[1], right = insets[2])),
-                ) {
-                  val viewportHeight = OverflowPopoutPolicy.viewportHeight(
-                      maxHeight.value, consoleHeight.value, Dim.popoutGap.value,
-                  ).dp
-                  Box(Modifier.padding(bottom = consoleHeight + Dim.popoutGap)) {
-                    OverflowPopout(
-                        p,
-                        state = state,
-                        reduced = reduced,
-                        reveal = overflowReveal,
-                        maxHeight = viewportHeight,
-                        onPictureInPicture = { actions.enterPictureInPicture() },
-                        onPipAutoEnter = { actions.setPipAutoEnter(!state.pipAutoEnter) },
-                        onLight = { closeOverflow(Sheet.LIGHT) },
-                        onRoom = { closeOverflow(Sheet.ROOM) },
-                        onSettings = { closeOverflow(Sheet.SETTINGS) },
-                        onFps = {
-                            val order = FpsOptions.map { it.value }
-                            val next = order[(order.indexOf(state.fpsValue) + 1) % order.size]
-                            sheetActions.setFps(next)
-                        },
-                        onHud = {
-                            sheetActions.setHudMode(nextHudMode(state.hudMode))
-                        },
-                        onGrid = { sheetActions.setGrid(!state.grid) },
-                        onRequestClose = { closeOverflow(Sheet.NONE) },
-                    )
-                  }
-                }
             }
 
             // The zoom dial comes in from the chrome's right edge, over the console, only

@@ -22,12 +22,8 @@ object Dim {
     val rowPad = 14.dp
     val gap = 8.dp
     val gapLg = 12.dp
-    val popoutGap = 8.dp         // measured from the console card's outer top edge
-    val popoutWidth = 180.dp     // hugs the 2×2 nav grid + quick-toggle row
-    val popoutPad = 8.dp         // inner card padding — dense but still breathing
-    val popoutGridGap = 6.dp     // between the four destination cells
-    val popoutPullTravel = 184.dp
     val landscapeConsoleMaxWidth = 620.dp
+    val landscapeBarMaxWidth = 860.dp   // the plate's shoulders want the width; its middle is low
     val landscapeSheetMaxWidth = 600.dp
     val landscapeBandMaxWidth = 760.dp
     val bottomGestureBand = 88.dp

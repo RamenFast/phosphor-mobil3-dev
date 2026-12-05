@@ -1,0 +1,602 @@
+package dev.phosphor.mobil3.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+// ── The bar, assembled: one plate of cut glass, the keys standing on it, the title and the
+//    seek wire in one strip. Geometry comes from BarLayout, motion from BarMotion, the stones
+//    and the door keys' pictures from GlassStone and DoorKeyArt. Everything that moves is
+//    drawn from the bar's clock inside draw lambdas, so a frame recomposes nothing. ──
+
+internal enum class BarSlot { Prev, Play, Next, Tv, Tower, Faders, Title, Lane }
+
+/** What one showing of the console keeps between frames. */
+@Stable
+internal class BarState {
+    val signal = BarSignal()
+
+    /** Set by the layout pass, read by the drawings. */
+    var plan: BarPlan? by mutableStateOf(null)
+        private set
+    private var planLandscape = false
+    private var planFlags = -1
+
+    /** The three transport stones, by seat. */
+    val touches = arrayOf(
+        StoneTouch(from = StoneKind.Prev, to = StoneKind.Prev),
+        StoneTouch(from = StoneKind.Play, to = StoneKind.Play),
+        StoneTouch(from = StoneKind.Next, to = StoneKind.Next),
+    )
+
+    /** By seat: when a door key was last pressed, and whether a finger rests on it now. */
+    val doorPressAt = FloatArray(BarSeat.entries.size) { BarMotion.NEVER }
+    val doorHeld = BooleanArray(BarSeat.entries.size)
+    var titlePressAt = BarMotion.NEVER
+
+    private val pulseFrom = FloatArray(PULSES)
+    private val pulseBorn = FloatArray(PULSES) { BarMotion.NEVER }
+    private var pulseNext = 0
+
+    fun planFor(landscape: Boolean, widthDp: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean): BarPlan {
+        val flags = (if (prev) 1 else 0) or (if (play) 2 else 0) or (if (next) 4 else 0) or (if (strip) 8 else 0)
+        val have = plan
+        if (have != null && have.width == widthDp && planLandscape == landscape && planFlags == flags) return have
+        val made = BarLayout.plan(BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip)
+        planLandscape = landscape
+        planFlags = flags
+        plan = made
+        return made
+    }
+
+    /** A tap runs out both ways along the plate's top edge, from above the key that took it. */
+    fun pulse(seat: BarSeat, t: Float) {
+        val p = plan ?: return
+        val key = p.key(seat) ?: return
+        pulseFrom[pulseNext] = p.topDistanceAt(key.cx)
+        pulseBorn[pulseNext] = t
+        pulseNext = (pulseNext + 1) % PULSES
+    }
+
+    fun pulseCount(): Int = PULSES
+    fun pulseFrom(i: Int): Float = pulseFrom[i]
+    fun pulseBorn(i: Int): Float = pulseBorn[i]
+
+    companion object {
+        const val PULSES = 6
+        const val PULSE_S = 0.9f
+        const val PULSE_DP_PER_S = 420f
+    }
+}
+
+internal fun BarPlan.slot(slot: BarSlot): BarBox? = when (slot) {
+    BarSlot.Prev -> touch(BarSeat.Prev)
+    BarSlot.Play -> touch(BarSeat.Play)
+    BarSlot.Next -> touch(BarSeat.Next)
+    BarSlot.Tv -> touch(BarSeat.Tv)
+    BarSlot.Tower -> touch(BarSeat.Tower)
+    BarSlot.Faders -> touch(BarSeat.Faders)
+    BarSlot.Title -> title
+    BarSlot.Lane -> strip
+}
+
+// ── A finger and a stone. Down: the stone rises to meet it and floods gold. Up on the key:
+//    the click, each glyph in its own character. Off the key: it sets down. ──
+
+internal fun StoneTouch.down(t: Float) {
+    if (!hov) {
+        hov = true
+        hovAt = t
+    }
+    held = true
+}
+
+internal fun StoneTouch.click(t: Float, kind: StoneKind) {
+    pressAt = t
+    from = kind
+    held = false
+    if (hov) {
+        hov = false
+        outAt = t
+    }
+}
+
+internal fun StoneTouch.leave(t: Float) {
+    held = false
+    if (hov) {
+        hov = false
+        outAt = t
+    }
+}
+
+/**
+ * Lays its children out by [BarSlot] on the plate [BarLayout] plans for the width it is
+ * given. Which transport keys the plate has, and whether it has a strip, is read from the
+ * children that are there: the console's own conditions decide once, where they are written.
+ */
+@Composable
+internal fun BarPlate(
+    bar: BarState,
+    landscape: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content, modifier) { measurables, constraints ->
+        val widthPx = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        fun has(slot: BarSlot) = measurables.any { it.layoutId == slot }
+        val plan = bar.planFor(
+            landscape, widthPx / density,
+            prev = has(BarSlot.Prev), play = has(BarSlot.Play), next = has(BarSlot.Next),
+            strip = has(BarSlot.Title) || has(BarSlot.Lane),
+        )
+        val boxes = arrayOfNulls<BarBox>(measurables.size)
+        val placeables = measurables.mapIndexed { i, measurable ->
+            val box = (measurable.layoutId as? BarSlot)?.let(plan::slot)
+            boxes[i] = box
+            if (box == null) null else measurable.measure(
+                Constraints.fixed((box.w * density).roundToInt(), (box.h * density).roundToInt()),
+            )
+        }
+        layout(widthPx, (plan.height * density).roundToInt()) {
+            placeables.forEachIndexed { i, placeable ->
+                val box = boxes[i]
+                if (placeable != null && box != null) {
+                    placeable.place((box.x * density).roundToInt(), (box.y * density).roundToInt())
+                }
+            }
+        }
+    }
+}
+
+// ── The plate ──
+
+internal class PlateScratch {
+    val outline = Path()
+    val inner = Path()
+    val ring = Path().apply { fillType = PathFillType.EvenOdd }
+    val top = Path()
+    val piece = Path()
+    var forPlan: BarPlan? = null
+    var forDp = 0f
+}
+
+private object PlateInk {
+    val PINK = Color(0xFFFFC4DA)
+    val GOLD = Color(0xFFF1BF40)
+    val SPARK = Color(0xFFFFF6E8)
+    val STREAK = Color(0xFFFFF4DC)
+}
+
+/** The faceplate: glass that takes the beam's colour under its top edge, a cut bevel, a walking glint. */
+internal fun Modifier.barPlate(
+    bar: BarState,
+    clock: BarClock,
+    p: Palette,
+    alphaScale: Float,
+    scratch: PlateScratch,
+): Modifier = drawBehind {
+    val plan = bar.plan ?: return@drawBehind
+    drawPlate(plan, bar, clock.read(), p, alphaScale, scratch)
+}
+
+private fun Path.polygon(points: FloatArray, count: Int, d: Float, close: Boolean) {
+    for (i in 0 until count) {
+        val x = points[2 * i] * d
+        val y = points[2 * i + 1] * d
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    if (close) close()
+}
+
+private fun DrawScope.drawPlate(plan: BarPlan, bar: BarState, t: Float, p: Palette, alphaScale: Float, s: PlateScratch) {
+    val d = 1.dp.toPx()
+    val o = plan.outline
+    val inn = plan.inner
+    val n = o.size / 2
+    if (s.forPlan !== plan || s.forDp != d) {
+        s.outline.rewind()
+        s.outline.polygon(o, n, d, close = true)
+        s.inner.rewind()
+        s.inner.polygon(inn, n, d, close = true)
+        s.ring.rewind()
+        s.ring.polygon(o, n, d, close = true)
+        s.ring.polygon(inn, n, d, close = true)
+        s.top.rewind()
+        s.top.polygon(o, plan.topCount, d, close = false)
+        s.forPlan = plan
+        s.forDp = d
+    }
+    val beam = p.liveAccent
+    val ink = p.ink
+    val env = bar.signal.env
+    val lit = bar.signal.lit
+    val h = plan.height * d
+    val w = plan.width * d
+    val alpha = (Dim.consoleAlpha * alphaScale).coerceIn(0f, 1f)
+    val hair = Stroke(d)
+
+    // The glass: the trace ghosts through it, a little more under the top edge than at the foot.
+    val glassTop = lerp(p.surface, ink, 0.07f).copy(alpha = alpha * 0.88f)
+    val glassFoot = lerp(p.surface, Color.Black, if (p.dark) 0.45f else 0.05f).copy(alpha = alpha)
+    drawPath(s.outline, Brush.verticalGradient(listOf(glassTop, glassFoot), 0f, h))
+
+    val glintX = BarMotion.glintX(t, plan.width)
+    if (glintX != null) {
+        s.piece.rewind()
+        s.piece.moveTo((glintX - 6f) * d, -24f * d)
+        s.piece.lineTo((glintX + 26f) * d, -24f * d)
+        s.piece.lineTo((glintX - 30f) * d, h)
+        s.piece.lineTo((glintX - 62f) * d, h)
+        s.piece.close()
+    }
+    clipPath(s.outline) {
+        // Light pools under the top edge in the beam's own colour.
+        drawRect(
+            Brush.verticalGradient(
+                listOf(beam.copy(alpha = 0.1f + 0.16f * lit), beam.copy(alpha = 0f)), 0f, 52f * d,
+            ),
+            size = Size(w, 54f * d),
+        )
+        if (glintX != null) drawPath(s.piece, PlateInk.STREAK.copy(alpha = 0.07f))
+    }
+    if (glintX != null) clipPath(s.ring) { drawPath(s.piece, PlateInk.STREAK.copy(alpha = 0.6f)) }
+
+    // Each facet of the bevel takes the light it faces: pink from up-left, gold low-right,
+    // the beam on the facets that look up at the scope.
+    for (i in 0 until n) {
+        val j = (i + 1) % n
+        val ax = o[2 * i]
+        val ay = o[2 * i + 1]
+        val bx = o[2 * j]
+        val by = o[2 * j + 1]
+        val len = max(1e-6f, kotlin.math.hypot(bx - ax, by - ay))
+        val nx = (by - ay) / len
+        val ny = -(bx - ax) / len
+        val pink = max(0f, -nx * 0.75f - ny * 0.66f)
+        val gold = max(0f, nx * 0.7f + ny * 0.7f)
+        s.piece.rewind()
+        s.piece.moveTo(ax * d, ay * d)
+        s.piece.lineTo(bx * d, by * d)
+        s.piece.lineTo(inn[2 * j] * d, inn[2 * j + 1] * d)
+        s.piece.lineTo(inn[2 * i] * d, inn[2 * i + 1] * d)
+        s.piece.close()
+        if (ny < -0.3f) drawPath(s.piece, beam.copy(alpha = 0.08f + 0.32f * env))
+        drawPath(
+            s.piece,
+            if (gold > pink) PlateInk.GOLD.copy(alpha = 0.06f + 0.34f * gold)
+            else PlateInk.PINK.copy(alpha = 0.08f + 0.36f * pink),
+        )
+    }
+    // Where two facets of the top edge meet, the cut throws a spark.
+    val sparkInk = PlateInk.SPARK.copy(alpha = (0.34f + 0.5f * env).coerceAtMost(1f))
+    val sparkR = (3.4f + 2.2f * env) * d
+    for (i in 0 until plan.topCount) {
+        val mx = (o[2 * i] + inn[2 * i]) / 2f * d
+        val my = (o[2 * i + 1] + inn[2 * i + 1]) / 2f * d
+        drawLine(sparkInk, Offset(mx - sparkR, my), Offset(mx + sparkR, my), 0.8f * d)
+        drawLine(sparkInk, Offset(mx, my - sparkR), Offset(mx, my + sparkR), 0.8f * d)
+    }
+    drawPath(s.outline, ink.copy(alpha = 0.4f), style = hair)
+    drawPath(s.top, ink.copy(alpha = 0.8f), style = hair)
+    drawPath(s.inner, ink.copy(alpha = 0.15f), style = hair)
+    for (i in 0 until n) {
+        drawLine(
+            ink.copy(alpha = 0.5f), Offset(o[2 * i] * d, o[2 * i + 1] * d),
+            Offset(inn[2 * i] * d, inn[2 * i + 1] * d), d,
+        )
+    }
+
+    // A tap runs out along the top wire.
+    for (i in 0 until bar.pulseCount()) {
+        val age = t - bar.pulseBorn(i)
+        if (age < 0f || age >= BarState.PULSE_S) continue
+        val fade = 1f - age / BarState.PULSE_S
+        for (dir in -1..1 step 2) {
+            val along = bar.pulseFrom(i) + dir * age * BarState.PULSE_DP_PER_S
+            val x = plan.topX(along)
+            if (x.isNaN()) continue
+            val at = Offset(x * d, plan.topY(along) * d)
+            drawCircle(beam.copy(alpha = 0.22f * fade), 5f * d, at)
+            drawCircle(beam.copy(alpha = fade), 1.8f * d, at)
+        }
+    }
+
+    // Nothing lives in the quiet square: it is where a thumb starts its swipe up.
+    plan.quiet?.let { q ->
+        val x = q.cx * d
+        val y = (q.cy - 1.5f * sin(t * 1.6f)) * d
+        val chevron = ink.copy(alpha = 0.3f)
+        drawLine(chevron, Offset(x - 6f * d, y + 3f * d), Offset(x, y - 3f * d), 1.3f * d, StrokeCap.Round)
+        drawLine(chevron, Offset(x, y - 3f * d), Offset(x + 6f * d, y + 3f * d), 1.3f * d, StrokeCap.Round)
+    }
+}
+
+// ── The keys ──
+
+/**
+ * A transport stone. [kind] is the glyph the player reports now; while a click plays, the
+ * stone finishes the old glyph's move before it turns into the new one.
+ */
+@Composable
+internal fun GlassStoneKey(
+    kind: StoneKind,
+    seat: BarSeat,
+    bar: BarState,
+    clock: BarClock,
+    p: Palette,
+    reduced: Boolean,
+    label: String,
+    modifier: Modifier = Modifier,
+    designator: String? = null,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val touch = bar.touches[seat.ordinal]
+    val shown by rememberUpdatedState(kind)
+    val scratch = remember { StoneScratch() }
+    val upright = LocalUiUpright.current
+    val style = LocalRoomStyle.current
+    LaunchedEffect(interaction, touch) {
+        interaction.interactions.collect {
+            when (it) {
+                is PressInteraction.Press -> touch.down(clock.now())
+                is PressInteraction.Release -> touch.held = false
+                is PressInteraction.Cancel -> touch.leave(clock.now())
+            }
+            clock.nudge()
+        }
+    }
+    Box(
+        modifier
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                touch.click(clock.now(), shown)
+                bar.pulse(seat, clock.now())
+                clock.nudge()
+                onClick()
+            }
+            .drawBehind {
+                val t = clock.read()
+                val plan = bar.plan ?: return@drawBehind
+                val key = plan.key(seat) ?: return@drawBehind
+                val box = plan.touch(seat) ?: return@drawBehind
+                val d = 1.dp.toPx()
+                val signal = bar.signal
+                touch.to = shown
+                val frame = BarMotion.pose(
+                    seat, shown == StoneKind.Pause, touch, t, signal.env, signal.beatAt, signal.beatAcc, reduced,
+                )
+                val glintX = BarMotion.glintX(t, plan.width)
+                val height = plan.stoneHeight(seat)
+                val look = StoneLook(
+                    yaw = BarMotion.yaw(seat, t, reduced),
+                    pitch = BarMotion.pitch(seat, t, reduced),
+                    beam = p.liveAccent,
+                    glint = BarMotion.glintAt(key.cx, glintX, height * 0.7f),
+                    glintX = ((glintX ?: 0f) - box.x) * d,
+                    lit = signal.lit,
+                )
+                val center = Offset((key.cx - box.x) * d, (plan.stoneCenterY(seat) - box.y) * d)
+                rotate(upright * -90f, center) {
+                    drawStone(frame.kind, center, height * d, frame.pose, look, scratch)
+                }
+            },
+    ) {
+        if (style.designators && designator != null) {
+            Mono(
+                designator, p.muted, Type.dataXs,
+                Modifier.align(Alignment.TopStart).padding(start = 3.dp, top = 2.dp),
+                letterSpacing = 1.2.sp,
+            )
+        }
+    }
+}
+
+/** A door key: the TV, the tower or the faders, raised from the plate and written on by the beam. */
+@Composable
+internal fun DoorKey(
+    kind: StoneKind,
+    seat: BarSeat,
+    bar: BarState,
+    clock: BarClock,
+    p: Palette,
+    reduced: Boolean,
+    mode: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    designator: String? = null,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val face by rememberUpdatedState(mode)
+    val scratch = remember { StoneScratch() }
+    val upright = LocalUiUpright.current
+    val style = LocalRoomStyle.current
+    LaunchedEffect(interaction, bar) {
+        interaction.interactions.collect {
+            bar.doorHeld[seat.ordinal] = it is PressInteraction.Press
+            clock.nudge()
+        }
+    }
+    Box(
+        modifier
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                bar.doorPressAt[seat.ordinal] = clock.now()
+                bar.pulse(seat, clock.now())
+                clock.nudge()
+                onClick()
+            }
+            .drawBehind {
+                val t = clock.read()
+                val plan = bar.plan ?: return@drawBehind
+                val key = plan.key(seat) ?: return@drawBehind
+                val box = plan.touch(seat) ?: return@drawBehind
+                val d = 1.dp.toPx()
+                val signal = bar.signal
+                val press =
+                    if (bar.doorHeld[seat.ordinal]) 1f else BarMotion.flash(t, bar.doorPressAt[seat.ordinal])
+                val door = DoorSignal(
+                    t = t, sig = signal.sig, env = signal.env, mode = face, live = signal.env > BarSignal.DARK * 2f,
+                    beam = p.liveAccent, ph = signal.ph, rxAt = signal.rxAt, beatAt = signal.beatAt,
+                    lit = signal.lit, press = press, open = 0f,
+                    turn = if (reduced) 1f else BarMotion.swing(seat, t),
+                )
+                // The TV and the tower stand a hair lower than the faders, as drawn.
+                val drop = if (seat == BarSeat.Faders) 0f else 1f
+                val center = Offset((key.cx - box.x) * d, (key.cy + drop - box.y) * d)
+                rotate(upright * -90f, center) {
+                    drawDoorKey(kind, center, plan.doorScale, door, scratch)
+                }
+            },
+    ) {
+        if (style.designators && designator != null) {
+            Mono(
+                designator, p.muted, Type.dataXs,
+                Modifier.align(Alignment.TopStart).padding(start = 3.dp, top = 2.dp),
+                letterSpacing = 1.2.sp,
+            )
+        }
+    }
+}
+
+// ── The seek wire, alive like the dial: the played part carries a wave that runs toward the
+//    head, the rest is a still hairline with its ticks. Drawn on the same inset track the
+//    seek gesture reads, so the head is where the finger put it. ──
+
+internal fun Modifier.seekWire(
+    p: Palette,
+    fraction: Float,
+    bar: BarState,
+    clock: BarClock,
+    reduced: Boolean,
+    scratch: Path,
+): Modifier = drawBehind {
+    val geometry = SliderGeometry(size.width, density)
+    val plan = bar.plan ?: return@drawBehind
+    val strip = plan.strip ?: return@drawBehind
+    clock.read()
+    val d = 1.dp.toPx()
+    val y = (plan.wireY - strip.y) * d
+    val x0 = geometry.start
+    val x1 = geometry.end
+    val head = geometry.xAt(fraction)
+    val ink = p.ink
+    val beam = sliderAccent(p)
+    val env = if (reduced) 0f else bar.signal.env
+    val sig = bar.signal.sig
+
+    drawLine(ink.copy(alpha = 0.42f), Offset(head, y), Offset(x1, y), d)
+    for (i in 0..10) {
+        val x = x0 + (x1 - x0) * i / 10f
+        val major = i % 5 == 0
+        drawLine(
+            ink.copy(alpha = if (major) 0.62f else 0.26f),
+            Offset(x, y + 3.5f * d), Offset(x, y + (if (major) 7f else 5.5f) * d), d,
+        )
+    }
+    // How far the wave lifts the wire at x: nothing at the left post, most near the head.
+    fun lift(x: Float): Float {
+        val back = (head - x) / d
+        return min(1f, (x - x0) / (14f * d)) *
+            sin(back * 0.21f - sig * 8f) * 3f * env * (0.3f + 0.7f * exp(-back / 70f)) * d
+    }
+    if (head > x0) {
+        val steps = max(2, ((head - x0) / (2.5f * d)).roundToInt())
+        scratch.rewind()
+        scratch.moveTo(x0, y + lift(x0))
+        for (i in 1..steps) {
+            val x = x0 + (head - x0) * i / steps
+            scratch.lineTo(x, y + lift(x))
+        }
+        // Brightest at the head, a third as bright three thumbs back.
+        val played = Brush.horizontalGradient(
+            listOf(beam.copy(alpha = 0.33f), beam.copy(alpha = 0.56f), beam),
+            startX = head - 180f * d, endX = head,
+        )
+        drawPath(scratch, Brush.horizontalGradient(
+            listOf(beam.copy(alpha = 0f), beam.copy(alpha = 0.22f)), startX = head - 90f * d, endX = head,
+        ), style = Stroke(5f * d, cap = StrokeCap.Round))
+        drawPath(scratch, played, style = Stroke(1.4f * d, cap = StrokeCap.Round))
+    }
+    val at = Offset(head, y + lift(head))
+    drawCircle(beam.copy(alpha = 0.25f), 5.5f * d, at)
+    drawCircle(beam, 2.3f * d, at)
+}
+
+// ── The title, when it is a key: its plate grows from nothing at the left into a real
+//    button at the right end, and the arrow on that button is written in the beam. ──
+
+internal val TitleCapRoom = (BarLayout.TITLE_H + 3f + 6f).dp
+
+internal fun Modifier.titlePlate(p: Palette, bar: BarState, clock: BarClock): Modifier = drawBehind {
+    val f = BarMotion.flash(clock.read(), bar.titlePressAt)
+    val d = 1.dp.toPx()
+    val w = size.width
+    val h = size.height
+    val cap = h + 3f * d
+    val capX = w - cap
+    val ink = p.ink
+    val beam = p.liveAccent
+    drawRect(
+        Brush.horizontalGradient(
+            0f to ink.copy(alpha = 0f), 0.5f to ink.copy(alpha = 0.035f), 1f to ink.copy(alpha = 0.15f + 0.25f * f),
+        ),
+    )
+    val edge = Brush.horizontalGradient(0.05f to ink.copy(alpha = 0f), 1f to ink.copy(alpha = 0.66f))
+    drawLine(edge, Offset(0f, 0.5f * d), Offset(w, 0.5f * d), d)
+    drawLine(edge, Offset(0f, h - 0.5f * d), Offset(w, h - 0.5f * d), d)
+    drawRect(beam.copy(alpha = 0.14f + 0.5f * f), Offset(capX, 0f), Size(cap, h))
+    val light = Color.White.copy(alpha = 0.2f)
+    val shade = Color.Black.copy(alpha = 0.55f)
+    drawRect(light, Offset(capX + d, d), Size(cap - 2f * d, 1.2f * d))
+    drawRect(light, Offset(capX + d, d), Size(1.2f * d, h - 2f * d))
+    drawRect(shade, Offset(capX + d, h - 2.2f * d), Size(cap - 2f * d, 1.2f * d))
+    drawRect(shade, Offset(w - 2.2f * d, d), Size(1.2f * d, h - 2f * d))
+    drawRect(ink.copy(alpha = 0.85f), Offset(capX + 0.5f * d, 0.5f * d), Size(cap - d, h - d), style = Stroke(d))
+    val mx = capX + cap / 2f
+    val my = h / 2f
+    val r = min(3.6f * d, h / 4.4f)
+    val pen = 1.4f * d
+    drawLine(beam, Offset(mx - r, my + r), Offset(mx + r, my - r), pen, StrokeCap.Round)
+    drawLine(beam, Offset(mx - r * 0.4f, my - r), Offset(mx + r, my - r), pen, StrokeCap.Round)
+    drawLine(beam, Offset(mx + r, my - r), Offset(mx + r, my + r * 0.4f), pen, StrokeCap.Round)
+}
