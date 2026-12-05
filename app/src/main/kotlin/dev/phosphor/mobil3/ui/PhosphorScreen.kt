@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -268,6 +269,9 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     LaunchedEffect(state.gain, state.autoGain, ribbon.zoomHeld) {
         if (ZoomDialMath.follows(ribbon.zoomHeld, state.autoGain)) ribbon.zoom = state.gain
     }
+    // With double-tap armed the bar answers a tap only once the second tap's chance is over.
+    val tapAnswerMs = if (state.doubleTapPlayback) LocalViewConfiguration.current.doubleTapTimeoutMillis else 0L
+    SideEffect { ribbon.tapAnswerMs = tapAnswerMs }
     val stageGeometry = remember { StageGeometry() }
     val currentActions by rememberUpdatedState(actions)
     // The scope steps aside for a key's room and takes the whole glass back as the room leaves.

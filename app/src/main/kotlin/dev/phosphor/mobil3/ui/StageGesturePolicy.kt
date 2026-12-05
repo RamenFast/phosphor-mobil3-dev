@@ -94,6 +94,20 @@ internal object StageGesturePolicy {
      */
     fun raisesDial(frame: ScopeFrame): Boolean = frame == ScopeFrame.Apply
 
+    /** A touch shorter than this is a tap. A thumb that stays longer is resting. */
+    const val DIAL_REST_MS = 150L
+
+    /** How long a resting thumb's dial still has to wait. Zero or less: it is owed now. */
+    fun dialWaitMs(downMs: Long, nowMs: Long): Long = downMs + DIAL_REST_MS - nowMs
+
+    /**
+     * A touch on open scope that lifted without ever becoming a drag or a pinch. The tap
+     * owns the bar, so the dial takes no pause of its own: it stays beside a bar the tap
+     * called up and leaves with a bar the tap sent away.
+     */
+    fun wasTap(openScope: Boolean, finished: Boolean, mode: Int): Boolean =
+        openScope && finished && mode == 0
+
     /** One instance per existing arbiter sequence. Edge rejection ends only at all-up. */
     class Sequence {
         var edgeRejected = false

@@ -273,6 +273,47 @@ class ZoomDialMathTest {
         val dial = phase8Source("ui/ZoomDial.kt")
         assertTrue("val up = ZoomDialMath.up(ribbon.zoomVisible, rides)" in dial)
         assertTrue("targetValue = if (up) 1f else 0f" in dial)
+        // Ben, 2026-12-05: the dial "fade[s] slower" than the bar. It now moves at the
+        // console's own two speeds, read from the same two numbers.
+        assertTrue("if (up) motionSpec(reduced, Motion.summon) else motionSpec(reduced, Motion.settle)" in dial)
+        assertFalse("tween(" in dial)
+        assertTrue("enter = fadeIn(motionSpec(reduced, Motion.summon))" in screen)
+        assertTrue("exit = fadeOut(motionSpec(reduced, Motion.settle))" in screen)
+    }
+
+    @Test fun aTapHandsTheDialToTheBarWithNoPauseOfItsOwn() {
+        // A short tap never raised the dial: nothing to hide, nothing scheduled.
+        val quick = RibbonState()
+        quick.dropZoom()
+        assertFalse(quick.zoomVisible || quick.zoomHeld)
+        assertEquals(0L, quick.zoomTouchMs)
+        // A slow tap raised it. Lifted, it waits only for the bar's answer.
+        val slow = RibbonState()
+        slow.holdZoom(1.5f)
+        slow.dropZoom()
+        assertTrue(slow.zoomVisible)
+        assertFalse(slow.zoomHeld)
+        assertEquals(0L, slow.zoomPauseMs)
+        assertTrue(slow.zoomTouchMs > 0L)
+        // With double-tap armed the bar answers late, and the dial waits exactly that long.
+        val armed = RibbonState()
+        armed.tapAnswerMs = 300L
+        armed.holdZoom(1.5f)
+        armed.dropZoom()
+        assertEquals(300L, armed.zoomPauseMs)
+        // A zoom that lifts keeps its full pause, and takes it back after a tap.
+        armed.showZoom(2f)
+        armed.releaseZoom()
+        assertEquals(ZoomDialMath.HIDE_AFTER_MS, armed.zoomPauseMs)
+        // A tap during that pause cuts it to the bar's answer.
+        armed.dropZoom()
+        assertEquals(300L, armed.zoomPauseMs)
+        assertTrue(armed.zoomVisible)
+
+        val screen = phase8Source("ui/PhosphorScreen.kt")
+        assertTrue("if (state.doubleTapPlayback) LocalViewConfiguration.current.doubleTapTimeoutMillis else 0L" in screen)
+        assertTrue("SideEffect { ribbon.tapAnswerMs = tapAnswerMs }" in screen)
+        assertTrue("delay(ribbon.zoomPauseMs)" in phase8Source("ui/ZoomDial.kt"))
     }
 
     @Test fun oneDialServesTheDragAndThePinchAndLeavesOnlyAfterTheFingersLift() {
@@ -280,7 +321,7 @@ class ZoomDialMathTest {
         val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick")
         assertEquals(2, Regex("ribbon\\.showZoom\\(gain\\)").findAll(owner).count())
         assertFalse("\"× %.2f\"" in owner)
-        assertTrue("ribbon.releaseZoom()" in owner.substringAfter("} finally {"))
+        assertTrue("else ribbon.releaseZoom()" in owner.substringAfter("} finally {"))
         val ribbon = RibbonState()
         ribbon.visible = true
         ribbon.showZoom(3.5f)
@@ -292,8 +333,9 @@ class ZoomDialMathTest {
         assertFalse(ribbon.zoomHeld)
         val dial = phase8Source("ui/ZoomDial.kt")
         assertTrue("if (ribbon.zoomVisible && !ribbon.zoomHeld)" in dial)
-        assertTrue("delay(ZoomDialMath.HIDE_AFTER_MS)" in dial)
+        assertTrue("delay(ribbon.zoomPauseMs)" in dial)
         assertEquals(600L, ZoomDialMath.HIDE_AFTER_MS)
+        assertEquals(600L, ribbon.zoomPauseMs)
         // No colour of its own: every stroke is the room's live beam colour, and there is no
         // ground plate left to hide the scope.
         assertFalse(Regex("Color\\(0x|Color\\.(Black|White|Red)").containsMatchIn(dial))

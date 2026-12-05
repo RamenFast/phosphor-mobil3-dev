@@ -1,8 +1,6 @@
 package dev.phosphor.mobil3.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -226,17 +224,15 @@ fun ZoomDial(
     val upNow = rememberUpdatedState(up)
     val shown = animateFloatAsState(
         targetValue = if (up) 1f else 0f,
-        animationSpec = when {
-            reduced -> snap()
-            up -> tween(140, easing = Motion.decelerate)
-            else -> tween(180)
-        },
+        // The console's own two speeds, so the dial and the bar a tap calls move as one.
+        animationSpec = if (up) motionSpec(reduced, Motion.summon) else motionSpec(reduced, Motion.settle),
         label = "zoomDial",
     )
-    // It leaves 0.6 s after the fingers lift, never while one is still down.
+    // It leaves 0.6 s after zooming fingers lift, never while one is still down. After a
+    // tap it waits only for the bar's answer.
     LaunchedEffect(ribbon.zoomHeld, ribbon.zoomTouchMs) {
         if (ribbon.zoomVisible && !ribbon.zoomHeld) {
-            delay(ZoomDialMath.HIDE_AFTER_MS)
+            delay(ribbon.zoomPauseMs)
             ribbon.zoomVisible = false
         }
     }

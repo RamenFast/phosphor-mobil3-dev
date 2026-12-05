@@ -268,10 +268,28 @@ class RibbonState {
         zoomHeld = true
     }
 
+    /** How long the bar takes to answer a tap: the double-tap wait when that is armed. */
+    var tapAnswerMs = 0L
+    /** The pause the dial takes once the fingers are up. */
+    var zoomPauseMs = ZoomDialMath.HIDE_AFTER_MS
+        private set
+
+    /**
+     * A tap is over. The dial waits only as long as the bar takes to answer, then stays
+     * beside a bar the tap called up or leaves with the bar it sent away.
+     */
+    fun dropZoom() {
+        zoomHeld = false
+        if (!zoomVisible) return
+        zoomPauseMs = tapAnswerMs
+        zoomTouchMs = System.currentTimeMillis()
+    }
+
     /** The fingers are up: the dial may leave after its pause. */
     fun releaseZoom() {
         if (!zoomHeld) return
         zoomHeld = false
+        zoomPauseMs = ZoomDialMath.HIDE_AFTER_MS
         zoomTouchMs = System.currentTimeMillis()
     }
 }
@@ -331,9 +349,12 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 physicalOrigin != null && physicalRoot != null,
                 host.chromeBlocks(firstPoints, SystemClock.uptimeMillis()),
             )
-            // A thumb down on open scope raises the dial at once. Still or moving, it stays
-            // up for as long as the thumb does (Ben, 2026-12-05: "even if it's in the same spot").
-            if (StageGesturePolicy.raisesDial(firstFrame)) ribbon.holdZoom(host.currentGain())
+            // A thumb resting on open scope raises the dial and keeps it up for as long as it
+            // stays, still or moving (Ben, 2026-12-05: "even if it's in the same spot"). A tap
+            // is over before the rest is owed, so its dial comes and goes with the bar it
+            // calls (Ben, 2026-12-05: "the gain controls pop up before the player bar").
+            val openScope = StageGesturePolicy.raisesDial(firstFrame)
+            var dialOwed = openScope
             var bottomChromeActive = false
             var finishedNormally = false
             val velocity = VelocityTracker().apply {
@@ -341,7 +362,17 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
             }
             try {
               while (true) {
-                val event = awaitPointerEvent()
+                val event = if (dialOwed) {
+                    val wait = StageGesturePolicy.dialWaitMs(first.uptimeMillis, SystemClock.uptimeMillis())
+                    val early = if (wait > 0L) withTimeoutOrNull(wait) { awaitPointerEvent() } else null
+                    if (early == null) {
+                        // The thumb outstayed a tap: the dial is owed now.
+                        dialOwed = false
+                        if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())
+                        continue
+                    }
+                    early
+                } else awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
                 event.changes.firstOrNull()?.let { velocity.addPosition(it.uptimeMillis, it.position) }
                 // Judged at birth only: a later finger born in the band ends the zoom it
@@ -421,7 +452,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     continue
                 }
                 // The scope came clear under a finger already down: the dial is owed now.
-                if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())
+                if (!dialOwed && !ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())
                 if (pressed.size >= 2) {
                     val a = pressed[0].position
                     val b = pressed[1].position
@@ -472,7 +503,9 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 }
               }
             } finally {
-                ribbon.releaseZoom()
+                // A still touch on open scope was a tap: the bar it called decides the dial.
+                if (StageGesturePolicy.wasTap(openScope, finishedNormally, mode)) ribbon.dropZoom()
+                else ribbon.releaseZoom()
                 if (bottomChromeActive) {
                     if (finishedNormally) {
                         host.releaseBottomChromePull(velocity.calculateVelocity().y)

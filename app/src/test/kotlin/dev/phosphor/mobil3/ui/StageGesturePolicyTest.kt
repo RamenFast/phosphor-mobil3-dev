@@ -314,7 +314,7 @@ class StageGesturePolicyTest {
         assertTrue(owner.indexOf("policy.rejectEdge()") < owner.indexOf("if (scopeFrame !="))
     }
 
-    @Test fun aThumbDownOnOpenScopeRaisesTheDialBeforeItMovesAndNowhereElse() {
+    @Test fun aRestingThumbOnOpenScopeRaisesTheDialATapLeavesItToTheBarAndNowhereElse() {
         assertTrue(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Apply))
         assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Blocked))
         assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.ScopeFrame.Rebase))
@@ -325,16 +325,40 @@ class StageGesturePolicyTest {
         assertTrue(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(true, false)))
         val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick")
         // Judged on the first touch's own frame, after the top band has left and before any travel.
-        val raise = owner.indexOf("if (StageGesturePolicy.raisesDial(firstFrame)) ribbon.holdZoom(host.currentGain())")
-        assertTrue(raise > owner.indexOf("return@awaitEachGesture"))
-        assertTrue(raise > owner.indexOf("val firstFrame = policy.frame("))
-        assertTrue(raise < owner.indexOf("val event = awaitPointerEvent()", raise))
-        assertTrue(raise < owner.indexOf("try {"))
-        // A finger already down when the chrome settles gets it then, behind the scope guard.
-        val late = owner.indexOf("if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())")
+        val owed = owner.indexOf("val openScope = StageGesturePolicy.raisesDial(firstFrame)")
+        assertTrue(owed > owner.indexOf("return@awaitEachGesture"))
+        assertTrue(owed > owner.indexOf("val firstFrame = policy.frame("))
+        assertTrue(owed < owner.indexOf("try {"))
+        assertTrue(owner.indexOf("var dialOwed = openScope") in owed until owner.indexOf("try {"))
+        // Ben, 2026-12-05: "the gain controls pop up before the player bar". The touch
+        // itself raises nothing; only a thumb that outstays a tap does, from inside the wait.
+        assertFalse("if (StageGesturePolicy.raisesDial(firstFrame)) ribbon.holdZoom(" in owner)
+        val wait = owner.indexOf("StageGesturePolicy.dialWaitMs(first.uptimeMillis, SystemClock.uptimeMillis())")
+        val rest = owner.indexOf("if (!ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())")
+        assertTrue(wait > owner.indexOf("try {"))
+        assertTrue(owner.indexOf("withTimeoutOrNull(wait) { awaitPointerEvent() }") in wait until rest)
+        assertTrue(owner.indexOf("dialOwed = false") in wait until rest)
+        assertTrue(rest < owner.indexOf("val pressed = event.changes.filter { it.pressed }", wait))
+        assertEquals(150L, StageGesturePolicy.DIAL_REST_MS)
+        assertEquals(150L, StageGesturePolicy.dialWaitMs(downMs = 1000L, nowMs = 1000L))
+        assertEquals(1L, StageGesturePolicy.dialWaitMs(downMs = 1000L, nowMs = 1149L))
+        assertEquals(0L, StageGesturePolicy.dialWaitMs(downMs = 1000L, nowMs = 1150L))
+        assertTrue(StageGesturePolicy.dialWaitMs(downMs = 1000L, nowMs = 1400L) < 0L)
+        // A finger already down when the chrome settles gets it then, behind the scope guard,
+        // and never ahead of a rest that is still being waited out.
+        val late = owner.indexOf("if (!dialOwed && !ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())")
         assertTrue(late > owner.indexOf("if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply)"))
         assertTrue(late < owner.indexOf("val a = pressed[0].position"))
-        assertTrue("ribbon.releaseZoom()" in owner.substringAfter("} finally {"))
+        // The lift: a still touch on open scope was a tap and hands the dial to the bar.
+        val lift = owner.substringAfter("} finally {")
+        assertTrue("if (StageGesturePolicy.wasTap(openScope, finishedNormally, mode)) ribbon.dropZoom()" in lift)
+        assertTrue("else ribbon.releaseZoom()" in lift)
+        assertTrue(StageGesturePolicy.wasTap(openScope = true, finished = true, mode = 0))
+        assertFalse(StageGesturePolicy.wasTap(openScope = false, finished = true, mode = 0))
+        assertFalse(StageGesturePolicy.wasTap(openScope = true, finished = false, mode = 0))
+        for (mode in listOf(1, 2, 6, 7)) {
+            assertFalse(StageGesturePolicy.wasTap(openScope = true, finished = true, mode = mode))
+        }
     }
 
     private fun source(path: String): String = phase8Source(path)
