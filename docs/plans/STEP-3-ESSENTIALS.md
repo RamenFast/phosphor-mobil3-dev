@@ -1084,6 +1084,71 @@ upright and BRIGHT, SCREEN and RATE sideways, a door opened by a tap, the way ba
 and GLOW held with the glass cleared. Not looked at: BRIGHT upright, SOURCE sideways, and the
 page at phone width by eye.
 
+### Ben's calls on mock 5, and his notes for the build, 2026-12-04
+
+Ben saved his calls 12-04 18:35 (`settings-grid-mock.calls-20261204-1835.html`): K1, the three
+keys, right. S1, the twelve doors, right. S2, the way back, as he sketched (the half-moon on the
+left edge). S3, CAMERA, a door as drawn. R1, SOURCE, right. His notes:
+
+K1:
+
+> Small note on spacing with the seek bar and track/artist
+
+S2:
+
+> You actually changed my mind on this, origionally I was typing out having the settings button
+> reset it to the main page, but I like your idea more of having it open the actual open door
+> room thing again <3
+
+R1:
+
+> Screen recording and record at startup in landscape and maybe a little bit in portrait look
+> pretty similar to the other Ui elements, when I feel they could have their own flavor. I trust
+> you with this here ❤️ surprise me if you'd like <3
+
+**His message with them** (CLI, 18:35:11), the design notes; cuts are marked:
+
+> I'm noticing a small thing, in landscape the title-artist bar and seek bar seem to be
+> different than the verticle orientation view, could you make sure in the final build both
+> compress [...] as much as possible w/o loosing [...] the versitility or.. [...] accessibility
+> of those buttons? I like the UI design, just please make sure they're easy to access.
+
+> In readout, I'd like an option for showing what part of the scope is left and what part is
+> right, and please make sure it works for xy and xy45
+
+> The face and light page, while I think it will work like that in landscape *does* look a
+> little bit cramped, I'll let you be the judge of whether or not it needs anything more, but
+> I'm happy with the way that it is <3
+
+> Last one love, then I'm sending you off for a backup of the current version we have and a full
+> build [...] I feel like the radio tower could have some elements of radiating activity into
+> other parts of the user interface, maybe even effecting the cards above, causing the signal it
+> gives off to be caught by the edge of the card occasionally, any little extra details like
+> that or easter eggs you want to include are most welcome. I trust you with that design
+> direction while you're making the full next build of the application <3
+
+**What the build takes from this:**
+
+- The design stage is closed by his calls: the keys, the bar, the two rooms and the settings
+   glass are built as mock 5 draws them.
+- The title key and the seek wire follow one rule in both orientations: as slim as they can be
+   drawn while their touch targets stay easy to reach. (His landscape note and his K1 note.)
+- READOUT gains an option that marks which part of the scope is left and which is right, true
+   for xy and for xy45. Unread: which channel the renderer puts on which axis.
+- Nexus's reading of his S2 note: the faders key reopens the door that was open, instead of
+   always returning to the doors. In mock 5 only the phones that start at a door behave that way.
+- SCREEN RECORDING and RECORD ON STARTUP in SOURCE get a look of their own; the design is left
+   to Nexus.
+- FACE & LIGHT sideways: whether it needs more room is left to Nexus; he is happy with it as
+   mocked.
+- The tower may radiate into the rest of the interface (a wave caught by the edge of a card now
+   and then), and small details or easter eggs are welcome; the design direction is left to
+   Nexus.
+- The order of work he gave: a backup of the current version, then a full build of the
+   application.
+
+Nothing in this section is built.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
