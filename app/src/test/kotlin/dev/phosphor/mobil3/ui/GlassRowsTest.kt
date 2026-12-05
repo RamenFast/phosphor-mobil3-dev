@@ -2,6 +2,7 @@ package dev.phosphor.mobil3.ui
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GlassRowsTest {
@@ -27,11 +28,16 @@ class GlassRowsTest {
     }
 
     @Test fun everyRowOfTheGlassWearsItsDressOnlyThere() {
-        // Source structure: the page gives the dress, and the two rules ask for it before they change a colour.
+        // Source structure: the page gives the dress. A fader stands only on the glass now, so it asks nobody;
+        // its lane still asks, until the plain rule's track leaves with the rest of the old dress.
         val base = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui")
         assertTrue("LocalGlassDress provides dress" in java.io.File(base, "SettingsGlass.kt").readText())
         val rules = java.io.File(base, "Sheets.kt").readText().substringAfter("fun DragRule(").substringBefore("internal fun SettingsRoom(")
-        assertEquals(2, Regex("val glass = LocalGlassDress.current != null").findAll(rules).count())
+        assertFalse("LocalGlassDress" in rules)
+        // The die is at the fader's end, and its range opens under the fader only while it is armed.
+        assertTrue("if (die != null) GlassDie(die.armed, label, p, die.onTap)" in rules)
+        assertTrue("if (die != null && die.armed) {" in rules)
+        assertFalse("fun RangeDragRule(" in rules)
         val lane = java.io.File(base, "Controls.kt").readText().substringAfter("internal fun SliderLane(").substringBefore("object Haptics")
         assertTrue("else Modifier.sliderTrack(p, fraction, highFraction)" in lane)
     }

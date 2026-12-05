@@ -136,6 +136,14 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
+    fun aFadersDieArmed() {
+        show(benState().apply { beamRandomArmed = true; beamRandomLo = 6f; beamRandomHi = 20f })
+        key("Settings")
+        key(SettingsDoor.TRACE.title + ", " + SettingsDoor.TRACE.holds)
+        picture("page-trace-armed")
+    }
+
+    @Test
     fun lookDoorInAnotherRoomAndAtItsFoot() {
         show(benState())
         key("Settings")

@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
@@ -113,6 +115,10 @@ internal object GlassFader {
     const val TICK = 3f
     const val LONG_TICK = 6f
 
+    /** The die at a fader's end, and the seat it takes from the lane: 9 clear of the knob, then the die. */
+    const val DIE = 30f
+    const val DIE_SEAT = 39f
+
     const val SWITCH_W = 52f
     const val SWITCH_H = 24f
     const val SWITCH_BLOCK = 16f
@@ -131,9 +137,11 @@ internal object GlassFader {
 /**
  * The glass's fader, drawn on SliderGeometry's own track so the knob stands where the finger
  * reads. With [hi] it is a kept range: a band between two bars, in the beam's colour once [armed].
+ * With [band] the fader's die is armed, and the range it rolls in is marked on the track under the knob.
  */
 internal fun Modifier.glassFaderTrack(
     p: Palette, lo: Float, hi: Float?, armed: Boolean, held: Boolean,
+    band: ClosedFloatingPointRange<Float>? = null,
 ): Modifier = drawWithCache {
     val d = density
     val rim = Stroke(1.3f * d)
@@ -151,6 +159,13 @@ internal fun Modifier.glassFaderTrack(
             )
         }
         if (hi == null) {
+            if (band != null) {
+                val a0 = geometry.xAt(band.start)
+                val a1 = geometry.xAt(band.endInclusive)
+                drawRect(beam.copy(alpha = 0.2f), Offset(a0, midY - 5f * d), Size(a1 - a0, 10f * d))
+                drawRect(beam.copy(alpha = 0.9f), Offset(a0 - d, midY - 8f * d), Size(2f * d, 16f * d))
+                drawRect(beam.copy(alpha = 0.9f), Offset(a1 - d, midY - 8f * d), Size(2f * d, 16f * d))
+            }
             val kx = geometry.xAt(lo)
             drawRect(beam.copy(alpha = 0.95f), Offset(x0, midY - d), Size(kx - x0, 2f * d))
             val w = GlassFader.KNOB_W * d
@@ -177,17 +192,35 @@ internal fun Modifier.glassFaderTrack(
     }
 }
 
-/** The die that arms a kept range: five pips in a box, lit in the beam's colour while armed. */
+/**
+ * The die at a fader's end: five pips in a box, lit in the beam's colour while armed. A tap arms
+ * or disarms it. It is drawn 30 dp and takes a finger over its whole seat and the lane's height.
+ */
 @Composable
-internal fun GlassDie(armed: Boolean, p: Palette, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(22.dp)) {
-        val d = density
-        val ink = if (armed) p.accent else p.ink2
-        if (armed) drawRect(p.accent.copy(alpha = 0.14f))
-        drawRect(ink, Offset(0.6f * d, 0.6f * d), Size(size.width - 1.2f * d, size.height - 1.2f * d), style = Stroke(1.2f * d))
-        val step = size.width * 0.24f
-        for ((px, py) in DIE_PIPS) {
-            drawCircle(ink, 1.5f * d, Offset(center.x + px * step, center.y + py * step))
+internal fun GlassDie(armed: Boolean, name: String, p: Palette, onTap: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(GlassFader.DIE_SEAT.dp, SliderGeometry.HIT_LANE_DP.dp)
+            .toggleable(
+                value = armed, interactionSource = touch, indication = null,
+                role = Role.Checkbox, onValueChange = { onTap() },
+            )
+            .semantics { contentDescription = "$name die" },
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Canvas(Modifier.size(GlassFader.DIE.dp)) {
+            val d = density
+            val beam = sliderAccent(p)
+            drawRect(if (armed) beam.copy(alpha = 0.14f) else p.ink.copy(alpha = 0.03f))
+            drawRect(
+                if (armed) beam.copy(alpha = 0.95f) else p.lineStrong,
+                Offset(0.6f * d, 0.6f * d), Size(size.width - 1.2f * d, size.height - 1.2f * d), style = Stroke(1.2f * d),
+            )
+            val pip = if (armed) beam else p.ink.copy(alpha = 0.7f)
+            for ((px, py) in DIE_PIPS) {
+                drawCircle(pip, 1.9f * d, Offset(center.x + px * 7f * d, center.y + py * 7f * d))
+            }
         }
     }
 }

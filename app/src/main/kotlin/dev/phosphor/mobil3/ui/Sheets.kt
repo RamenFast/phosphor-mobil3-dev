@@ -510,9 +510,22 @@ fun SheetHost(
     }
 }
 
-// Labels sit above the lane so narrow sheets keep the full usable track width.
+// A fader of the settings glass: its name and its value over the lane (settings-glass.js 163-181).
+// Labels sit above the lane so a narrow column keeps the full usable track width.
+/**
+ * The die at a fader's end. Armed, the value rolls inside the kept range [lo]..[hi] now and
+ * again on every track, and the range shows on the fader's own track as a band between two bars.
+ */
+internal class FaderDie(
+    val armed: Boolean,
+    val lo: Float,
+    val hi: Float,
+    val onTap: () -> Unit,
+    val onRange: (Float, Float) -> Unit,
+)
+
 @Composable
-fun DragRule(
+internal fun DragRule(
     label: String,
     value: Float,
     min: Float,
@@ -521,80 +534,44 @@ fun DragRule(
     format: (Float) -> String = { "%.2f".format(it) },
     // A range that spans decades (zoom) reads evenly on a log track.
     log: Boolean = false,
+    die: FaderDie? = null,
     onChange: (Float) -> Unit,
 ) {
     val unit = remember { SliderGeometry(1f, 0f) }
     val fraction =
         if (log) unit.logFraction(value, min, max) else unit.fraction(value, min, max)
-    // On the settings glass the name is the brighter word and the value is written in the beam's colour.
-    val glass = LocalGlassDress.current != null
-    Column(Modifier.fillMaxWidth().padding(vertical = if (glass) 2.dp else 6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Mono(label, if (glass) p.ink else p.ink2, Type.data)
-            Mono(format(value), if (glass) p.accent else p.ink, Type.data)
+    // The value ends where the track ends: a die keeps its own seat past both.
+    val seat = if (die != null) GlassFader.DIE_SEAT.dp else 0.dp
+    Column(Modifier.glassRow().padding(top = 2.dp)) {
+        Row(Modifier.fillMaxWidth().padding(end = seat), horizontalArrangement = Arrangement.SpaceBetween) {
+            Mono(label, p.ink, glassSp(GlassType.NAME))
+            Mono(format(value), p.accent, glassSp(GlassType.VALUE))
         }
-        SliderLane(p, fraction, Modifier.fillMaxWidth()) {
-            onChange(if (log) unit.logValueAt(it, min, max) else unit.valueAt(it, min, max))
-        }
-    }
-}
-
-// Two-thumb sibling of DragRule: drag scrubs the NEAREST square handle, the accent
-// hairline spans the kept [lo, hi] sub-range. A real checkbox leads the row — the
-// visible arm/disarm toggle for the ⚄ behavior (checked = armed, re-rolls per track).
-@Composable
-fun RangeDragRule(
-    label: String,
-    lo: Float,
-    hi: Float,
-    min: Float,
-    max: Float,
-    p: Palette,
-    armed: Boolean = false,
-    onLabelTap: (() -> Unit)? = null,
-    format: (Float) -> String = { "%.2f".format(it) },
-    onChange: (Float, Float) -> Unit,
-) {
-    val grab = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val unit = remember { SliderGeometry(1f, 0f) }
-    val glass = LocalGlassDress.current != null
-    Column(Modifier.fillMaxWidth().padding(vertical = if (glass) 2.dp else 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().then(
-                if (onLabelTap != null) Modifier.clickable { onLabelTap() } else Modifier
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (glass) {
-                // On the glass the box is the die itself, so the word needs no die before it.
-                GlassDie(armed, p)
-                Spacer(Modifier.width(8.dp))
-                Mono(label.removePrefix("⚄ "), if (armed) p.accent else p.ink2, Type.data)
-                Spacer(Modifier.weight(1f))
-                Mono("${format(lo)}–${format(hi)}", if (armed) p.accent else p.ink2, Type.dataXs)
-            } else {
-                Box(
-                    Modifier
-                        .size(16.dp)
-                        .border(Dim.hairline, if (armed) p.accent else p.line)
-                        .padding(4.dp)
-                        .then(Modifier.drawBehind {
-                            if (armed) drawRect(p.accent)
-                        }),
-                )
-                Spacer(Modifier.width(8.dp))
-                Mono(label, if (armed) p.accent else p.ink2, Type.data)
-                Spacer(Modifier.weight(1f))
-                Mono("${format(lo)}–${format(hi)}", p.ink, Type.dataXs)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SliderLane(
+                p, fraction, Modifier.weight(1f),
+                band = if (die != null && die.armed) unit.fraction(die.lo, min, max)..unit.fraction(die.hi, min, max) else null,
+            ) {
+                onChange(if (log) unit.logValueAt(it, min, max) else unit.valueAt(it, min, max))
             }
+            if (die != null) GlassDie(die.armed, label, p, die.onTap)
         }
-        SliderLane(
-            p, unit.fraction(lo, min, max), Modifier.fillMaxWidth(),
-            highFraction = unit.fraction(hi, min, max), armed = armed,
-            onStart = { grab.intValue = unit.nearestThumb(it, lo, hi, min, max) },
-        ) {
-            val moved = unit.moveThumb(grab.intValue, it, lo, hi, min, max)
-            onChange(moved.first, moved.second)
+        // The mock marks the kept range on the track and has no way to move it. Here an armed die
+        // opens one lane under its fader where the two bars are set: drag moves the NEAREST bar.
+        if (die != null && die.armed) {
+            val grab = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            Row(Modifier.fillMaxWidth().padding(end = seat), horizontalArrangement = Arrangement.SpaceBetween) {
+                Mono("rolls within", p.muted, glassSp(GlassType.WORD))
+                Mono("${format(die.lo)}–${format(die.hi)}", p.accent, glassSp(GlassType.WORD))
+            }
+            SliderLane(
+                p, unit.fraction(die.lo, min, max), Modifier.fillMaxWidth().padding(end = seat),
+                highFraction = unit.fraction(die.hi, min, max), armed = true,
+                onStart = { grab.intValue = unit.nearestThumb(it, die.lo, die.hi, min, max) },
+            ) {
+                val moved = unit.moveThumb(grab.intValue, it, die.lo, die.hi, min, max)
+                die.onRange(moved.first, moved.second)
+            }
         }
     }
 }
@@ -671,26 +648,26 @@ internal fun SettingsRoom(
         val beamRule: @Composable () -> Unit = {
             DragRule(
                 "BEAM", state.beamEnergy, 1.0f, 30.0f, p, { "×%.0f".format(it) },
+                die = FaderDie(
+                    state.beamRandomArmed, state.beamRandomLo, state.beamRandomHi,
+                    onTap = { actions.tapBeamRandom() },
+                    onRange = { lo, hi -> actions.setBeamRandomRange(lo, hi) },
+                ),
             ) { actions.setBeamEnergy(it) }
-            RangeDragRule(
-                "⚄ RANGE", state.beamRandomLo, state.beamRandomHi, 1.0f, 30.0f, p,
-                armed = state.beamRandomArmed, onLabelTap = { actions.tapBeamRandom() },
-                format = { "×%.0f".format(it) },
-            ) { lo, hi -> actions.setBeamRandomRange(lo, hi) }
         }
         val glowRule: @Composable () -> Unit = {
             DragRule(
                 "GLOW", state.glow, 0.0f, 0.98f, p, { "%.0f %%".format(it * 100) },
+                die = FaderDie(
+                    state.glowRandomArmed, state.glowRandomLo, state.glowRandomHi,
+                    onTap = { actions.tapGlowRandom() },
+                    onRange = { lo, hi -> actions.setGlowRandomRange(lo, hi) },
+                ),
             ) { actions.setGlow(it) }
-            RangeDragRule(
-                "⚄ RANGE", state.glowRandomLo, state.glowRandomHi, 0.0f, 0.98f, p,
-                armed = state.glowRandomArmed, onLabelTap = { actions.tapGlowRandom() },
-                format = { "%.0f %%".format(it * 100) },
-            ) { lo, hi -> actions.setGlowRandomRange(lo, hi) }
             GlassNote(
-                "check a ⚄ box to arm the die: it rolls inside the kept range now and " +
-                    "re-rolls on every track, like the mode die. Uncheck to disarm (the " +
-                    "last roll stays put); dragging the plain rule also takes over.",
+                "tap a die to arm it: the value rolls inside the kept range now and " +
+                    "again on every track, like the mode die. Tap it again to disarm (the " +
+                    "last roll stays put); dragging the fader also takes over.",
                 p,
             )
         }

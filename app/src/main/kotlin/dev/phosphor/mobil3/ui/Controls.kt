@@ -92,6 +92,8 @@ internal fun SliderLane(
     highFraction: Float? = null,
     // A kept range whose die is armed: on the settings glass its band takes the beam's colour.
     armed: Boolean = false,
+    // The range a fader's armed die rolls in, marked on the fader's own track.
+    band: ClosedFloatingPointRange<Float>? = null,
     onStart: (Float) -> Unit = {},
     onChange: (Float) -> Unit,
 ) {
@@ -111,7 +113,7 @@ internal fun SliderLane(
                 onCancel = { held = false; hold(false) },
             )
             .then(
-                if (glass) Modifier.glassFaderTrack(p, fraction, highFraction, armed, held)
+                if (glass) Modifier.glassFaderTrack(p, fraction, highFraction, armed, held, band)
                 else Modifier.sliderTrack(p, fraction, highFraction)
             ),
     )
