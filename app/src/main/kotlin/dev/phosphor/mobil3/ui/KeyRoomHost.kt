@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -43,8 +44,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -70,6 +77,35 @@ import kotlin.math.roundToInt
 
 internal enum class KeyRoom { NONE, FACE_LIGHT, SOURCE, SETTINGS }
 
+/**
+ * A room that holds more than its pane shows fades at the edge it runs past, as a settings
+ * page's columns do. The layer is its own only while there is somewhere to scroll.
+ */
+internal fun Modifier.roomFade(scroll: ScrollState): Modifier = this
+    .graphicsLayer {
+        compositingStrategy = if (scroll.canScrollForward || scroll.canScrollBackward) {
+            CompositingStrategy.Offscreen
+        } else {
+            CompositingStrategy.Auto
+        }
+    }
+    .drawWithCache {
+        val reach = KeyRoomPolicy.MORE_FADE * density
+        val foot = Brush.verticalGradient(
+            0f to Color.Black, 1f to Color.Transparent, startY = size.height - reach, endY = size.height,
+        )
+        val head = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = reach)
+        onDrawWithContent {
+            drawContent()
+            if (scroll.canScrollForward) {
+                drawRect(foot, Offset(0f, size.height - reach), Size(size.width, reach), blendMode = BlendMode.DstIn)
+            }
+            if (scroll.canScrollBackward) {
+                drawRect(head, Offset.Zero, Size(size.width, reach), blendMode = BlendMode.DstIn)
+            }
+        }
+    }
+
 /** Where a key's room stands on the glass, in dp. */
 internal object KeyRoomPolicy {
     /** Upright: clear of the display's side glass. */
@@ -83,6 +119,9 @@ internal object KeyRoomPolicy {
 
     /** The grab line's strip: no key of any room reaches above it. */
     const val HEAD = 30f
+
+    /** A room taller than its pane fades over this much at the edge it runs past. */
+    const val MORE_FADE = 30f
 
     /**
      * Nothing blurs a surface that is not ours to read, so the pane is this dark while the scope
@@ -320,8 +359,11 @@ internal fun KeyRoomHost(
                             .graphicsLayer { alpha = paneAlpha() }
                             .drawBehind { drawRoomPane(frame.signal(), KeyRoomPolicy.TINT_OVER_SCOPE) },
                     )
-                    // On a short glass the pane is shorter than its room, and the room scrolls.
-                    Box(Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)) {
+                    // On a short glass the pane is shorter than its room, and the room scrolls. Its
+                    // far edge fades, so a key cut by the pane's foot reads as more to draw up
+                    // (the tower's file keys sideways, seen in the room pictures, 2026-12-05).
+                    val scroll = rememberScrollState()
+                    Box(Modifier.roomFade(scroll).verticalScroll(scroll, overscrollEffect = null)) {
                         Box(Modifier.size(width.dp, height.dp)) { body(frame, wide, width) }
                     }
                     // The grab line's strip pulls the pane down.

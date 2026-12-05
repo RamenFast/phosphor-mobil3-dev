@@ -72,4 +72,18 @@ class KeyRoomPolicyTest {
         assertEquals(listOf("NONE", "MANUAL"), Sheet.entries.map { it.name })
         assertEquals(listOf("NONE", "FACE_LIGHT", "SOURCE", "SETTINGS"), KeyRoom.entries.map { it.name })
     }
+
+    @Test fun aRoomTallerThanItsPaneFadesAtTheEdgeItRunsPast() {
+        val room = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/KeyRoomHost.kt").readText()
+        // One scroll state: the fade reads the same one the room scrolls by.
+        assertTrue("Box(Modifier.roomFade(scroll).verticalScroll(scroll, overscrollEffect = null)) {" in room)
+        val fade = room.substringAfter("internal fun Modifier.roomFade(scroll: ScrollState)").substringBefore("internal object KeyRoomPolicy")
+        // The room's drawings keep their own layer unless there is somewhere to scroll.
+        assertTrue("if (scroll.canScrollForward || scroll.canScrollBackward) {" in fade)
+        assertTrue(fade.indexOf("CompositingStrategy.Offscreen") < fade.indexOf("CompositingStrategy.Auto"))
+        assertEquals(2, Regex("blendMode = BlendMode.DstIn").findAll(fade).count())
+        // The same reach as a settings page's columns.
+        assertEquals(30f, KeyRoomPolicy.MORE_FADE)
+        assertTrue("private const val MORE_FADE = 30f" in java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/SettingsGlass.kt").readText())
+    }
 }
