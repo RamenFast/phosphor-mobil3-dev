@@ -439,8 +439,9 @@ internal fun DoorMoon(
     }
 }
 
-/** How far above its columns a page writes its name. */
+/** How far above its columns a page writes its name. Sideways the strip is lower, so the name stands nearer its rows. */
 private const val PAGE_HEAD_RISE = 38f
+private const val SIDE_PAGE_HEAD_RISE = 33f
 
 /** The page's name is no row a finger can hold: it clears with the rest. */
 private const val PAGE_HEAD_ROW = -2
@@ -477,7 +478,8 @@ internal fun DoorPage(
             // A door's own scroll: the next door starts at its top.
             key(door) {
                 val first = page.columns.first()
-                Column(Modifier.offset(first.x.dp, (first.y - PAGE_HEAD_RISE).dp).then(lit(PAGE_HEAD_ROW))) {
+                val rise = if (wide) SIDE_PAGE_HEAD_RISE else PAGE_HEAD_RISE
+                Column(Modifier.offset(first.x.dp, (first.y - rise).dp).then(lit(PAGE_HEAD_ROW))) {
                     Mono(door.title, p.ink, Type.dataLg)
                     Mono(door.holds, p.muted, Type.dataXs)
                 }
@@ -498,7 +500,7 @@ internal fun DoorPage(
                     }
                 }
             }
-            DoorMoon(state, clock, page, cream, beam, reduced, edge = Dim.sheetPad.value)
+            DoorMoon(state, clock, page, cream, beam, reduced)
         }
     }
 }

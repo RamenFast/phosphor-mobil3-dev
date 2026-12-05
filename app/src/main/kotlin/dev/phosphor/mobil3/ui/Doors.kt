@@ -92,6 +92,9 @@ internal object Doors {
     const val SIDE_PAGE_TOP = 42f
     const val PAGE_COLUMN_GAP = 24f
 
+    /** The strip over the first row of doors: the glass's title stands in it. */
+    fun head(wide: Boolean): Float = if (wide) SIDE_HEAD else UP_HEAD
+
     fun grid(wide: Boolean, widthDp: Float): DoorGridPlan {
         val columns = if (wide) SIDE_COLUMNS else UP_COLUMNS
         val count = SettingsDoor.entries.size
