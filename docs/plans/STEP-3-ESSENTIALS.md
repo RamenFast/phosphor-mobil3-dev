@@ -848,6 +848,71 @@ rule (78 rows settings, 36 tv, 15 tower); `icon` and `ben_notes` are empty and h
   the beam, not as buttons.
 - Capture consent is a card of two paragraphs today. No record-on-startup setting exists.
 
+### Mock 4, the keys in four takes and the rooms filled in, 2026-12-04
+
+Page: `~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-04-icons-rooms-mock/icons-rooms-mock.html`
+(sources beside it in `build/`: `mock.js`, `make.py`, `render.sh`). Opened in Ben's Thorium on
+12-04 at 16:43. It is a mock: nothing here is in the app.
+
+**His steer while it was being built** (CLI, delivered 16:15:23), answering Nexus's question
+whether FOCUS, BEAM and GLOW belong in the TV room or on the settings page:
+
+> Great question, honestly I don't know.. dang. Hmm... we'll keep it in settings.
+> Alright. Keep the tv room called face and light, and for the settings wheel/gear icon, have
+> it be a slider icon. Like you would see on a soundboard, little dots denotating where the
+> slider is at. We'll keep sliders and other options of the sort in there. Great question
+
+Then (delivered 16:29:33), to Nexus's "I like that better than a gear; it says what's behind
+the door.":
+
+> i agree
+
+So: sliders stay on the settings page. The room keeps the name FACE & LIGHT, and the BEAM
+rename from his mock 3 notes is dropped. The settings key is three faders with dots, not a gear.
+
+**What the page holds:**
+
+- Three studies, one per door key (TV, tower, settings). Each key is drawn in four takes, big
+  and at key size: A as mocked (mock 3's hairlines; the settings key is the old gear), B raised
+  (a stone like the transport keys), C cut in (carved into the plate, light lying in the cut),
+  D in the round (the same hairlines as a wireframe that turns). A tap on a take puts it on the
+  phones below.
+- The tower is wide in every take but A. B and C are a braced lattice, D a four-legged pylon.
+  The live source's mark hangs on a cord at its foot.
+- FACE & LIGHT: five faces and the face die, BAN FACES, nine presets and a colour die, CUSTOM
+  with one to three slots and a picker, CYCLE with TIMER / TRACK and LEG.
+- SOURCE: the key's own tower, grown, standing on LIVE. MICROPHONE, OTHER APPS and MY LIBRARY
+  are small keys with marks, a cord from each to the tower's foot, the live one lit. SCREEN
+  RECORDING shows its state and a ? that opens the reason. RECORD ON STARTUP is a toggle.
+- No × on a room: the grab line, the same key, a tap outside or a swipe down closes it.
+- When a room opens the scope steps aside whole: to the left sideways, up above the room when
+  the phone is upright.
+- The fader dots slide while settings is open.
+
+**Nexus's picks:** D for all three keys, so the doors are one family of drawn things beside the
+stone transport keys. C is named as the cleanest fader alone.
+
+**Open, each flagged on the page:**
+
+- The scope stepping aside is a change to the scope's viewport in the app. Its cost is unread.
+- The colour die is new; the app's dice roll the face, BEAM and GLOW.
+- Android shows its consent dialog for every new capture, so the toggle can only mean "ask as
+  the app opens".
+- The app records nothing. RECORD ON STARTUP is his wording; LISTEN ON STARTUP is offered.
+- The cone is VLC's mark and the three arcs in a ring are close to Spotify's. The app's SOURCE
+  already draws marks of this kind. Whether a store build may carry them is not settled.
+- MY LIBRARY is Phosphor's own player and VLC is one of the OTHER APPS; the cone sits on MY
+  LIBRARY as he asked.
+- The fader dots could show the real FOCUS, BEAM and GLOW positions.
+
+**Calls waiting on the page:** I1 the TV key, I2 the tower key, I3 the settings key (A, B, C
+or D each), R1 the rooms (both, tv, src or neither). They save under
+`phosphor-mobil3-icons-rooms-mock-2026-12-04`.
+
+Checked on 12-04: all 8 canvases drew, in the capture run and in his tab; the calls test
+passed; no layout shift at 390, 640, 780, 1000 or 1280. The settings page itself is left as a
+placeholder by his word, and sorting the inventory CSV is his.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
