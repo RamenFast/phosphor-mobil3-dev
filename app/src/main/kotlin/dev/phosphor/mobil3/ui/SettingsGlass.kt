@@ -445,10 +445,6 @@ internal fun DoorMoon(
     }
 }
 
-/** How far above its columns a page writes its name. Sideways the strip is lower, so the name stands nearer its rows. */
-private const val PAGE_HEAD_RISE = 38f
-private const val SIDE_PAGE_HEAD_RISE = 33f
-
 /** How much of a column's edge fades where more rows wait beyond it. */
 private const val MORE_FADE = 30f
 
@@ -485,15 +481,15 @@ internal fun DoorPage(
             List(rows.size) { row -> { on: Boolean -> state.hold(row, on); clock.nudge() } }
         }
         val dress = remember(reduced) { GlassDress(reduced) }
-        val rule = roomCream(0.1f)
         Box(Modifier.fillMaxWidth().height(heightDp.dp)) {
             // A door's own scroll: the next door starts at its top.
             key(door) {
-                val first = page.columns.first()
-                val rise = if (wide) SIDE_PAGE_HEAD_RISE else PAGE_HEAD_RISE
-                Column(Modifier.offset(first.x.dp, (first.y - rise).dp).then(lit(PAGE_HEAD_ROW))) {
-                    Mono(door.title, p.ink, Type.dataLg)
-                    Mono(door.holds, p.muted, Type.dataXs)
+                // The door's name alone, as the mock writes it: what the door holds is said on its tile.
+                Box(Modifier.matchParentSize().then(lit(PAGE_HEAD_ROW))) {
+                    RoomWord(
+                        door.title, page.columns.first().x, Doors.pageTitleBaseline(wide), GlassType.TITLE,
+                        roomCream(0.95f), quiet = false,
+                    )
                 }
                 val cut = if (page.columns.size > 1) (rows.size + 1) / 2 else rows.size
                 page.columns.forEachIndexed { i, box ->
@@ -524,20 +520,13 @@ internal fun DoorPage(
                         val from = if (i == 0) 0 else cut
                         val until = if (i == 0) cut else rows.size
                         for (k in from until until) {
-                            // A slider in this row tells the glass which row the finger is on. A hairline
-                            // parts one group of rows from the next, as the mock rules its rows off.
-                            Column(
-                                Modifier.fillMaxWidth().then(lit(k))
-                                    .drawBehind {
-                                        if (k < until - 1) drawRect(rule, Offset(0f, size.height - density), Size(size.width, density))
-                                    }
-                                    .padding(bottom = if (k < until - 1) 8.dp else 0.dp),
-                            ) {
+                            // A slider in this row tells the glass which row the finger is on. Each row
+                            // rules itself off (GlassRows.kt), as the mock rules its rows off one by one.
+                            Column(Modifier.fillMaxWidth().then(lit(k))) {
                                 CompositionLocalProvider(LocalSliderHold provides holds[k], LocalGlassDress provides dress) {
                                     rows[k]()
                                 }
                             }
-                            if (k < until - 1) Spacer(Modifier.height(6.dp))
                         }
                     }
                     // Upright the rows end over the moon's band, sometimes exactly between two groups,
@@ -569,13 +558,18 @@ private fun MoreBelow(p: Palette, modifier: Modifier = Modifier) {
 @Composable
 internal fun UnwiredKey(label: String, p: Palette, modifier: Modifier = Modifier) {
     val d = LocalDensity.current.density
-    val dash = remember(d) { Stroke(d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))) }
-    Column(
-        modifier.fillMaxWidth().padding(vertical = 6.dp)
-            .drawBehind { drawRoundRect(p.line, cornerRadius = CornerRadius(4f * d), style = dash) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+    val dash = remember(d) { Stroke(1.1f * d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f * d, 4f * d))) }
+    // The mock's key that is not there yet: the same box as a key, its rim dashed, and the words at its far end.
+    Row(
+        modifier.glassRow().padding(vertical = 5.dp).height(40.dp)
+            .drawBehind {
+                drawRect(p.ink.copy(alpha = 0.03f))
+                drawRect(p.lineStrong, Offset(0.55f * d, 0.55f * d), Size(size.width - 1.1f * d, size.height - 1.1f * d), style = dash)
+            }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mono(label, p.ink2, Type.data)
-        Mono("not wired yet", p.muted, Type.dataXs)
+        Mono(label, p.ink, glassSp(GlassType.NAME), Modifier.weight(1f))
+        Mono("not wired yet", p.muted, glassSp(GlassType.WORD))
     }
 }

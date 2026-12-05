@@ -25,14 +25,23 @@ class ChipPackingTest {
         assertTrue(ChipPacking.rows(emptyList(), 150f, 6f).isEmpty())
     }
 
-    @Test fun aRowsChipsShareItsWholeWidthByNeed() {
+    // Ben, 2026-12-05: the mock's buttons, honestly. The mock's chips are as wide as their words.
+    @Test fun aChipIsAsWideAsItsWordAndARoomyRowAddsALittleToEach() {
         val needs = listOf(30f, 30f, 108f, 66f)
-        val widths = ChipPacking.widths(needs, 928, 17)
-        assertEquals(928 - 3 * 17, widths.sum())
-        // No chip gets less than its words need while the row has room for all of them.
-        needs.zip(widths).forEach { (need, got) -> assertTrue(got >= need.toInt(), "$got for $need") }
-        assertEquals(listOf(150), ChipPacking.widths(listOf(108f), 150, 6))
-        assertEquals(listOf(72, 72), ChipPacking.widths(listOf(0f, 0f), 150, 6))
-        assertTrue(ChipPacking.widths(emptyList(), 150, 6).isEmpty())
+        // Room to spare: each chip takes the same small share, never more than the cap, and the row ends short of the column.
+        val roomy = ChipPacking.widths(needs, 928, 17, 36)
+        assertEquals(listOf(66, 66, 144, 102), roomy)
+        assertTrue(roomy.sum() + 3 * 17 < 928)
+        // A tight row: what is spare is dealt out evenly and nothing overflows.
+        val tight = ChipPacking.widths(needs, 300, 6, 36)
+        assertEquals(listOf(42, 42, 120, 78), tight)
+        assertEquals(300, tight.sum() + 3 * 6)
+        // No room to spare: every chip keeps exactly what its word needs.
+        assertEquals(listOf(30, 30, 108, 66), ChipPacking.widths(needs, 252, 6, 36))
+        // A chip wider than the column is cut to the column.
+        assertEquals(listOf(150), ChipPacking.widths(listOf(400f), 150, 6, 36))
+        assertEquals(listOf(36, 36), ChipPacking.widths(listOf(0f, 0f), 150, 6, 36))
+        assertTrue(ChipPacking.widths(emptyList(), 150, 6, 36).isEmpty())
+        assertTrue(ChipPacking.WORD_PAD + ChipPacking.GROW_PAD <= 11f)
     }
 }

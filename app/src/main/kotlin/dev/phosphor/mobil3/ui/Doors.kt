@@ -98,6 +98,12 @@ internal object Doors {
 
     fun paneHeight(wide: Boolean): Float = if (wide) SIDE_PANE_H else UP_PANE_H
 
+    /** Where a page writes its door's name, from the pane's top to the word's baseline. */
+    const val UP_PAGE_TITLE = 34f
+    const val SIDE_PAGE_TITLE = 27f
+
+    fun pageTitleBaseline(wide: Boolean): Float = if (wide) SIDE_PAGE_TITLE else UP_PAGE_TITLE
+
     /** The strip over the first row of doors: the glass's title stands in it. */
     fun head(wide: Boolean): Float = if (wide) SIDE_HEAD else UP_HEAD
 

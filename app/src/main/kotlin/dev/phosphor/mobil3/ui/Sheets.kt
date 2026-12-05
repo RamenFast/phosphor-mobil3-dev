@@ -662,10 +662,10 @@ internal fun SettingsRoom(
             GlassSwitch("AUTO-GAIN", active = state.autoGain, p = p) { actions.setGainAuto(!state.autoGain) }
             // View lock preserves the chosen zoom; gestures report the lock without moving it.
             GlassSwitch("VIEW LOCK", active = state.viewLock, p = p) { actions.setViewLock(!state.viewLock) }
-            Prose(
+            GlassNote(
                 "Local light glides with the desktop autosize law. Auto or VIEW LOCK pin the " +
                     "viewport — gain gestures just say so; this GAIN rule is the manual takeover.",
-                p.muted, modifier = Modifier.padding(top = 6.dp),
+                p,
             )
         }
         val beamRule: @Composable () -> Unit = {
@@ -687,11 +687,11 @@ internal fun SettingsRoom(
                 armed = state.glowRandomArmed, onLabelTap = { actions.tapGlowRandom() },
                 format = { "%.0f %%".format(it * 100) },
             ) { lo, hi -> actions.setGlowRandomRange(lo, hi) }
-            Prose(
+            GlassNote(
                 "check a ⚄ box to arm the die: it rolls inside the kept range now and " +
                     "re-rolls on every track, like the mode die. Uncheck to disarm (the " +
                     "last roll stays put); dragging the plain rule also takes over.",
-                p.muted, modifier = Modifier.padding(top = 6.dp),
+                p,
             )
         }
         val bright: @Composable () -> Unit = {
@@ -703,10 +703,10 @@ internal fun SettingsRoom(
                 FixedBrightnessPolicy.MIN_LEVEL, FixedBrightnessPolicy.MAX_LEVEL, p,
                 { "%.0f %%".format(it * 100) },
             ) { actions.setFixedBrightnessLevel(it) }
-            Prose(
+            GlassNote(
                 "Holds the screen at this level while Phosphor is in front. Your phone's own " +
                     "brightness, automatic or not, returns when you leave.",
-                p.muted, modifier = Modifier.padding(bottom = 6.dp),
+                p,
             )
         }
         val hdr: @Composable () -> Unit = {
@@ -719,9 +719,9 @@ internal fun SettingsRoom(
                 HdrBeamPolicy.MIN_BOOST, HdrBeamPolicy.MAX_BOOST, p,
                 { "%.1f ×".format(it) },
             ) { actions.setHdrBoost(it) }
-            Prose(
+            GlassNote(
                 HdrBeamPolicy.note(state.hdrState, state.hdrHeadroom, android.os.Build.VERSION.SDK_INT),
-                p.muted, modifier = Modifier.padding(bottom = 6.dp),
+                p,
             )
         }
         val alwaysVisible: @Composable () -> Unit = {
@@ -742,10 +742,10 @@ internal fun SettingsRoom(
             GlassSwitch("BACKGROUND LINGER", active = state.lingerBackground, p = p) {
                 actions.setLingerBackground(!state.lingerBackground)
             }
-            Prose(
+            GlassNote(
                 "After removal from recents, keep only existing service-owned local playback and capture. " +
                     "Microphone stops with its Activity. Off stops sources when the task is removed.",
-                p.muted, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
+                p,
             )
         }
         val gridMarks: @Composable () -> Unit = {
@@ -780,7 +780,7 @@ internal fun SettingsRoom(
         }
         // Its own piece, so a page held sideways sets the three controls on the left and their note beside them.
         val screenNote: @Composable () -> Unit = {
-            Prose(
+            GlassNote(
                 if (state.systemRotationLocked) {
                     "Android rotation lock is on. Enable system auto-rotate to change these controls. " +
                         "Your app choices are saved; the current orientation stays put."
@@ -790,7 +790,7 @@ internal fun SettingsRoom(
                         "while labels face the viewer. Layout fits the actual window if Android " +
                         "ignores an orientation request."
                 },
-                p.muted, modifier = Modifier.padding(top = 6.dp),
+                p,
             )
         }
         val frameRate: @Composable () -> Unit = {
@@ -798,30 +798,41 @@ internal fun SettingsRoom(
             GlassChoice(
                 "FRAME RATE", FpsOptions.map { it.label }, FpsOptions.indexOfFirst { it.value == state.fpsValue }, p,
             ) { actions.setFps(FpsOptions[it].value) }
-            Prose(FpsNote, p.muted, modifier = Modifier.padding(top = 6.dp))
+            GlassNote(
+                FpsNote,
+                p,
+            )
         }
         val beamRate: @Composable () -> Unit = {
             GlassChoice(
                 "BEAM RATE", BeamRates.map { it.label }, BeamRates.indexOfFirst { it.oversample == state.oversample }, p,
             ) { actions.setOversample(BeamRates[it].oversample) }
-            Prose(BeamRateNote, p.muted, modifier = Modifier.padding(top = 6.dp))
+            GlassNote(
+                BeamRateNote,
+                p,
+            )
         }
         val hudBand: @Composable () -> Unit = {
             GlassChoice("HUD", listOf("on", "auto", "off"), state.hudMode.coerceIn(0, 2), p) { actions.setHudMode(it) }
             // The status band can stay visible, follow the console timer, or remain hidden.
             GlassChoice("BAND", listOf("on", "auto", "off"), state.bandMode.coerceIn(0, 2), p) { state.bandMode = it }
             if (state.hudControlStatus.isNotBlank()) {
-                Prose(state.hudControlStatus, p.muted, modifier = Modifier.padding(top = 6.dp))
+                GlassNote(
+                state.hudControlStatus,
+                p,
+            )
             }
         }
         // The interface's own dress, every value showing (design mock 5: five choices). The room
         // sheet these lived in is gone: a room is one tap from the door now, and FEEL, MOTION,
         // CORNERS and LABELS no longer cycle blind. The beam's colour keeps its place in the TV key's room.
         val lookRoom: @Composable () -> Unit = {
-            Mono("THEME", p.ink, Type.data, Modifier.padding(top = 6.dp))
-            ChipRows(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp)) {
-                Rooms.forEach { room ->
-                    RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }
+            Column(Modifier.glassRow().padding(top = 4.dp)) {
+                Mono("THEME", p.ink, glassSp(GlassType.NAME))
+                ChipRows(Modifier.fillMaxWidth()) {
+                    Rooms.forEach { room ->
+                        RoomChip(room, selected = room.id == state.room.id, p = p) { actions.setRoom(room) }
+                    }
                 }
             }
         }
@@ -849,19 +860,19 @@ internal fun SettingsRoom(
             }
             // The sample wears the room's own palette, not the glass's: it is a window onto the dress being chosen.
             LiveStyleSample(theme, reduced, state.styleOverride)
-            Prose(
+            GlassNote(
                 "FEEL sets the chrome defaults. MOTION, CORNERS and LABELS override them. Match follows FEEL, or the room when FEEL matches.",
-                p.muted, modifier = Modifier.padding(top = 6.dp),
+                p,
             )
         }
         val backup: @Composable () -> Unit = {
             GlassKey("EXPORT SETTINGS", p) { actions.exportSettings() }
             GlassKey("IMPORT SETTINGS", p) { actions.importSettings() }
-            Prose(
+            GlassNote(
                 "Portable .phossettings archives carry only allowlisted instrument settings " +
                     "and room/light state. They exclude media paths, hosts, consent tokens, " +
                     "purchase data, and agent authorization.",
-                p.muted, modifier = Modifier.padding(top = 6.dp),
+                p,
             )
             if (state.settingsTransferStatus.isNotBlank()) {
                 Mono(
@@ -871,10 +882,10 @@ internal fun SettingsRoom(
             }
         }
         val help: @Composable () -> Unit = {
-            Prose(
+            GlassNote(
                 "Phosphor draws sound as light — a CRT oscilloscope in your pocket, " +
                     "sample-locked to what you hear. GPL-3.0. The beam remembers.",
-                p.muted, modifier = Modifier.padding(bottom = Dim.gap),
+                p,
             )
             GlassKey("manual · how it all works", p, glyph = SettingsGlyph.About, leads = true) {
                 actions.openManual()

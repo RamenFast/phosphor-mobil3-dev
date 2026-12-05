@@ -30,7 +30,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
 // The rows of an open door, in the glass's own dress (design mock 5, settings-glass.js
@@ -44,6 +46,61 @@ import androidx.compose.ui.unit.dp
 internal class GlassDress(val reduced: Boolean)
 
 internal val LocalGlassDress = staticCompositionLocalOf<GlassDress?> { null }
+
+/**
+ * The glass's words are sized in dp, as a room's are, so a page keeps the proportions it was
+ * drawn in whatever size the phone sets its letters (settings-glass.js 163-197). A note keeps
+ * the phone's size: it is there to be read at length.
+ */
+internal object GlassType {
+    const val TITLE = 14f
+    const val NAME = 11.5f
+    const val VALUE = 12.5f
+    const val CHIP = 10.5f
+    const val WORD = 10f
+}
+
+@Composable
+internal fun glassSp(dp: Float): TextUnit = with(LocalDensity.current) { dp.dp.toSp() }
+
+/** How tall the mock draws each kind of row, and the air under it, in dp. */
+internal object GlassRow {
+    const val SWITCH = 50f
+    const val NOTE = 40f
+    const val GAP = 8f
+    const val GAP_WIDE = 6f
+    /** The hairline that rules a row off stands this far under it. */
+    const val RULE_DROP = 2.5f
+    const val RULE_INK = 0.08f
+
+    fun gap(wide: Boolean): Float = if (wide) GAP_WIDE else GAP
+}
+
+/**
+ * One row of a page. The mock rules its rows off one by one: a hairline under each, then air
+ * before the next. Sideways the air is a little less.
+ */
+@Composable
+internal fun Modifier.glassRow(): Modifier {
+    val gap = GlassRow.gap(LocalChromeLandscape.current)
+    return this
+        .fillMaxWidth()
+        .drawBehind {
+            drawRect(
+                roomCream(GlassRow.RULE_INK),
+                Offset(0f, size.height - (gap - GlassRow.RULE_DROP) * density), Size(size.width, density),
+            )
+        }
+        .padding(bottom = gap.dp)
+}
+
+/** Words that explain the rows above them. */
+@Composable
+internal fun GlassNote(text: String, p: Palette) {
+    Box(Modifier.glassRow().heightIn(min = GlassRow.NOTE.dp).padding(vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+        Prose(text, p.muted)
+    }
+}
 
 /** The fader's lengths, in dp, and where its ticks stand. Nothing here draws. */
 internal object GlassFader {
@@ -156,16 +213,16 @@ internal fun GlassSwitch(
     val touch = remember { MutableInteractionSource() }
     Row(
         Modifier
-            .fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .glassRow()
+            .heightIn(min = GlassRow.SWITCH.dp)
             .toggleable(
                 value = active, interactionSource = touch, indication = null, enabled = enabled,
                 role = Role.Switch, onValueChange = { onClick() },
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mono(label, if (enabled) p.ink else p.muted, Type.data, Modifier.weight(1f))
-        Mono(word, if (active && enabled) p.accent else p.muted, Type.dataXs, Modifier.padding(horizontal = 9.dp))
+        Mono(label, if (enabled) p.ink else p.muted, glassSp(GlassType.NAME), Modifier.weight(1f))
+        Mono(word, if (active && enabled) p.accent else p.muted, glassSp(GlassType.WORD), Modifier.padding(horizontal = 9.dp))
         Canvas(Modifier.size(GlassFader.SWITCH_W.dp, GlassFader.SWITCH_H.dp)) {
             val d = density
             val beam = if (enabled) p.accent else p.muted
@@ -193,9 +250,9 @@ internal fun GlassChoice(
     enabled: Boolean = true,
     onPick: (Int) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
-        Mono(label, if (enabled) p.ink else p.muted, Type.data)
-        ChipRows(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+    Column(Modifier.glassRow().padding(top = 4.dp)) {
+        Mono(label, if (enabled) p.ink else p.muted, glassSp(GlassType.NAME))
+        ChipRows(Modifier.fillMaxWidth()) {
             options.forEachIndexed { i, option ->
                 GlassChip(option, selected = i == selected, p = p, enabled = enabled) { onPick(i) }
             }
@@ -203,7 +260,7 @@ internal fun GlassChoice(
     }
 }
 
-/** One value of a choice. It is drawn 30 dp tall and takes a finger over 38. */
+/** One value of a choice, as wide as its word. It is drawn 30 dp tall and takes a finger over 38. */
 @Composable
 internal fun GlassChip(
     text: String,
@@ -231,7 +288,7 @@ internal fun GlassChip(
                     style = Stroke(density),
                 )
             }
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = ChipPacking.WORD_PAD.dp),
         contentAlignment = Alignment.Center,
     ) {
         Mono(
@@ -241,7 +298,7 @@ internal fun GlassChip(
                 selected -> p.accent
                 else -> p.ink2
             },
-            Type.dataSm,
+            glassSp(GlassType.CHIP), maxLines = 1,
         )
     }
 }
@@ -277,10 +334,10 @@ internal fun RoomChip(
                     drawRect(p.line, Offset(0.5f * d, 0.5f * d), Size(size.width - d, size.height - d), style = Stroke(d))
                 }
             }
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = ChipPacking.WORD_PAD.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Mono(room.label, room.ink, Type.dataSm)
+        Mono(room.label, room.ink, glassSp(GlassType.CHIP), maxLines = 1)
     }
 }
 
@@ -298,7 +355,7 @@ internal fun GlassKey(
     val pressed by touch.collectIsPressedAsState()
     Row(
         modifier
-            .fillMaxWidth()
+            .glassRow()
             .padding(vertical = 5.dp)
             .height(40.dp)
             .drawBehind {
@@ -317,7 +374,7 @@ internal fun GlassKey(
             SettingsGlyphIcon(it, p, 17.dp)
             Spacer(Modifier.width(Dim.gap))
         }
-        Mono(label, p.ink, Type.data, Modifier.weight(1f))
+        Mono(label, p.ink, glassSp(GlassType.NAME), Modifier.weight(1f))
         if (leads) Mono("›", p.ink2, Type.dataXl)
     }
 }
