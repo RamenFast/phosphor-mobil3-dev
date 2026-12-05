@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
-enum class Sheet { NONE, SOURCE, MODE, LIGHT, SETTINGS, ROOM, MANUAL }
+enum class Sheet { NONE, SOURCE, SETTINGS, ROOM, MANUAL }
 
 private fun sheetCurlProgress(
     fillFraction: Float,
@@ -767,111 +767,6 @@ fun SourceSheet(
         }
         }
       }
-    }
-}
-
-// Grouped scope modes.
-@Composable
-fun ModeSheet(
-    state: ScopeUiState,
-    p: Palette,
-    reduced: Boolean,
-    onPick: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val view = LocalView.current
-    val scroll = rememberScrollState()
-    val groups = listOf(
-        "XY" to listOf(0, 1),
-        "TIME" to listOf(6, 7),
-        "SPECTRUM" to listOf(8),
-    )
-    SheetHost(p, "MODE", reduced, onDismiss, glyph = SettingsGlyph.Display) {
-        Column(
-            Modifier
-                .verticalScroll(scroll, overscrollEffect = null)
-        ) {
-            SectionHeading("AUTOMATIC", p, Modifier.padding(top = 0.dp))
-            val randomActive = state.randomModeArmed
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .border(Dim.hairline, if (randomActive) p.accent else p.line)
-                    .clickable { Haptics.medium(view); state.requestRandomMode() }
-                    .padding(horizontal = Dim.rowPad, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Mono("⚄", if (randomActive) p.accent else p.ink2, Type.dataXl, Modifier.width(22.dp))
-                Spacer(Modifier.width(Dim.gapLg))
-                Mono("random", if (randomActive) p.accent else p.ink, Type.dataLg)
-                Spacer(Modifier.weight(1f))
-                Mono(if (randomActive) state.modeTag else "new face", p.muted, Type.dataXs)
-            }
-            Spacer(Modifier.height(6.dp))
-            // Ban editor: faces struck here never come up on ⚄. At least two must stay
-            // in play — the guard simply refuses the tap that would starve the die.
-            var banEditing by remember { mutableStateOf(false) }
-            val banned = state.randomBanModes
-            ChipCell(
-                "BAN FACES · " + if (banned.isEmpty()) "none" else "${banned.size}",
-                banned.isNotEmpty(), p, small = true,
-            ) { banEditing = !banEditing }
-            if (banEditing) {
-                Spacer(Modifier.height(6.dp))
-                ScopeModes.chunked(4).forEach { rowIdx ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        rowIdx.forEach { face ->
-                            val i = face.engine
-                            Box(Modifier.weight(1f)) {
-                                ChipCell(face.tag, i in banned, p, small = true) {
-                                    state.randomBanModes = when {
-                                        i in banned -> banned - i
-                                        ScopeModes.size - banned.size > 2 -> banned + i
-                                        else -> banned
-                                    }
-                                }
-                            }
-                        }
-                        repeat(4 - rowIdx.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-                Prose(
-                    "banned faces never come up on ⚄ — at least two must stay in play",
-                    p.muted, modifier = Modifier.padding(bottom = 4.dp),
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            groups.forEach { (heading, indices) ->
-                SectionHeading(heading, p)
-                indices.mapNotNull(::scopeMode).forEach { face ->
-                    val i = face.engine
-                    val active = state.modeIndex == i
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .border(Dim.hairline, if (active) p.accent else p.line)
-                            .clickable { Haptics.medium(view); onPick(i) }
-                            .padding(horizontal = Dim.rowPad, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ModeGlyph(i, if (active) p.accent else p.ink2.copy(alpha = 0.8f))
-                        Spacer(Modifier.width(Dim.gapLg))
-                        Mono(face.label, if (active) p.accent else p.ink, Type.dataLg)
-                        Spacer(Modifier.weight(1f))
-                        Mono(face.tag, p.muted, Type.dataXs)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-            }
-            Prose(
-                "the sheet stays open — tap modes to try them live behind the glass",
-                p.muted, modifier = Modifier.padding(top = 4.dp),
-            )
-        }
     }
 }
 

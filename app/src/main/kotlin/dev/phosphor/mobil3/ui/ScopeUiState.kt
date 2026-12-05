@@ -14,6 +14,8 @@ class ScopeUiState {
     var randomModeArmed by mutableStateOf(false)
     var randomBanModes by mutableStateOf(setOf<Int>())
     var beamIndex by mutableIntStateOf(7)
+    /** The colour die: armed, it rolls a preset now and again on every new track. */
+    var lightRandomArmed by mutableStateOf(false)
     var fpsValue by mutableIntStateOf(0)
     var oversample by mutableIntStateOf(1)
 

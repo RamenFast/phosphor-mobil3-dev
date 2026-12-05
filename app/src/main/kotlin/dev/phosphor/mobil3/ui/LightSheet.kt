@@ -1,40 +1,43 @@
 package dev.phosphor.mobil3.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 
 internal fun applyGuardedCycle(
     state: ScopeUiState,
@@ -51,272 +54,305 @@ internal fun applyGuardedCycle(
     if (guarded) warn(seconds)
 }
 
-// Beam presets, custom color cycles, and the photosensitivity guard.
+// ── The light half of the FACE & LIGHT room: the nine presets and their die, colours of
+//    one's own with their picker, the cycle's clock, and the photosensitivity question.
+//    Every key sits where FaceLightLayout plans it; the face half is FaceLightRoom.kt. ──
 @Composable
-fun LightSheetV2(
+internal fun LightCells(
     state: ScopeUiState,
-    p: Palette,
-    reduced: Boolean,
+    plan: FaceLightPlan,
+    frame: RoomFrame,
+    beam: Color,
     onPickPreset: (Int) -> Unit,
+    onLightDie: () -> Unit,
     onCustomChange: (List<Color>, Int) -> Unit,
     onCycleChange: (Float, Boolean) -> Unit,
     epilepsyAcknowledged: () -> Boolean,
     ackEpilepsy: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
     var guardCard by remember { mutableStateOf(false) }
     var pendingSeconds by remember { mutableFloatStateOf(1.0f) }
-    var editSlot by remember { mutableIntStateOf(-1) }
+    // The slot in hand: the one the picker shows and changes.
+    var editSlot by remember { mutableIntStateOf(0) }
     fun requestCycle(seconds: Float, perTrack: Boolean) = applyGuardedCycle(
         state, seconds, perTrack, epilepsyAcknowledged(), onCycleChange,
     ) { pending ->
         pendingSeconds = pending
         guardCard = true
     }
+    val customChange by rememberUpdatedState(onCustomChange)
+    val custom = state.customCount > 0
+    val cycles = state.customCount >= 2
+    val presets = remember { BeamColors.map { it.color } }
+    val d = LocalDensity.current.density
 
-    SheetHost(p, "LIGHT", reduced, onDismiss, glyph = SettingsGlyph.BeamColor) {
-        if (guardCard) {
-            // Full-attention card: serious but warm, reading face, deliberately no haptic.
+    // ── The presets. A preset picked by hand takes the beam back from one's own colours.
+    //    Slots 2 and 3 keep their colours while they wait. ──
+    for (i in BeamColors.indices) key(i) {
+        val sw = BeamColors[i]
+        val scratch = remember { RoomScratch() }
+        val worn = !custom && i == state.beamIndex
+        RoomCellNode(
+            plan.cell(RoomKey.Light, i), frame, if (worn) "${sw.label}, on the beam" else sw.label,
+            onClick = {
+                state.customCount = 0
+                onCustomChange(state.customColors, 0)
+                onPickPreset(i)
+            },
+        ) { box, s, flash ->
+            drawSwatch(box, i, sw.color, state.customCount == 0 && i == state.beamIndex, s, flash, scratch)
+        }
+    }
+    RoomCellNode(
+        plan.cell(RoomKey.LightDie), frame,
+        if (state.lightRandomArmed) "Random color, armed" else "Random color",
+        onClick = onLightDie,
+    ) { box, s, flash ->
+        drawDieCell(box, true, state.lightRandomArmed, plan.wide, s, presets, flash)
+    }
+    for (label in plan.labels) {
+        val mine = label.text != "FACE" && (!guardCard || label.text == "COLOR")
+        if (mine) {
+            val lit = (label.text == "CUSTOM" && custom) || (label.text == "CYCLE" && cycles)
+            RoomWord(
+                label.text, label.x, label.baseline, 8.5f,
+                if (label.end) roomCream(0.45f) else if (lit) beam.copy(alpha = 0.95f) else roomCream(0.5f),
+                anchor = if (label.end) 1f else 0f, quiet = false,
+            )
+        }
+    }
+
+    val sv = plan.cell(RoomKey.Sv)
+    val leg = plan.cell(RoomKey.Leg)
+    if (guardCard) {
+        // The question stands where the picker and the cycle were; the faces and the presets
+        // stay. Serious but warm, in the reading face, and deliberately without a haptic.
+        val top = plan.cell(RoomKey.Slot, 0).box.y
+        Column(
+            Modifier
+                .offset(sv.box.x.dp, top.dp)
+                .size(sv.box.w.dp, (leg.box.bottom - top).dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
             Prose(
                 "Below one second, the whole screen changes color rapidly. For some " +
                     "people with photosensitive epilepsy this can trigger seizures. " +
                     "Only continue if that's safe for you and anyone watching.",
-                p.ink, modifier = Modifier.padding(bottom = Dim.gapLg),
+                roomCream(0.92f), modifier = Modifier.padding(bottom = 4.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Dim.gap)) {
-                FlatKey("KEEP 1 s", p, active = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GuardKey("KEEP 1 s", frame, beam, active = true) {
                     guardCard = false
                     state.cycleSeconds = 1.0f
                     onCycleChange(1.0f, state.cyclePerTrack)
                 }
-                FlatKey("I understand — allow faster", p) {
+                GuardKey("I understand — allow faster", frame, beam, active = false) {
                     ackEpilepsy()
                     guardCard = false
                     state.cycleSeconds = pendingSeconds
                     onCycleChange(pendingSeconds, state.cyclePerTrack)
                 }
             }
-            return@SheetHost
         }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            SectionHeading("PRESETS", p, Modifier.padding(top = 0.dp))
-            LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.height(200.dp)) {
-                itemsIndexed(BeamColors) { i, sw ->
-                    SwatchCell(
-                        sw, active = state.customCount == 0 && i == state.beamIndex, p = p,
-                    ) {
-                        state.customCount = 0
-                        editSlot = -1
-                        onCustomChange(state.customColors, 0)
-                        onPickPreset(i)
-                    }
-                }
-            }
+        return
+    }
 
-            // ── CUSTOM: the slot-count chips are the way in — tap 1/2/3 to leave the
-            //    presets and mix your own. Slots 2/3 keep their colors while inactive
-            //    (desktop law), so shrinking then re-growing the count remembers. ──
-            SectionHeading("CUSTOM", p)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (n in 1..3) {
-                    Box(Modifier.weight(1f)) {
-                        ChipCell(
-                            n.toString(),
-                            active = state.customCount == n, p = p, small = true,
-                        ) {
-                            if (editSlot >= n) editSlot = -1
-                            state.customCount = n
-                            onCustomChange(state.customColors, n)
-                        }
-                    }
-                }
-            }
-            if (state.customCount == 0) {
-                Prose(
-                    "tap a count to mix your own — 1 is a solid custom color, 2 or 3 " +
-                        "builds a cycle",
-                    p.muted, modifier = Modifier.padding(top = 6.dp),
-                )
-            } else {
-                // Per-slot pickers: a tap opens the same HSV square slot 1 has always used.
-                Spacer(Modifier.height(Dim.gap))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-                ) {
-                    for (i in 0 until state.customCount) {
-                        val c = state.customColors[i]
-                        Box(
-                            Modifier
-                                .size(44.dp)
-                                .background(c)
-                                .border(
-                                    if (editSlot == i) 2.dp else Dim.hairline,
-                                    if (editSlot == i) p.accent else p.line,
-                                )
-                                .clickable { editSlot = if (editSlot == i) -1 else i },
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Mono(
-                        if (editSlot >= 0) "slot ${editSlot + 1}" else "tap a slot",
-                        p.muted, Type.dataXs,
-                    )
-                }
-                if (editSlot in 0 until state.customCount) {
-                    Spacer(Modifier.height(Dim.gapLg))
-                    HsvSquare(state.customColors[editSlot], p) { picked ->
-                        state.customColors = state.customColors.toMutableList().also {
-                            it[editSlot] = picked
-                        }
-                        onCustomChange(state.customColors, state.customCount)
-                    }
-                }
-            }
-
-            // ── CYCLE: only earns its section once two colors give the beam somewhere
-            //    to walk. The ring preview loops home; LEG is one color→color leg;
-            //    TIMER/TRACK choose the clock. ──
-            if (state.customCount >= 2) {
-                SectionHeading("CYCLE", p)
-                // The gradient strip — the ring the cycle walks, looping home.
-                val cols = state.customColors.take(state.customCount) +
-                    state.customColors.first()
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .background(Brush.horizontalGradient(cols))
-                        .border(Dim.hairline, p.line),
-                )
-                Spacer(Modifier.height(Dim.gapLg))
-                DragRule(
-                    "LEG", state.cycleSeconds, 0.1f, 60f, p, { "%.1f s".format(it) },
-                ) { v ->
-                    requestCycle(v, state.cyclePerTrack)
-                }
-                Spacer(Modifier.height(Dim.gap))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        ChipCell("TIMER", active = !state.cyclePerTrack, p = p, small = true) {
-                            requestCycle(state.cycleSeconds, false)
-                        }
-                    }
-                    Box(Modifier.weight(1f)) {
-                        ChipCell("TRACK", active = state.cyclePerTrack, p = p, small = true) {
-                            requestCycle(state.cycleSeconds, true)
-                        }
-                    }
-                }
-                Prose(
-                    "TIMER walks the ring on its own clock — one LEG per color. TRACK " +
-                        "holds a color and steps to the next when the song changes.",
-                    p.muted, modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            Spacer(Modifier.height(Dim.gap))
-            Prose(
-                "the beam wears it immediately — browse freely",
-                p.muted, modifier = Modifier.padding(top = 4.dp),
+    // ── CUSTOM: a slot or a count is the way in. A slot beyond the count joins it when
+    //    touched; a smaller count lets the far slots wait with their colours. ──
+    for (i in 0..2) key(i) {
+        val inHand = custom && editSlot == i
+        RoomCellNode(
+            plan.cell(RoomKey.Slot, i), frame, if (inHand) "Own color ${i + 1}, in hand" else "Own color ${i + 1}",
+            onClick = {
+                editSlot = i
+                val count = max(state.customCount, i + 1)
+                state.customCount = count
+                onCustomChange(state.customColors, count)
+            },
+        ) { box, _, flash ->
+            drawColourSlot(
+                box, state.customColors[i], used = i < state.customCount,
+                selected = state.customCount > 0 && editSlot == i, flash = flash,
             )
         }
+    }
+    for (n in 1..3) key(n) {
+        val cell = plan.cell(RoomKey.Count, n)
+        val chosen = state.customCount == n
+        val word = if (n == 1) "1 color" else "$n colors"
+        RoomCellNode(
+            cell, frame, if (chosen) "$word, chosen" else word,
+            onClick = {
+                if (editSlot >= n) editSlot = n - 1
+                state.customCount = n
+                onCustomChange(state.customColors, n)
+            },
+        ) { box, s, flash -> drawRoomKey(box, state.customCount == n, s, flash) }
+        RoomWord(
+            n.toString(), cell.box.cx, cell.box.cy + 3.5f, 9.5f,
+            if (chosen) beam else roomCream(0.72f), anchor = 0.5f,
+        )
+    }
+
+    // ── The picker, for the slot in hand. With a preset on the beam it waits, faint, and
+    //    the first touch takes the beam for one's own colours. ──
+    val pick = remember { HsvPick() }
+    // A hue moved across a grey changes no colour, so the finger's moves are counted too.
+    var picks by remember { mutableIntStateOf(0) }
+    val colour = state.customColors[editSlot]
+    val shown = remember(editSlot, colour, picks) {
+        pick.hold(editSlot, colour.red, colour.green, colour.blue)
+        floatArrayOf(pick.hue, pick.sat, pick.value)
+    }
+    fun wear() {
+        val count = max(state.customCount, editSlot + 1)
+        state.customColors = state.customColors.toMutableList().also {
+            it[editSlot] = Color(pick.red(), pick.green(), pick.blue())
+        }
+        state.customCount = count
+        customChange(state.customColors, count)
+        picks++
+    }
+    val fade = if (custom) 1f else 0.6f
+    val svBox = remember(sv, d) { sv.drawnIn(sv.touch, d) }
+    Box(
+        Modifier
+            .offset(sv.touch.x.dp, sv.touch.y.dp)
+            .size(sv.touch.w.dp, sv.touch.h.dp)
+            .semantics { contentDescription = "Saturation and brightness" }
+            .pointerInput(sv) {
+                fingerHeld { at ->
+                    pick.setSatValue(at.x / size.width, 1f - at.y / size.height)
+                    wear()
+                }
+            }
+            .drawBehind { drawSvSquare(svBox, shown[0], shown[1], shown[2], fade) },
+    )
+    val hue = plan.cell(RoomKey.Hue)
+    val hueBox = remember(hue, d) { hue.drawnIn(hue.touch, d) }
+    Box(
+        Modifier
+            .offset(hue.touch.x.dp, hue.touch.y.dp)
+            .size(hue.touch.w.dp, hue.touch.h.dp)
+            .semantics { contentDescription = "Hue" }
+            .pointerInput(hue) {
+                fingerHeld { at ->
+                    pick.setHue(at.x / size.width * HsvPick.HUE_MAX)
+                    wear()
+                }
+            }
+            .drawBehind { drawHueRule(hueBox, shown[0], fade) },
+    )
+
+    // ── CYCLE: it needs two colours to walk between. TIMER walks on its own clock, one LEG
+    //    a colour; TRACK holds a colour and steps when the song changes. ──
+    val timer = plan.cell(RoomKey.Timer)
+    val onTimer = cycles && !state.cyclePerTrack
+    RoomCellNode(
+        timer, frame, if (onTimer) "Cycle on a timer, chosen" else "Cycle on a timer",
+        enabled = cycles, dim = !cycles,
+        onClick = { requestCycle(state.cycleSeconds, false) },
+    ) { box, s, flash -> drawRoomKey(box, state.customCount >= 2 && !state.cyclePerTrack, s, flash) }
+    RoomWord(
+        "TIMER", timer.box.cx, timer.box.cy + 3.5f, 9.5f,
+        (if (onTimer) beam else roomCream(0.72f)).faded(if (cycles) 1f else DIM), anchor = 0.5f,
+    )
+    val track = plan.cell(RoomKey.Track)
+    val onTrack = cycles && state.cyclePerTrack
+    RoomCellNode(
+        track, frame, if (onTrack) "Cycle by track, chosen" else "Cycle by track",
+        enabled = cycles, dim = !cycles,
+        onClick = { requestCycle(state.cycleSeconds, true) },
+    ) { box, s, flash -> drawRoomKey(box, state.customCount >= 2 && state.cyclePerTrack, s, flash) }
+    RoomWord(
+        "TRACK", track.box.cx, track.box.cy + 3.5f, 9.5f,
+        (if (onTrack) beam else roomCream(0.72f)).faded(if (cycles) 1f else DIM), anchor = 0.5f,
+    )
+    LegRule("LEG", state.cycleSeconds, 0.1f, 60f, leg, frame, beam, enabled = onTimer) { v ->
+        requestCycle(v, state.cyclePerTrack)
     }
 }
 
-// A compact HSV picker: hue rule beneath an SV square. Sharp, hairline, no chrome.
+private fun Color.faded(by: Float): Color = copy(alpha = alpha * by)
+
+/** How long each colour holds on the timer, on a rule that reads evenly from 0.1 s to a minute. */
 @Composable
-private fun HsvSquare(current: Color, p: Palette, onPick: (Color) -> Unit) {
-    val hsv = remember(current) {
-        FloatArray(3).also {
-            android.graphics.Color.colorToHSV(
-                android.graphics.Color.argb(
-                    255,
-                    (current.red * 255).toInt(),
-                    (current.green * 255).toInt(),
-                    (current.blue * 255).toInt(),
-                ),
-                it,
+private fun LegRule(
+    label: String,
+    value: Float,
+    min: Float,
+    max: Float,
+    cell: RoomCell,
+    frame: RoomFrame,
+    beam: Color,
+    enabled: Boolean,
+    onChange: (Float) -> Unit,
+) {
+    val d = LocalDensity.current.density
+    val box = remember(cell, d) { cell.drawnIn(cell.touch, d) }
+    val change by rememberUpdatedState(onChange)
+    val fade = if (enabled) 1f else DIM
+    val reads = "%.1f s".format(value)
+    Box(
+        Modifier
+            .offset(cell.touch.x.dp, cell.touch.y.dp)
+            .size(cell.touch.w.dp, cell.touch.h.dp)
+            .semantics { contentDescription = "$label, $reads" }
+            .then(
+                if (enabled) Modifier.pointerInput(cell) {
+                    fingerHeld { at ->
+                        val x = at.x / density + cell.touch.x - cell.box.x
+                        change(FaceLightLayout.legAtX(x, cell.box.w).coerceIn(min, max))
+                    }
+                } else Modifier
             )
-        }
-    }
-    var hue by remember { mutableFloatStateOf(hsv[0]) }
-    var sat by remember { mutableFloatStateOf(hsv[1]) }
-    var vall by remember { mutableFloatStateOf(hsv[2]) }
-    fun emit() = onPick(
-        Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, vall)))
+            .drawBehind { drawLegRule(box, FaceLightLayout.legToU(value), frame.signal(), fade) },
     )
-    Column {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .border(Dim.hairline, p.line)
-                .drawBehind {
-                    drawRect(
-                        Brush.horizontalGradient(
-                            listOf(Color.White, Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, 1f)))),
-                        )
-                    )
-                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                    val x = sat * size.width
-                    val y = (1f - vall) * size.height
-                    drawCircle(Color.White, 6.dp.toPx(), Offset(x, y), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-                }
-                .pointerInput(hue) {
-                    detectDragGestures { change, _ ->
-                        change.consume()
-                        sat = (change.position.x / size.width).coerceIn(0f, 1f)
-                        vall = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                        emit()
-                    }
-                }
-                .pointerInput(hue) {
-                    detectTapGestures { pos ->
-                        sat = (pos.x / size.width).coerceIn(0f, 1f)
-                        vall = 1f - (pos.y / size.height).coerceIn(0f, 1f)
-                        emit()
-                    }
-                },
-        )
-        Spacer(Modifier.height(Dim.gap))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(18.dp)
-                .border(Dim.hairline, p.line)
-                .drawBehind {
-                    drawRect(
-                        Brush.horizontalGradient(
-                            (0..12).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 30f, 1f, 1f))) },
-                        )
-                    )
-                    val x = (hue / 360f) * size.width
-                    drawRect(
-                        Color.White,
-                        topLeft = Offset(x - 2.dp.toPx(), 0f),
-                        size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                    )
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures { change, _ ->
-                        change.consume()
-                        hue = (change.position.x / size.width).coerceIn(0f, 1f) * 360f
-                        emit()
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures { pos ->
-                        hue = (pos.x / size.width).coerceIn(0f, 1f) * 360f
-                        emit()
-                    }
-                },
-        )
+    RoomWord(label, cell.box.x, cell.box.cy + 3f, 8.5f, roomCream(0.5f * fade))
+    RoomWord(reads, cell.box.right, cell.box.cy + 3.5f, 10f, beam.faded(fade), anchor = 1f)
+}
+
+/** One of the question's two answers: a room key as wide as its words, a full finger tall. */
+@Composable
+private fun GuardKey(text: String, frame: RoomFrame, beam: Color, active: Boolean, onClick: () -> Unit) {
+    val textSize = with(LocalDensity.current) { 9.5.dp.toSp() }
+    val pressAt = remember { FloatArray(1) { BarMotion.NEVER } }
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .heightIn(min = FaceLightLayout.MIN_TOUCH.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                pressAt[0] = frame.now()
+                frame.nudge()
+                onClick()
+            }
+            .drawBehind {
+                val s = frame.signal()
+                val inset = (size.height - GUARD_KEY_H.dp.toPx()) / 2f
+                drawRoomKey(
+                    Rect(0f, inset, size.width, size.height - inset), active, s,
+                    BarMotion.flash(s.t, pressAt[0]),
+                )
+            }
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Mono(text, if (active) beam else roomCream(0.72f), textSize)
+    }
+}
+
+private const val GUARD_KEY_H = 30f
+
+/**
+ * A finger held on the square or on a rule. It reports where it is from the moment it
+ * lands, and takes every move, so the room neither scrolls nor is pulled down under it.
+ */
+private suspend fun PointerInputScope.fingerHeld(onAt: (Offset) -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown()
+    down.consume()
+    onAt(down.position)
+    drag(down.id) { change ->
+        change.consume()
+        onAt(change.position)
     }
 }

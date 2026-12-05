@@ -1,5 +1,6 @@
 package dev.phosphor.mobil3.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -48,10 +49,23 @@ import kotlin.math.sin
 
 internal enum class BarSlot { Prev, Play, Next, Tv, Tower, Faders, Title, Lane }
 
+/**
+ * Where the screen finds the bar that is up, so a key's room can draw on its clock and its
+ * signal. The bar's memory itself belongs to one showing of the console: its stamps are times
+ * on that showing's clock, and mean nothing on the next one's.
+ */
+@Stable
+internal class BarLink {
+    var bar: BarState? by mutableStateOf(null)
+}
+
 /** What one showing of the console keeps between frames. */
 @Stable
 internal class BarState {
     val signal = BarSignal()
+
+    /** The console's clock while the console is up: a key's room draws on it too. */
+    var clock: BarClock? by mutableStateOf(null)
 
     /** Set by the layout pass, read by the drawings. */
     var plan: BarPlan? by mutableStateOf(null)
@@ -423,10 +437,16 @@ internal fun DoorKey(
     label: String,
     modifier: Modifier = Modifier,
     designator: String? = null,
+    open: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val face by rememberUpdatedState(mode)
+    // The art counts the faces in the order they ship; the engine has its own numbers for them.
+    val face by rememberUpdatedState(ScopeModeIds.indexOf(mode).coerceAtLeast(0))
+    // Its room standing open keeps the key lit. Read only where it is drawn.
+    val roomOpen by animateFloatAsState(
+        if (open) 1f else 0f, motionSpec(reduced, Motion.settle), label = "doorOpen",
+    )
     val scratch = remember { StoneScratch() }
     val upright = LocalUiUpright.current
     val style = LocalRoomStyle.current
@@ -457,7 +477,7 @@ internal fun DoorKey(
                 val door = DoorSignal(
                     t = t, sig = signal.sig, env = signal.env, mode = face, live = signal.env > BarSignal.DARK * 2f,
                     beam = p.liveAccent, ph = signal.ph, rxAt = signal.rxAt, beatAt = signal.beatAt,
-                    lit = signal.lit, press = press, open = 0f,
+                    lit = signal.lit, press = press, open = roomOpen,
                     turn = if (reduced) 1f else BarMotion.swing(seat, t),
                 )
                 // The TV and the tower stand a hair lower than the faders, as drawn.

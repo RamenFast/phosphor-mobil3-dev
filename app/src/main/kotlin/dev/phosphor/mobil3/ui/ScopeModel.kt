@@ -46,6 +46,11 @@ fun rollModeExcluding(currentMode: Int, banned: Set<Int> = emptySet()): Int {
     return pool.random()
 }
 
+// A colour roll is always one of the presets and never the one already on glass. A beam
+// wearing its own colours has no preset on glass (-1), so every preset is in play.
+fun rollBeamExcluding(presetOnGlass: Int): Int =
+    BeamColors.indices.filter { it != presetOnGlass }.random()
+
 data class BeamSwatch(val label: String, val color: Color)
 
 val BeamColors = listOf(

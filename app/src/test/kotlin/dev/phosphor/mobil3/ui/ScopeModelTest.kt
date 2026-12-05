@@ -33,4 +33,13 @@ class ScopeModelTest {
         }
         repeat(50) { assertTrue(rollModeExcluding(4) in ScopeModeIds - 1) }
     }
+
+    @Test fun colourRollIsAPresetOtherThanTheOneOnGlass() {
+        repeat(200) {
+            val rolled = rollBeamExcluding(3)
+            assertTrue(rolled in BeamColors.indices && rolled != 3, "rolled $rolled")
+        }
+        // A beam wearing its own colours has no preset on glass: all nine are in play.
+        assertEquals(BeamColors.indices.toSet(), (1..600).map { rollBeamExcluding(-1) }.toSet())
+    }
 }

@@ -416,26 +416,6 @@ fun ChipCell(
     }
 }
 
-@Composable
-fun SwatchCell(sw: BeamSwatch, active: Boolean, p: Palette, onClick: () -> Unit) {
-    Column(
-        Modifier.padding(4.dp).clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(38.dp)
-                .background(sw.color)
-                .border(if (active) 2.dp else Dim.hairline, if (active) p.accent else p.line),
-        )
-        Mono(
-            sw.label, if (active) p.accent else p.muted, Type.dataXs,
-            Modifier.padding(top = 3.dp),
-        )
-    }
-}
-
 // A hairline section heading — hierarchy, never a box.
 @Composable
 fun SectionHeading(text: String, p: Palette, modifier: Modifier = Modifier) {

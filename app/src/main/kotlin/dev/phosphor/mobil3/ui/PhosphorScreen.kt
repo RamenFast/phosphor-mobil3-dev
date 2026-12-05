@@ -152,6 +152,7 @@ interface ScopeActions {
     fun seekTo(ms: Long)
     fun setMode(index: Int)
     fun setBeam(index: Int)
+    fun tapLightRandom()
     fun setFps(value: Int)
     fun setOversample(n: Int)
     fun setRoom(room: Palette)
@@ -237,6 +238,12 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         if (state.controlsAlwaysVisible) consoleVisible = true
     }
     var sheet by remember { mutableStateOf(Sheet.NONE) }
+    // A key's room is not a sheet: the bar stays up under it, and the same key closes it.
+    var keyRoom by remember { mutableStateOf(KeyRoom.NONE) }
+    var keyRoomClose by remember { mutableIntStateOf(0) }
+    val barLink = remember { BarLink() }
+    // A sheet takes the glass whole: a key's room steps out for it.
+    LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }
     var manualFrom by remember { mutableStateOf(Sheet.SETTINGS) } // where MANUAL returns to
     var settingsPullActive by remember { mutableStateOf(false) }
     var bottomEdgePullActive by remember { mutableStateOf(false) }
@@ -265,11 +272,12 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
     // Console auto-hides 4 s after the last finger leaves it (burn-in + clean stage). A
     // finger resting on the bar holds it up, so a long scrub is never cut off under the thumb.
+    // A key's room standing open holds it up too: the key that closes the room is on the bar.
     var barHeld by remember { mutableStateOf(false) }
-    LaunchedEffect(consoleShown, sheet, barHeld, state.controlsVisibilityRevision) {
+    LaunchedEffect(consoleShown, sheet, keyRoom, barHeld, state.controlsVisibilityRevision) {
         val revision = state.controlsVisibilityRevision
         if (ControlsVisibilityPolicy.countsDown(
-                consoleShown, sheet != Sheet.NONE, barHeld, state.controlsAlwaysVisible,
+                consoleShown, sheet != Sheet.NONE || keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible,
             )) {
             delay(4000)
             if (ControlsVisibilityPolicy.timeoutCanHide(
@@ -538,6 +546,29 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 ) { BenchPost(state, p) }
             }
 
+            // Layer 1a½: a key's room, under the console, so it rises from behind the bar.
+            if (keyRoom == KeyRoom.FACE_LIGHT) {
+                KeyRoomHost(
+                    barLink, p, reduced,
+                    live = state.sourceLabel != "no source",
+                    closeRequest = keyRoomClose,
+                    contentHeight = { wide -> if (wide) FaceLightLayout.WIDE_HEIGHT else FaceLightLayout.UPRIGHT_HEIGHT },
+                    minWidth = { wide -> if (wide) FaceLightLayout.WIDE_MIN_W else FaceLightLayout.UPRIGHT_MIN_W },
+                    onDismiss = { keyRoom = KeyRoom.NONE },
+                ) { frame, wide, width ->
+                    FaceLightRoom(
+                        state, frame, p.liveAccent, wide, width,
+                        onPick = { actions.setMode(it) },
+                        onPickPreset = { actions.setBeam(it) },
+                        onLightDie = { actions.tapLightRandom() },
+                        onCustomChange = { colors, count -> actions.setCustomBeam(colors, count) },
+                        onCycleChange = { secs, perTrack -> actions.setBeamCycle(secs, perTrack) },
+                        epilepsyAcknowledged = { actions.epilepsyAcknowledged() },
+                        ackEpilepsy = { actions.ackEpilepsy() },
+                    )
+                }
+            }
+
             // Layer 1b: console strip, auto-hiding, with the settle-down exit.
             AnimatedVisibility(
                 visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive),
@@ -548,7 +579,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
                 Console(
                     state, p, reduced,
-                    onMode = { sheet = Sheet.MODE },
+                    onMode = { if (keyRoom == KeyRoom.FACE_LIGHT) keyRoomClose++ else keyRoom = KeyRoom.FACE_LIGHT },
                     onSrc = { sheet = Sheet.SOURCE },
                     onSettings = { sheet = Sheet.SETTINGS },
                     onPlay = { actions.togglePlay() },
@@ -561,6 +592,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onHeightChanged = { consoleHeightPx = it },
                     chromeMoving = transition.isRunning,
                     onBarHeld = { barHeld = it },
+                    link = barLink,
+                    tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
                 )
             }
 
@@ -590,20 +623,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                         openManual = { manualFrom = Sheet.SOURCE; sheet = Sheet.MANUAL },
                     ),
                 ) { sheet = Sheet.NONE }
-                Sheet.MODE -> ModeSheet(
-                    state, p, reduced,
-                    onPick = { actions.setMode(it) },
-                ) {
-                    sheet = Sheet.NONE
-                }
-                Sheet.LIGHT -> LightSheetV2(
-                    state, p, reduced,
-                    onPickPreset = { actions.setBeam(it) },
-                    onCustomChange = { colors, count -> actions.setCustomBeam(colors, count) },
-                    onCycleChange = { secs, perTrack -> actions.setBeamCycle(secs, perTrack) },
-                    epilepsyAcknowledged = { actions.epilepsyAcknowledged() },
-                    ackEpilepsy = { actions.ackEpilepsy() },
-                ) { sheet = Sheet.NONE }
                 Sheet.ROOM -> RoomSheet(state, p, reduced, onPick = { actions.setRoom(it) }) {
                     sheet = Sheet.NONE
                 }
@@ -611,7 +630,13 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     state, p, reduced,
                     sheetActions.withSheetRouting(
                         openRoom = { sheet = Sheet.ROOM },
-                        openLight = { sheet = Sheet.LIGHT },
+                        // The light lives in the TV key's room, and a room wants the bar up.
+                        openLight = {
+                            settingsPullActive = false
+                            sheet = Sheet.NONE
+                            consoleVisible = true
+                            keyRoom = KeyRoom.FACE_LIGHT
+                        },
                         openManual = { manualFrom = Sheet.SETTINGS; sheet = Sheet.MANUAL },
                     ),
                     focusValue = focusValue,

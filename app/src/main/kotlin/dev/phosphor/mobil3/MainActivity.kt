@@ -1006,6 +1006,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("random_mode_armed", ui.randomModeArmed)
             putString("random_ban_modes", ui.randomBanModes.sorted().joinToString(","))
             putInt("beam", ui.beamIndex)
+            putBoolean("light_random_armed", ui.lightRandomArmed)
             putInt("fps", ui.fpsValue)
             putInt("oversample", ui.oversample)
             // AUTO-GAIN breathes ui.gain; the manual landing remains the saved knob.
@@ -1077,6 +1078,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             (p.getString("random_ban_modes", "") ?: "").split(",").mapNotNull { it.toIntOrNull() },
         )
         ui.beamIndex = p.getInt("beam", 7).also { PhosphorNative.setBeamColor(it) }
+        ui.lightRandomArmed = p.getBoolean("light_random_armed", false)
         ui.fpsValue = p.getInt("fps", 0).also { PhosphorNative.setTargetFps(it) }
         ui.oversample = p.getInt("oversample", 1).also { PhosphorNative.setOversample(it) }
         gainValue = p.getFloat("gain", 1.8332275f)
@@ -1256,6 +1258,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         if (title != null && title != lastRandomTrackTitle) {
             lastRandomTrackTitle = title
             if (ui.randomModeArmed) rollRandomMode()
+            if (ui.lightRandomArmed) rollLight()
             if (ui.beamRandomArmed) applyBeamEnergy(rollIn(ui.beamRandomLo, ui.beamRandomHi))
             if (ui.glowRandomArmed) applyGlow(rollIn(ui.glowRandomLo, ui.glowRandomHi))
         }
@@ -1276,8 +1279,26 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.randomModeArmed = false
         applyMode(index)
     }
-    override fun setBeam(index: Int) {
+    private fun applyBeam(index: Int) {
         PhosphorNative.setBeamColor(index); ui.beamIndex = index
+    }
+    // A colour picked by hand is a takeover: it disarms the colour die, as a picked face
+    // disarms the face die.
+    override fun setBeam(index: Int) {
+        ui.lightRandomArmed = false
+        applyBeam(index)
+    }
+    // The colour die rolls among the presets, so a beam wearing its own colours goes back
+    // to the presets first.
+    private fun rollLight() {
+        val presetOnGlass = if (ui.customCount == 0) ui.beamIndex else -1
+        if (ui.customCount != 0) applyCustomBeam(ui.customColors, 0)
+        applyBeam(dev.phosphor.mobil3.ui.rollBeamExcluding(presetOnGlass))
+    }
+    // A true toggle, like the other dice: arm = roll now; disarm = the last roll stays.
+    override fun tapLightRandom() {
+        ui.lightRandomArmed = !ui.lightRandomArmed
+        if (ui.lightRandomArmed) rollLight()
     }
     override fun setFps(value: Int) { PhosphorNative.setTargetFps(value); ui.fpsValue = value }
     override fun setOversample(n: Int) { PhosphorNative.setOversample(n); ui.oversample = n }
@@ -1682,7 +1703,13 @@ class MainActivity : ComponentActivity(), ScopeActions {
         }
     }
 
+    // Colours of one's own, chosen by hand, also take the beam from the colour die.
     override fun setCustomBeam(colors: List<androidx.compose.ui.graphics.Color>, count: Int) {
+        if (count > 0) ui.lightRandomArmed = false
+        applyCustomBeam(colors, count)
+    }
+
+    private fun applyCustomBeam(colors: List<androidx.compose.ui.graphics.Color>, count: Int) {
         val rgb = FloatArray(9)
         colors.take(3).forEachIndexed { i, c ->
             rgb[i * 3] = c.red; rgb[i * 3 + 1] = c.green; rgb[i * 3 + 2] = c.blue

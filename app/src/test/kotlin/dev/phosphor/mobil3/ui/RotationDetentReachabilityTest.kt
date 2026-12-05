@@ -164,7 +164,7 @@ class RotationDetentReachabilityTest {
         assertTrue(sheets.contains("if (state.systemRotationLocked)"))
         assertTrue(sheets.contains("Android rotation lock is on. Enable system auto-rotate"))
         val cell = source("ui/Controls.kt").substringAfter("fun ChipCell(")
-            .substringBefore("fun SwatchCell(")
+            .substringBefore("fun SectionHeading(")
         assertTrue(cell.contains(".clickable(enabled = enabled, onClick = onClick)"))
         assertTrue(cell.contains("!enabled -> p.muted"))
     }

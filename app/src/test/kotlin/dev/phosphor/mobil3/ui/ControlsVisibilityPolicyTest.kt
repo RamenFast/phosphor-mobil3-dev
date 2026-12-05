@@ -42,7 +42,8 @@ class ControlsVisibilityPolicyTest {
         assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = false, alwaysVisible = true))
         // The finger is a key of the timer, so the four seconds start again when it lifts.
         val screen = phase9Source("ui/PhosphorScreen.kt")
-        assertTrue("consoleShown, sheet != Sheet.NONE, barHeld, state.controlsAlwaysVisible," in screen)
+        // A key's room standing open counts as a sheet does: the key that closes it is on the bar.
+        assertTrue("consoleShown, sheet != Sheet.NONE || keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible," in screen)
         assertTrue("onBarHeld = { barHeld = it }," in screen)
         assertTrue(".barTouchWatch(onBarHeld)" in phase9Source("ui/Console.kt"))
         val watch = phase9Source("ui/Gestures.kt").substringAfter("fun Modifier.barTouchWatch(")
@@ -59,7 +60,7 @@ class ControlsVisibilityPolicyTest {
         assertFalse("consoleVisible = !consoleVisible" in screen)
         assertEquals(3, Regex("ControlsVisibilityPolicy.afterHide\\(state.controlsAlwaysVisible\\)").findAll(screen).count())
         assertTrue("ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)" in screen)
-        assertTrue("LaunchedEffect(consoleShown, sheet, barHeld, state.controlsVisibilityRevision)" in screen)
+        assertTrue("LaunchedEffect(consoleShown, sheet, keyRoom, barHeld, state.controlsVisibilityRevision)" in screen)
         assertTrue("state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision" in screen)
         assertTrue("visible = consoleShown && (sheet == Sheet.NONE || settingsPullActive)" in screen)
         assertTrue("sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible" in screen)
@@ -70,7 +71,7 @@ class ControlsVisibilityPolicyTest {
 
     @Test fun sourceKeepsQueueJumpWithoutDeckOrConsoleVolume() {
         val sheets = phase9Source("ui/Sheets.kt")
-        val source = sheets.substringAfter("fun SourceSheet(").substringBefore("fun ModeSheet(")
+        val source = sheets.substringAfter("fun SourceSheet(").substringBefore("fun RoomSheet(")
         assertTrue("itemsIndexed(state.queueTitles)" in source)
         assertTrue("i == state.queueIndex" in source)
         assertTrue("actions.jumpToQueue(i)" in source)

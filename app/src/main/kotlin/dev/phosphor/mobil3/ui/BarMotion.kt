@@ -327,6 +327,10 @@ internal object BarMotion {
     fun pitch(seat: BarSeat, t: Float, reduced: Boolean): Float =
         if (reduced) -0.26f else -0.26f + 0.05f * sin(TAU * t / 11f + phaseOf(seat))
 
-    /** A press's flash: 1 at the press, gone 0.35 s later. */
-    fun flash(t: Float, pressedAt: Float): Float = max(0f, 1f - (t - pressedAt) / 0.35f)
+    /**
+     * A press's flash: 1 at the press, gone 0.35 s later. A stamp ahead of the clock was made on
+     * another clock (the bar's starts again each time the bar comes up): that is no press.
+     */
+    fun flash(t: Float, pressedAt: Float): Float =
+        if (t < pressedAt) 0f else max(0f, 1f - (t - pressedAt) / 0.35f)
 }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -170,7 +171,7 @@ internal fun SeekRule(
 // ── Console — summoned chrome: one plate of cut glass, floated clear of the panel's curve.
 //    Transport stones, three door keys, and the title over the seek wire. ──
 @Composable
-fun Console(
+internal fun Console(
     state: ScopeUiState,
     p: Palette,
     reduced: Boolean,
@@ -187,6 +188,8 @@ fun Console(
     onHeightChanged: (Int) -> Unit,
     chromeMoving: Boolean = false,
     onBarHeld: (Boolean) -> Unit = {},
+    link: BarLink? = null,
+    tvOpen: Boolean = false,
 ) {
     val view = LocalView.current
     val hasTransport = state.trackTitle != null
@@ -204,6 +207,14 @@ fun Console(
         if (reduced) {
             bar.signal.snap(flowing)
             clock.nudge()
+        }
+    }
+    // A key's room draws on this bar's clock and signal for as long as this showing lasts.
+    DisposableEffect(bar, clock, link) {
+        bar.clock = clock
+        link?.bar = bar
+        onDispose {
+            if (link != null && link.bar === bar) link.bar = null
         }
     }
     var scrubReadout by remember { mutableStateOf<String?>(null) }
@@ -350,10 +361,11 @@ fun Console(
             // (the mode IS the displayed figure), J = input jack, S = switch.
             DoorKey(
                 StoneKind.Tv, BarSeat.Tv, bar, clock, p, reduced, state.modeIndex, "Face and light",
-                Modifier.layoutId(BarSlot.Tv), designator = "V2",
+                Modifier.layoutId(BarSlot.Tv), designator = "V2", open = tvOpen,
             ) {
                 Haptics.light(view)
-                if (state.randomModeArmed) state.requestRandomMode()
+                // An armed die rolls as the key opens its room, never as it closes it.
+                if (!tvOpen && state.randomModeArmed) state.requestRandomMode()
                 onMode()
             }
             DoorKey(
