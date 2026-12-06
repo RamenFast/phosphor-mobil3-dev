@@ -1262,7 +1262,10 @@ What follows for the app:
 - The tower room's EVERYTHING PLAYING card drew the Spotify mark: on current Spotify, a
   promise the app cannot keep. Ben, 2026-12-05: "take off that spotify mark, maybe replace it
   with a music symbol or two, treble clef and an eith note maybe". Done: the card now wears the
-  cone, the YouTube Music ring, a treble clef and an eighth note. The manual no longer says
+  cone, a treble clef and an eighth note. The YouTube Music ring came off the same afternoon
+  (Ben: "Remove the youtbe icon aswell, no free promotion for proprietary apps anymore"); VLC's
+  cone stays because VLC is free software. The three undrawn glyphs for Spotify, SoundCloud and
+  Apple Music left `Glyphs.kt` with it; the VLC and mpv glyphs stay there, still undrawn. The manual no longer says
   "Spotify currently works"; it says Spotify's music is one of the apps that arrive as silence
   at the moment. Seen in host pictures only.
 - An older Spotify does not help. 9.1.86.2432 was installed on his S25 the same day and its

@@ -37,8 +37,8 @@ import kotlin.math.sqrt
 // four bars that meet without overlapping, as in FaceLightArt.kt. Lines end round, as the
 // mock's canvas holds them when a room is drawn.
 
-/** The mock's mark() kinds mic, files, ytm and cone, and a clef and a note for music from anywhere. */
-internal enum class SourceMark { Mic, Clef, Note, Files, Ytm, Cone }
+/** The mock's mark() kinds mic, files and cone, and a clef and a note for music from anywhere. */
+internal enum class SourceMark { Mic, Clef, Note, Files, Cone }
 
 /**
  * A treble clef as one line, y downward, about 2.5 tall around (0, 0): from the inside of its curl, round
@@ -221,7 +221,7 @@ internal fun DrawScope.drawSourceMark(
 /**
  * A source's card (mock 845-860, without its words): the plug at its left edge, the dark ground, the press
  * flash, the frame (written when [active], else etched), its mark or marks at the right (row 1 wears Cone,
- * Ytm, Clef, Note; row 0 Mic; row 2 Files), and, when the card is taller than 36 dp, its line along the foot: the
+ * Clef, Note; row 0 Mic; row 2 Files), and, when the card is taller than 36 dp, its line along the foot: the
  * live wave when active, a flat etched line when not.
  */
 internal fun DrawScope.drawSourceCard(
@@ -247,16 +247,16 @@ internal fun DrawScope.drawSourceCard(
     else sourceFrame(left, top, right, bottom, dp, SourceInk.CREAM.copy(alpha = 0.3f))
 
     // One mark for the mic and for files. Everything playing wears a clef and a note for music from anywhere
-    // (Ben, 2026-12-05: "a music symbol or two, treble clef and an eith note maybe"), then two players people
-    // know, the cone a little smaller.
+    // (Ben, 2026-12-05: "a music symbol or two, treble clef and an eith note maybe"), then the cone of VLC,
+    // which is free software, a little smaller. No other player's mark stands here (Ben, the same day: "no
+    // free promotion for proprietary apps anymore").
     val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
     val blur = if (active) SourceInk.MARK_BLUR * dp else 0f
     val markY = if (tall) box.bottom - 14f * dp else my
     if (row == 1) {
         sourceMark(SourceMark.Note, box.right - 12f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
         sourceMark(SourceMark.Clef, box.right - 22.5f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
-        sourceMark(SourceMark.Ytm, box.right - 37f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
-        sourceMark(SourceMark.Cone, box.right - 56f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Cone, box.right - 41f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
     } else if (mark) {
         val r = if (tall) 8.5f * dp else (box.bottom - box.top) * 0.27f
         sourceMark(
@@ -268,7 +268,7 @@ internal fun DrawScope.drawSourceCard(
     if (!tall) return
     val wy = box.bottom - 13f * dp
     val xa = box.left + 10f * dp
-    val xb = box.right - (if (row == 1) 75f else 36f) * dp
+    val xb = box.right - (if (row == 1) 60f else 36f) * dp
     if (!active) {
         drawLine(SourceInk.CREAM.copy(alpha = 0.16f), Offset(xa, wy), Offset(xb, wy), dp, StrokeCap.Round)
         return
@@ -674,18 +674,6 @@ private fun DrawScope.sourceMark(
             path.moveTo(x - 0.24f * r, y - 0.1f * r)
             path.lineTo(x + 0.38f * r, y + 0.22f * r)
             path.lineTo(x - 0.24f * r, y + 0.54f * r)
-            path.close()
-            inkFill(path, ink, width, blur, scratch)
-        }
-        SourceMark.Ytm -> {
-            // A ring, a ring inside it, a play head.
-            path.arcChords(x, y, r, 0f, GlassMath.TAU, false)
-            path.arcChords(x, y, 0.62f * r, 0f, GlassMath.TAU, false)
-            inkStroke(path, ink, width, blur, scratch)
-            path.rewind()
-            path.moveTo(x - 0.2f * r, y - 0.32f * r)
-            path.lineTo(x + 0.36f * r, y)
-            path.lineTo(x - 0.2f * r, y + 0.32f * r)
             path.close()
             inkFill(path, ink, width, blur, scratch)
         }
