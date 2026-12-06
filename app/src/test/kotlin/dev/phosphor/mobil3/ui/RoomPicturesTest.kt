@@ -163,14 +163,10 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
-    fun lookDoorInAnotherRoomAndAtItsFoot() {
+    fun lookDoorAtItsFoot() {
         show(benState())
         key("Settings")
         key(SettingsDoor.LOOK.title + ", " + SettingsDoor.LOOK.holds)
-        // A room is one tap from the door: the chrome behind changes, the glass stays dark.
-        compose.onNodeWithText(Blossom.label).performClick()
-        settle()
-        picture("look-in-another-room")
         // The column is asked to scroll through its own semantics and the clock is then stepped by hand.
         // performScrollTo never came back with the clock held still: the run hung until it was ended (2026-12-05).
         // The room scrolls too, on a glass too short for it: the column is the inner of the two.
@@ -222,7 +218,7 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
 
         /** The settings Ben's phone held on 2026-12-05, as far as the chrome shows them. */
         fun benState() = ScopeUiState().apply {
-            room = LiquidGlass
+            room = Blossom
             beamIndex = 5
             gain = 0.10746188f
             autoGain = false

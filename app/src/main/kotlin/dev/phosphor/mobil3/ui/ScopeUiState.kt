@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 
 /** Shared screen state for the activity and transient Compose chrome. */
 class ScopeUiState {
-    var room by mutableStateOf(Amoled)
+    var room by mutableStateOf(Blossom)
     var modeIndex by mutableIntStateOf(1)
     var randomModeArmed by mutableStateOf(false)
     var randomBanModes by mutableStateOf(setOf<Int>())

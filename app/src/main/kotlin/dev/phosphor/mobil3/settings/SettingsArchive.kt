@@ -105,7 +105,6 @@ object SettingsArchive {
         "bestiary_found" to Spec(Kind.BOOLEAN),
         "ov_char" to intRange(-1, 3),
         "ov_motion" to intRange(-1, 3),
-        "ov_radius" to intRange(-1, 64),
         "ov_desig" to intRange(-1, 1),
         "custom_count" to intRange(0, 3),
         "custom_rgb" to string(512) { text ->

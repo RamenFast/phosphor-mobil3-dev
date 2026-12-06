@@ -29,10 +29,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -281,6 +283,7 @@ internal fun GlassChoice(
     selected: Int,
     p: Palette,
     enabled: Boolean = true,
+    toCome: List<String> = emptyList(),
     onPick: (Int) -> Unit,
 ) {
     Column(Modifier.glassRow().padding(top = 4.dp)) {
@@ -289,7 +292,35 @@ internal fun GlassChoice(
             options.forEachIndexed { i, option ->
                 GlassChip(option, selected = i == selected, p = p, enabled = enabled) { onPick(i) }
             }
+            for (word in toCome) ChipToCome(word, p)
         }
+    }
+}
+
+/**
+ * A value named and not wired yet: a chip's box with its rim dashed and its word dim, which takes no press.
+ * A screen reader hears the word and "not wired yet".
+ */
+@Composable
+internal fun ChipToCome(text: String, p: Palette) {
+    val d = LocalDensity.current.density
+    val dash = remember(d) { Stroke(d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * d, 3f * d))) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$text, not wired yet"
+                disabled()
+            }
+            .padding(vertical = 4.dp)
+            .drawBehind {
+                drawRect(p.line, Offset(0.5f * d, 0.5f * d), Size(size.width - d, size.height - d), style = dash)
+            }
+            .padding(horizontal = ChipPacking.WORD_PAD.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Mono(text, p.muted, glassSp(GlassType.CHIP), maxLines = 1)
     }
 }
 

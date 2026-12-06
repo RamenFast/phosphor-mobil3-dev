@@ -4,10 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import kotlin.math.pow
 
-// House design tokens, ported verbatim from phosphor/crates/phosphor-app/src/theme.rs
-// (PALETTES[12], same order). Sharp corners, hairline frames, mono data, dimensional
-// stone for the few important controls. Blossom Dark is THE default; the last four are
-// the distinct-visual-system rooms — bevel city, true black, warm paper, amber CRT.
+// House design tokens, first ported from phosphor/crates/phosphor-app/src/theme.rs. Sharp corners, hairline
+// frames, mono data. One room ships now; see the foot of this file.
 @Immutable
 data class Palette(
     val id: String,
@@ -85,7 +83,24 @@ fun smoothstep(t: Float): Float {
 private fun c(hex: Long) = Color(0xFF000000 or hex)
 private fun ca(r: Int, g: Int, b: Int, a: Int) = Color(r, g, b, a)
 
+// Blossom: the look the app wears. It went by Liquid Glass until Ben named it (2026-12-05: "I don't think we
+// can call the main theme liquid glass, maybe just Blossom (current look)"). Its id is the stored pref value
+// and stays "glass". Cool translucent surfaces, and the beam tints the accent.
 val Blossom = Palette(
+    id = "glass", label = "Blossom", dark = true,
+    plane = c(0x05070c), surface = c(0x10131c), surface2 = c(0x181c28),
+    ink = c(0xe8eefc), ink2 = c(0xaeb9d6), muted = c(0x67718c),
+    line = ca(160, 190, 255, 42), lineStrong = ca(180, 205, 255, 90),
+    accent = c(0x7fb8ff), onAccent = c(0x061018),
+    stone = c(0x151a26), stoneHi = c(0x3a4a68), stoneLo = c(0x090b12),
+    accentFollowsBeam = true,
+)
+
+// Blossom Light is kept and not offered. The panes, the rooms and the doors are drawn in one dark set of inks,
+// so this palette reached only the bar and the chips' accent: half a theme. LOOK names it as a chip that is
+// not wired yet (Ben, 2026-12-05: "Blossom light would be nice", "you may add stub entries"). Its id is the
+// stored value it had.
+val BlossomLight = Palette(
     id = "blossom", label = "Blossom Light", dark = false,
     plane = c(0xf3e6e6), surface = c(0xfcf4f3), surface2 = c(0xf6e9e9),
     ink = c(0x2b2128), ink2 = c(0x5f4f57), muted = c(0x9c8890),
@@ -95,29 +110,11 @@ val Blossom = Palette(
     accentFollowsBeam = false,
 )
 
-val Amoled = Palette(
-    id = "amoled", label = "Blossom AMOLED", dark = true,
-    plane = c(0x000000), surface = c(0x000000), surface2 = c(0x0d0d0d),
-    ink = c(0xffffff), ink2 = c(0xc4c4c4), muted = c(0x8a8a8a),
-    line = ca(255, 255, 255, 46), lineStrong = ca(255, 255, 255, 92),
-    accent = c(0xff2d7e), onAccent = c(0xffffff),
-    stone = c(0x141414), stoneHi = c(0x333333), stoneLo = c(0x000000),
-    accentFollowsBeam = false,
-)
-
-// Liquid Glass uses translucent cool surfaces and lets the beam tint the accent.
-val LiquidGlass = Palette(
-    id = "glass", label = "Liquid Glass", dark = true,
-    plane = c(0x05070c), surface = c(0x10131c), surface2 = c(0x181c28),
-    ink = c(0xe8eefc), ink2 = c(0xaeb9d6), muted = c(0x67718c),
-    line = ca(160, 190, 255, 42), lineStrong = ca(180, 205, 255, 90),
-    accent = c(0x7fb8ff), onAccent = c(0x061018),
-    stone = c(0x151a26), stoneHi = c(0x3a4a68), stoneLo = c(0x090b12),
-    accentFollowsBeam = true,
-)
-
-// The three rooms this build ships. Ids are the stored pref values and stay stable.
-val Rooms = listOf(Amoled, Blossom, LiquidGlass)
+// The one room this build ships, and the rooms LOOK names without offering. Blossom AMOLED is gone: on a
+// phone it could not be told from this one (Ben, 2026-12-05), because the palette no longer reaches what the
+// rooms are drawn with.
+val Rooms = listOf(Blossom)
+val RoomsToCome = listOf(BlossomLight)
 
 // A stored room from an older build may name a room that no longer ships.
-fun paletteById(id: String): Palette = Rooms.find { it.id == id } ?: Amoled
+fun paletteById(id: String): Palette = Rooms.find { it.id == id } ?: Blossom

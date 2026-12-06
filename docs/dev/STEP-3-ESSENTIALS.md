@@ -1277,6 +1277,30 @@ What follows for the app:
 - Ben, 2026-12-05: "Root door seems like something we'll unfortunetly need before I feel
   comfortable releasing it", and later the same hour: finish the app first, then root capture.
 
+**LOOK holds one theme.** Ben, 2026-12-05 16:01: "cut it, especially since it doesn't work. Clean up
+that room a bit, and if you want to keep things for later you may add stub entries. Blossom
+AMOLED and liquid glass look the same, not sure what's going on with that, And I don't think we
+can call the main theme liquid glass, maybe just Blossom (current look) and Blossom light would
+be nice."
+
+- Why the two looked the same: the panes, the rooms, the doors and the bar's keys are drawn in
+  fixed inks plus the live beam, so a palette reaches only the bar's plate, the rows' hairlines
+  and the lit chip. His phone also had FEEL set to engraved, which is the style Blossom AMOLED
+  wore by itself. Read from the source and from his stored settings (room `glass`, `ov_char` 1).
+- THEME is now one chip, Blossom: the palette that went by Liquid Glass, under its stored id
+  `glass`. Its own style is the engraved one, so his phone and a fresh install look the same.
+  Blossom AMOLED is gone; a stored `amoled` or `blossom` opens as Blossom.
+- Blossom Light stands beside it as a dashed chip that takes no press. Its palette is kept in
+  `Palette.kt` (`BlossomLight`, `RoomsToCome`). A light look needs the rooms' inks to follow the
+  theme first; that has not been designed.
+- CORNERS is cut: the row, `StyleOverride.radiusDp`, the stored `ov_radius` (removed at the next
+  save) and its place in the settings archive. An older archive that carries it imports with
+  that key skipped. The manual's card keeps the corner of the FEEL in force (12 dp under glass,
+  square otherwise).
+- FEEL, MOTION and LABELS stay as they were.
+
+Seen in host pictures only.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:

@@ -768,12 +768,15 @@ internal fun SettingsRoom(
             )
             }
         }
-        // The interface's own dress, every value showing (design mock 5: five choices). The room
-        // sheet these lived in is gone: a room is one tap from the door now, and FEEL, MOTION,
-        // CORNERS and LABELS no longer cycle blind. The beam's colour keeps its place in the TV key's room.
+        // The interface's own dress, every value showing (design mock 5 drew five choices). CORNERS is cut: it
+        // reached the manual's card and nothing else (Ben, 2026-12-05: "cut it, especially since it doesn't
+        // work. Clean up that room a bit"). The beam's colour keeps its place in the TV key's room.
         val lookRoom: @Composable () -> Unit = {
-            // Three plain chips, as the mock draws them: the chrome behind the glass shows the theme at one tap.
-            GlassChoice("THEME", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p) {
+            // One theme is drawn, and its chip is lit. A theme named and not drawn yet stands beside it dashed.
+            GlassChoice(
+                "THEME", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p,
+                toCome = RoomsToCome.map { it.label },
+            ) {
                 actions.setRoom(Rooms[it])
             }
         }
@@ -788,9 +791,6 @@ internal fun SettingsRoom(
         }
         val lookTrim: @Composable () -> Unit = {
             val ov = state.styleOverride
-            GlassChoice("CORNERS", StyleChoices.corners.map(StyleChoices::cornersWord), StyleChoices.corners.indexOf(ov.radiusDp), p) {
-                state.styleOverride = state.styleOverride.copy(radiusDp = StyleChoices.corners[it])
-            }
             GlassChoice("LABELS", StyleChoices.labels.map(StyleChoices::labelsWord), StyleChoices.labels.indexOf(ov.designators), p) {
                 state.styleOverride = state.styleOverride.copy(designators = StyleChoices.labels[it])
             }
@@ -802,8 +802,8 @@ internal fun SettingsRoom(
             // What each choice reaches now that the bar and the rooms are drawn one way (2026-12-05).
             GlassNote(
                 "FEEL sets how things move, the bar's see-through and the notes' type. MOTION and LABELS " +
-                    "override it: LABELS writes part numbers on the bar's keys. CORNERS rounds the manual's card. " +
-                    "match follows FEEL, or the theme where FEEL matches too.",
+                    "override it: LABELS writes part numbers on the bar's keys. match follows FEEL, or the " +
+                    "theme where FEEL matches too. Blossom Light is not drawn yet.",
                 p,
             )
         }

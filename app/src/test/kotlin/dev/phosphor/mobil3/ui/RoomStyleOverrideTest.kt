@@ -10,31 +10,35 @@ import kotlin.test.*
 class RoomStyleOverrideTest {
     private val styles = listOf(CarvedStyle, VoidStyle, BenchStyle, GlassStyle)
 
-    @Test fun theLookDoorHoldsTheThemeAndTheFourOverridesAsTheMockDrawsThem() {
+    @Test fun theLookDoorHoldsTheThemeAndTheThreeOverrides() {
         // Source structure only. The room sheet is gone: its tiles and its STYLE footer stand behind the LOOK door.
         val sheets = phase9Source("ui/Sheets.kt")
         assertFalse("fun RoomSheet(" in sheets)
         assertFalse("LazyVerticalGrid(" in sheets)
         val look = sheets.substringAfter("val lookRoom: @Composable").substringBefore("val backup: @Composable")
-        // THEME is three plain chips, like every other choice (Ben, 2026-12-05: the mock's buttons, honestly).
-        assertTrue("GlassChoice(\"THEME\", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p) {" in look)
+        // THEME is plain chips, like every other choice (Ben, 2026-12-05: the mock's buttons, honestly), and a
+        // theme that is not drawn yet stands beside them as a chip that takes no press.
+        assertTrue("\"THEME\", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p," in look)
+        assertTrue("toCome = RoomsToCome.map { it.label }," in look)
         assertTrue("actions.setRoom(Rooms[it])" in look)
         assertFalse("RoomChip(" in sheets)
         for (field in listOf("character = StyleChoices.feel[it]", "motion = StyleChoices.motion[it]",
-            "radiusDp = StyleChoices.corners[it]", "designators = StyleChoices.labels[it]")) {
+            "designators = StyleChoices.labels[it]")) {
             assertTrue("state.styleOverride = state.styleOverride.copy($field)" in look, field)
         }
         // The sample card is gone: it wore a dress that only the manual still wears. The note says what each choice reaches.
         assertFalse("LiveStyleSample" in sheets)
         assertFalse("fun LiveStyleSample(" in phase9Source("ui/Controls.kt"))
-        assertTrue("CORNERS rounds the manual's card." in look)
+        // CORNERS is cut (Ben, 2026-12-05: "cut it, especially since it doesn't work").
+        assertFalse("CORNERS" in look.substringAfter("val lookRoom").substringAfter("GlassChoice("))
+        assertFalse("radiusDp" in sheets)
+        assertTrue("Blossom Light is not drawn yet." in look)
         assertTrue("SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookLight)" in sheets)
     }
 
     @Test fun everyValueOfAChoiceGoesByTheWordTheDesignShowed() {
         assertEquals(listOf("match", "carved", "engraved", "annotated", "glass"), StyleChoices.feel.map(StyleChoices::feelWord))
         assertEquals(listOf("match", "eased", "cut", "detented", "springy"), StyleChoices.motion.map(StyleChoices::motionWord))
-        assertEquals(listOf("match", "0dp", "8dp", "12dp"), StyleChoices.corners.map(StyleChoices::cornersWord))
         assertEquals(listOf("match", "part-nos", "plain"), StyleChoices.labels.map(StyleChoices::labelsWord))
     }
 
@@ -43,6 +47,8 @@ class RoomStyleOverrideTest {
         val custom = RoomStyle(durationScale = 1.7f, densityScale = .8f, panelAlphaScale = .7f)
         assertEquals(custom, custom.overridden(StyleOverride()))
         assertEquals(CarvedStyle, Blossom.copy(id = "unknown").style)
+        // Blossom wears what Ben's phone wore when he named it: engraved, in hard cuts.
+        assertEquals(VoidStyle, Blossom.style)
     }
 
     @Test fun feelReplacesAllCoupledFieldsInsteadOfLeavingPreviousRoomResidue() {
@@ -56,14 +62,14 @@ class RoomStyleOverrideTest {
         assertEquals(1f, bench.panelAlphaScale)
     }
 
-    @Test fun explicitMotionCornersAndLabelsWinOverFeelWithoutChangingOtherCoupling() {
+    @Test fun explicitMotionAndLabelsWinOverFeelWithoutChangingOtherCoupling() {
         for (old in styles) for (feel in ChromeCharacter.entries) for (motion in MotionFeel.entries) {
-            val overrides = StyleOverride(feel, motion, 0, false)
+            val overrides = StyleOverride(feel, motion, false)
             val effective = old.overridden(overrides)
             assertEquals(feel, effective.character)
             assertEquals(motion, effective.motion)
             assertEquals(if (motion == MotionFeel.Cut) .5f else 1f, effective.durationScale)
-            assertEquals(0.dp, effective.cornerRadius)
+            assertEquals(styles.first { it.character == feel }.cornerRadius, effective.cornerRadius)
             assertFalse(effective.designators)
             val canonical = styles.first { it.character == feel }
             assertEquals(canonical.densityScale, effective.densityScale)
@@ -73,19 +79,19 @@ class RoomStyleOverrideTest {
     }
 
     @Test fun clearingAnOverrideRestoresEffectiveFeelThenRoom() {
-        val explicit = StyleOverride(ChromeCharacter.Glass, MotionFeel.Cut, 0, true)
-        assertEquals(GlassStyle, BenchStyle.overridden(explicit.copy(motion = null, radiusDp = null, designators = null)))
+        val explicit = StyleOverride(ChromeCharacter.Glass, MotionFeel.Cut, true)
+        assertEquals(GlassStyle, BenchStyle.overridden(explicit.copy(motion = null, designators = null)))
         assertEquals(BenchStyle, BenchStyle.overridden(StyleOverride()))
         assertEquals(1f, VoidStyle.overridden(StyleOverride(motion = MotionFeel.Eased)).durationScale)
     }
 
     @Test fun actualStateTakesEachValueOfAChoiceWithoutLosingTheOtherOverrides() {
         val state = ScopeUiState()
-        state.styleOverride = StyleOverride(radiusDp = 12, designators = false)
+        state.styleOverride = StyleOverride(motion = MotionFeel.Springy, designators = false)
         for (feel in StyleChoices.feel.drop(1)) {
             state.styleOverride = state.styleOverride.copy(character = feel)
             assertEquals(feel, state.styleOverride.character)
-            assertEquals(12, state.styleOverride.radiusDp)
+            assertEquals(MotionFeel.Springy, state.styleOverride.motion)
             assertEquals(false, state.styleOverride.designators)
             assertEquals(feel, state.room.style.overridden(state.styleOverride).character)
         }
@@ -96,19 +102,12 @@ class RoomStyleOverrideTest {
         for (motion in StyleChoices.motion) {
             state.styleOverride = state.styleOverride.copy(motion = motion)
             assertEquals(motion, state.styleOverride.motion)
-            assertEquals(12, state.styleOverride.radiusDp)
-        }
-        for (corners in StyleChoices.corners) {
-            state.styleOverride = state.styleOverride.copy(radiusDp = corners)
-            assertEquals(corners, state.styleOverride.radiusDp)
             assertEquals(false, state.styleOverride.designators)
         }
         for (labels in StyleChoices.labels) {
             state.styleOverride = state.styleOverride.copy(designators = labels)
             assertEquals(labels, state.styleOverride.designators)
         }
-        // A value the door does not offer shows no chip lit, and never throws.
-        assertEquals(-1, StyleChoices.corners.indexOf(5))
     }
 
     @Test fun motionSpecUsesEffectiveFeelAndReducedMotionAlwaysWins() {
@@ -129,6 +128,6 @@ class RoomStyleOverrideTest {
         assertTrue(".style.overridden(state.styleOverride)" in screen)
         assertTrue("LocalRoomStyle provides style" in screen)
         val sheets = phase9Source("ui/Sheets.kt")
-        assertEquals(4, Regex("state.styleOverride = state.styleOverride.copy\\(").findAll(sheets).count())
+        assertEquals(3, Regex("state.styleOverride = state.styleOverride.copy\\(").findAll(sheets).count())
     }
 }

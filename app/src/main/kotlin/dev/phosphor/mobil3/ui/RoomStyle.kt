@@ -5,8 +5,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// Each room defines control character, motion, density, and panel treatment.
-// Glass is the only built-in room that rounds controls.
+// A room's style: control character, motion, density, and panel treatment. FEEL in the LOOK door picks one of
+// the four below over the room's own.
 
 enum class ChromeCharacter {
     /** Carved stone — bevels, catch-light, dimensional importance (the reference). */
@@ -38,7 +38,7 @@ data class RoomStyle(
     val durationScale: Float = 1f,
     /** Multiplies paddings/gaps (the bench tightens one notch). */
     val densityScale: Float = 1f,
-    /** Corner rounding — 0 everywhere except Glass (room-scoped sanction). */
+    /** Corner rounding of the manual's card: 0 everywhere except Glass. */
     val cornerRadius: Dp = 0.dp,
     /** Prose renders in the mono face (service manuals are line-printer set). */
     val monoProse: Boolean = false,
@@ -68,9 +68,10 @@ val GlassStyle = RoomStyle(
     panelAlphaScale = 0.62f,
 )
 
+// Blossom moves in hard cuts with engraved outlines. That is what the first default room wore, and what Ben's
+// phone was set to (FEEL engraved) when he called its look the current one (2026-12-05).
 private val styleById = mapOf(
-    "amoled" to VoidStyle,
-    "glass" to GlassStyle,
+    "glass" to VoidStyle,
 )
 
 /** Every palette carries its personality; the other rooms live in the reference. */
@@ -85,7 +86,6 @@ val LocalRoomStyle = compositionLocalOf { CarvedStyle }
 data class StyleOverride(
     val character: ChromeCharacter? = null,
     val motion: MotionFeel? = null,
-    val radiusDp: Int? = null,
     val designators: Boolean? = null,
 )
 
@@ -104,7 +104,6 @@ fun RoomStyle.overridden(o: StyleOverride): RoomStyle {
             null -> base.durationScale
             else -> CarvedStyle.durationScale
         },
-        cornerRadius = o.radiusDp?.dp ?: base.cornerRadius,
         designators = o.designators ?: base.designators,
     )
 }
@@ -116,14 +115,12 @@ fun RoomStyle.overridden(o: StyleOverride): RoomStyle {
 object StyleChoices {
     val feel: List<ChromeCharacter?> = listOf(null) + ChromeCharacter.entries
     val motion: List<MotionFeel?> = listOf(null) + MotionFeel.entries
-    val corners: List<Int?> = listOf(null, 0, 8, 12)
     val labels: List<Boolean?> = listOf(null, true, false)
 
     const val MATCH = "match"
 
     fun feelWord(value: ChromeCharacter?): String = value?.name?.lowercase() ?: MATCH
     fun motionWord(value: MotionFeel?): String = value?.name?.lowercase() ?: MATCH
-    fun cornersWord(value: Int?): String = value?.let { "${it}dp" } ?: MATCH
     fun labelsWord(value: Boolean?): String = when (value) {
         null -> MATCH
         true -> "part-nos"

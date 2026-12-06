@@ -1057,7 +1057,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("amoled_seen", ui.amoledCaptionSeen)
             putInt("ov_char", ui.styleOverride.character?.ordinal ?: -1)
             putInt("ov_motion", ui.styleOverride.motion?.ordinal ?: -1)
-            putInt("ov_radius", ui.styleOverride.radiusDp ?: -1)
+            // CORNERS left the LOOK door on 2026-12-05; what an older build stored for it goes with it.
+            remove("ov_radius")
             putInt("ov_desig", when (ui.styleOverride.designators) {
                 null -> -1; true -> 1; false -> 0
             })
@@ -1176,12 +1177,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
                 ?.let { dev.phosphor.mobil3.ui.ChromeCharacter.entries.getOrNull(it) },
             motion = p.getInt("ov_motion", -1).takeIf { it >= 0 }
                 ?.let { dev.phosphor.mobil3.ui.MotionFeel.entries.getOrNull(it) },
-            radiusDp = p.getInt("ov_radius", -1).takeIf { it >= 0 },
             designators = when (p.getInt("ov_desig", -1)) {
                 1 -> true; 0 -> false; else -> null
             },
         )
-        dev.phosphor.mobil3.ui.paletteById(p.getString("room", "amoled") ?: "amoled")
+        dev.phosphor.mobil3.ui.paletteById(p.getString("room", null) ?: dev.phosphor.mobil3.ui.Blossom.id)
             .let { baseRoom = it; ui.room = it }
         // Restore the custom beam only after validating all nine RGB components.
         val customCount = p.getInt("custom_count", 0).takeIf { it in 1..3 } ?: 0

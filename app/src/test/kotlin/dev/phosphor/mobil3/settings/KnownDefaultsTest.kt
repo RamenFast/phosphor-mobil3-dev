@@ -2,7 +2,7 @@ package dev.phosphor.mobil3.settings
 
 import dev.phosphor.mobil3.BackgroundLifecyclePolicy
 import dev.phosphor.mobil3.PictureInPicturePolicy
-import dev.phosphor.mobil3.ui.Amoled
+import dev.phosphor.mobil3.ui.Blossom
 import dev.phosphor.mobil3.ui.ControlsVisibilityPolicy
 import dev.phosphor.mobil3.ui.GridData
 import dev.phosphor.mobil3.ui.ScopeUiState
@@ -16,8 +16,8 @@ import org.junit.Test
 class KnownDefaultsTest {
     @Test fun actualScopeUiStateConstructorUsesAcceptedInstrumentDefaults() {
         val state = ScopeUiState()
-        assertSame(Amoled, state.room)
-        assertEquals("amoled", state.room.id)
+        assertSame(Blossom, state.room)
+        assertEquals("glass", state.room.id)
         assertEquals(1, state.modeIndex)
         assertEquals(7, state.beamIndex)
         assertEquals(1.8332275f, state.gain)
@@ -120,7 +120,7 @@ class KnownDefaultsTest {
             "range(\"beam_random_range\", 1f, 30f, 6f, 20f)",
             "ui.cycleSeconds = p.getFloat(\"cycle_seconds\", 3.0f)",
             "p.getInt(\"custom_count\", 0)",
-            "paletteById(p.getString(\"room\", \"amoled\") ?: \"amoled\")",
+            "paletteById(p.getString(\"room\", null) ?: dev.phosphor.mobil3.ui.Blossom.id)",
         )) assertTrue(restore.contains(read), read)
         assertTrue(activity.contains("private var gainValue = 1.8332275f"))
         assertTrue(activity.contains("private var focusPref = 0.3f"))
