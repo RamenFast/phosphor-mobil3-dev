@@ -126,8 +126,9 @@ internal object KeyRoomPolicy {
     /**
      * Nothing blurs a surface that is not ours to read, so the pane is this dark while the scope
      * runs under it: as it rises and leaves, and on a glass too small for the scope to step aside.
+     * It was 0.86 until Ben asked for it "a little lighter, maybe .7" (2026-12-05).
      */
-    const val TINT_OVER_SCOPE = 0.86f
+    const val TINT_OVER_SCOPE = 0.7f
     const val UPRIGHT_MAX_W = 420f
     const val WIDE_MAX_W = 470f
 
