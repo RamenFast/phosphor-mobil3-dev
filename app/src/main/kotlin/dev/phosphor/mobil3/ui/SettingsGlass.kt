@@ -535,7 +535,7 @@ internal fun DoorPage(
                         }
                     }
                     // Upright the rows end over the moon's band, sometimes exactly between two groups,
-                    // where a fade has nothing to fade. The band beside the moon says it in a word.
+                    // where a fade has nothing to fade. The band beside the moon says it with an arrow.
                     if (!wide && scroll.canScrollForward) {
                         MoreBelow(p, Modifier.offset(box.x.dp, (box.bottom + 6f).dp).size(box.w.dp, 14.dp).then(lit(PAGE_HEAD_ROW)))
                     }
@@ -546,12 +546,11 @@ internal fun DoorPage(
     }
 }
 
-/** Under a column that holds more than it shows: the word, and a small arrow down. */
+/** Under a column that holds more than it shows: a small arrow down, and no word (Ben, 2026-12-05: "arrow only"). */
 @Composable
 private fun MoreBelow(p: Palette, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        Mono("more", p.muted, Type.dataXs)
-        Canvas(Modifier.padding(start = 5.dp).size(8.dp, 5.dp)) {
+        Canvas(Modifier.size(8.dp, 5.dp)) {
             val w = 1.2f * density
             drawLine(p.muted, Offset(0f, 0f), Offset(size.width / 2f, size.height), w, StrokeCap.Round)
             drawLine(p.muted, Offset(size.width / 2f, size.height), Offset(size.width, 0f), w, StrokeCap.Round)
