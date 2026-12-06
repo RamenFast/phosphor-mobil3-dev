@@ -1259,9 +1259,14 @@ Podcasts and videos inside Spotify are reported still capturable.
 What follows for the app:
 
 - Nothing in the standard capture path can undo it. This is the player's own setting.
-- The tower room's EVERYTHING PLAYING card still draws the Spotify mark. On current Spotify
-  that is a promise the app cannot keep. Not changed yet; it needs a decision (drop the mark,
-  or say plainly that Spotify music needs the root door).
+- The tower room's EVERYTHING PLAYING card drew the Spotify mark: on current Spotify, a
+  promise the app cannot keep. Ben, 2026-12-05: "take off that spotify mark, maybe replace it
+  with a music symbol or two, treble clef and an eith note maybe". Done: the card now wears the
+  cone, the YouTube Music ring, a treble clef and an eighth note. The manual no longer says
+  "Spotify currently works"; it says Spotify's music is one of the apps that arrive as silence
+  at the moment. Seen in host pictures only.
+- An older Spotify does not help. 9.1.86.2432 was installed on his S25 the same day and its
+  music played through the same native renderer with the same block (flags 0x8600).
 - The existing root capture (root helper, AudioPolicy mix with privileged playback capture) is
   the kind of capture such a stream allows. It is fixed at 16 kHz mono and has not been tried
   against Spotify. Stereo by root is the open probe in `docs/plans/mobile-

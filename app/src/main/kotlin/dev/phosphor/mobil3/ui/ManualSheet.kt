@@ -209,8 +209,8 @@ fun ManualSheet(
                     "SCREEN. That's the system's blanket wording for media capture — " +
                     "phosphor takes only the AUDIO stream and turns it into light. " +
                     "Nothing is recorded, nothing leaves your phone, no data is taken. " +
-                    "Some DRM apps opt out and arrive as silence; Spotify currently " +
-                    "works. Track names and cover art additionally want NOTIFICATION " +
+                    "Some apps opt out and arrive as silence; at the moment Spotify's " +
+                    "music is one of them. Track names and cover art additionally want NOTIFICATION " +
                     "ACCESS (a different switch than “allow notifications” — SOURCE " +
                     "has a grant… key that opens the right one).",
                 p.muted, modifier = Modifier.padding(bottom = Dim.gap),

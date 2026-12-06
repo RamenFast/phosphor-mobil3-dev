@@ -37,8 +37,58 @@ import kotlin.math.sqrt
 // four bars that meet without overlapping, as in FaceLightArt.kt. Lines end round, as the
 // mock's canvas holds them when a room is drawn.
 
-/** The mock's mark() kinds: mic, waves, files, ytm, cone. */
-internal enum class SourceMark { Mic, Waves, Files, Ytm, Cone }
+/** The mock's mark() kinds mic, files, ytm and cone, and a clef and a note for music from anywhere. */
+internal enum class SourceMark { Mic, Clef, Note, Files, Ytm, Cone }
+
+/**
+ * A treble clef as one line, y downward, about 2.5 tall around (0, 0): from the inside of its curl, round
+ * the belly, up over the crown, and down the stem to the hook.
+ */
+internal object SourceClef {
+    /** The points the line passes through, x then y. */
+    private val THROUGH = floatArrayOf(
+        0.02f, 0.42f, -0.16f, 0.3f, -0.1f, 0.08f, 0.14f, 0.02f, 0.4f, 0.22f, 0.44f, 0.52f,
+        0.22f, 0.78f, -0.12f, 0.8f, -0.44f, 0.58f, -0.5f, 0.22f, -0.3f, -0.14f, 0.02f, -0.48f,
+        0.24f, -0.82f, 0.22f, -1.1f, 0.08f, -1.24f, -0.06f, -1.08f, -0.08f, -0.8f, 0.0f, -0.2f,
+        0.1f, 0.5f, 0.16f, 0.98f, 0.06f, 1.2f, -0.14f, 1.24f, -0.28f, 1.1f,
+    )
+
+    /** Chords between two of those points. */
+    private const val PER_SPAN = 6
+
+    /** Where the hook ends in a dot, and how large the dot is. */
+    const val DOT_X = -0.26f
+    const val DOT_Y = 1.04f
+    const val DOT_R = 0.13f
+
+    /** The whole line as chords, x then y: a smooth curve through every point, ends included. */
+    val line: FloatArray = build()
+
+    private fun build(): FloatArray {
+        val n = THROUGH.size / 2
+        val out = FloatArray(((n - 1) * PER_SPAN + 1) * 2)
+        var k = 0
+        for (i in 0 until n - 1) {
+            for (axis in 0..1) {
+                val p0 = THROUGH[2 * max(i - 1, 0) + axis]
+                val p1 = THROUGH[2 * i + axis]
+                val p2 = THROUGH[2 * (i + 1) + axis]
+                val p3 = THROUGH[2 * min(i + 2, n - 1) + axis]
+                for (step in 0 until PER_SPAN) {
+                    val t = step / PER_SPAN.toFloat()
+                    out[2 * (k + step) + axis] = 0.5f * (
+                        2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t +
+                            (3f * p1 - p0 - 3f * p2 + p3) * t * t * t
+                        )
+                }
+            }
+            k += PER_SPAN
+        }
+        out[2 * k] = THROUGH[2 * (n - 1)]
+        out[2 * k + 1] = THROUGH[2 * (n - 1) + 1]
+        return out
+    }
+}
 
 /**
  * Reusable paths, strokes and brushes so a 120 Hz draw allocates nothing. One can serve the whole
@@ -170,8 +220,8 @@ internal fun DrawScope.drawSourceMark(
 
 /**
  * A source's card (mock 845-860, without its words): the plug at its left edge, the dark ground, the press
- * flash, the frame (written when [active], else etched), its mark or marks at the right (row 1 wears Waves,
- * Ytm, Cone; row 0 Mic; row 2 Files), and, when the card is taller than 36 dp, its line along the foot: the
+ * flash, the frame (written when [active], else etched), its mark or marks at the right (row 1 wears Cone,
+ * Ytm, Clef, Note; row 0 Mic; row 2 Files), and, when the card is taller than 36 dp, its line along the foot: the
  * live wave when active, a flat etched line when not.
  */
 internal fun DrawScope.drawSourceCard(
@@ -196,16 +246,17 @@ internal fun DrawScope.drawSourceCard(
     if (active) writtenFrame(left, top, right, bottom, 1.4f * dp, s.beam.copy(alpha = 1f), SourceInk.BLUR * dp)
     else sourceFrame(left, top, right, bottom, dp, SourceInk.CREAM.copy(alpha = 0.3f))
 
-    // One mark for the mic and for files; for everything playing, three players people know, the cone a little smaller.
+    // One mark for the mic and for files. Everything playing wears a clef and a note for music from anywhere
+    // (Ben, 2026-12-05: "a music symbol or two, treble clef and an eith note maybe"), then two players people
+    // know, the cone a little smaller.
     val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
     val blur = if (active) SourceInk.MARK_BLUR * dp else 0f
     val markY = if (tall) box.bottom - 14f * dp else my
     if (row == 1) {
-        for (q in 0..2) {
-            val mark = if (q == 0) SourceMark.Waves else if (q == 1) SourceMark.Ytm else SourceMark.Cone
-            val r = (if (q == 2) 6f else 7f) * dp
-            sourceMark(mark, box.right - (15f + 19f * q) * dp, markY, r, ink, 1.1f * dp, blur, scratch)
-        }
+        sourceMark(SourceMark.Note, box.right - 12f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Clef, box.right - 22.5f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Ytm, box.right - 37f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Cone, box.right - 56f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
     } else if (mark) {
         val r = if (tall) 8.5f * dp else (box.bottom - box.top) * 0.27f
         sourceMark(
@@ -217,7 +268,7 @@ internal fun DrawScope.drawSourceCard(
     if (!tall) return
     val wy = box.bottom - 13f * dp
     val xa = box.left + 10f * dp
-    val xb = box.right - (if (row == 1) 72f else 36f) * dp
+    val xb = box.right - (if (row == 1) 75f else 36f) * dp
     if (!active) {
         drawLine(SourceInk.CREAM.copy(alpha = 0.16f), Offset(xa, wy), Offset(xb, wy), dp, StrokeCap.Round)
         return
@@ -547,6 +598,9 @@ internal fun DrawScope.drawEdgeCatch(
     writtenDot(corner, 1.6f * dp, ink.copy(alpha = lit), blur, scratch)
 }
 
+/** How far a note's head leans, its right side up. */
+private const val NOTE_LEAN = -0.35f
+
 /** mark() 323-342 about ([x], [y]). With a [blur], every stroke and every filled shape has its glow under it. */
 private fun DrawScope.sourceMark(
     mark: SourceMark, x: Float, y: Float, r: Float, ink: Color, width: Float, blur: Float, scratch: SourceScratch,
@@ -569,12 +623,41 @@ private fun DrawScope.sourceMark(
             path.lineTo(x + 0.4f * r, y + 0.94f * r)
             inkStroke(path, ink, width, blur, scratch)
         }
-        SourceMark.Waves -> {
-            // Three arcs in a ring.
-            path.arcChords(x, y, r, 0f, GlassMath.TAU, false)
-            path.bow(x - 0.6f * r, y - 0.24f * r, x, y - 0.62f * r, x + 0.6f * r, y - 0.24f * r)
-            path.bow(x - 0.5f * r, y + 0.1f * r, x, y - 0.2f * r, x + 0.5f * r, y + 0.1f * r)
-            path.bow(x - 0.36f * r, y + 0.42f * r, x, y + 0.18f * r, x + 0.36f * r, y + 0.42f * r)
+        SourceMark.Clef -> {
+            // A treble clef: one line, and the dot its hook ends in.
+            val u = 0.9f * r
+            val line = SourceClef.line
+            path.moveTo(x + line[0] * u, y + line[1] * u)
+            for (i in 1 until line.size / 2) path.lineTo(x + line[2 * i] * u, y + line[2 * i + 1] * u)
+            inkStroke(path, ink, width, blur, scratch)
+            path.rewind()
+            path.arcChords(
+                x + SourceClef.DOT_X * u, y + SourceClef.DOT_Y * u, SourceClef.DOT_R * u, 0f, GlassMath.TAU, false,
+            )
+            path.close()
+            inkFill(path, ink, width, blur, scratch)
+        }
+        SourceMark.Note -> {
+            // An eighth note: its head leaning, its stem, its flag.
+            val hx = x - 0.22f * r
+            val hy = y + 0.66f * r
+            val leanX = cos(NOTE_LEAN)
+            val leanY = sin(NOTE_LEAN)
+            for (i in 0 until 16) {
+                val a = GlassMath.TAU * i / 16f
+                val ex = 0.4f * r * cos(a)
+                val ey = 0.28f * r * sin(a)
+                val px = hx + ex * leanX - ey * leanY
+                val py = hy + ex * leanY + ey * leanX
+                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+            }
+            path.close()
+            inkFill(path, ink, width, blur, scratch)
+            path.rewind()
+            val sx = x + 0.14f * r
+            path.moveTo(sx, y + 0.58f * r)
+            path.lineTo(sx, y - 0.95f * r)
+            path.bow(sx, y - 0.95f * r, sx + 0.62f * r, y - 0.55f * r, sx + 0.42f * r, y + 0.02f * r)
             inkStroke(path, ink, width, blur, scratch)
         }
         SourceMark.Files -> {
