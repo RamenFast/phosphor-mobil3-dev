@@ -222,6 +222,19 @@ screenshots from the release build, a support email.
    direct APK (one less declaration, one less paragraph in the policy; `DISTRIBUTION-
    PERMISSIONS-AND-SIGNING.md` section 1 says one product and one pipeline, so this would be a
    change to that spec).
+
+   **Answered, Ben, 2026-12-06 20:05:** "I'd say keep it and make the root capture a clear
+   supported feature, but if the reviewer cant review it we'll revert it to the dev build.
+   There are root apps on the app store, we'll just lable it clearly and see. Like a permission
+   toggle, maybe a little meme or something, a turtle. Auto capture w/o having to click a prompt
+   every time would be nice."
+
+   What follows from it: the switch leaves its hiding place behind the manual's tube and stands
+   in the source room, labelled for what it is, with its disclosure in front of it; the
+   `specialUse` declaration in section 3 is submitted as written, with the reviewer note saying
+   plainly that the feature needs a rooted phone; if review refuses it, root capture goes back
+   to the direct build only. With root capture on, capture already starts by itself as the app
+   opens and Android asks nothing (`CaptureStartupPolicy`, `MainActivity.captureConsentNeeded`).
 2. The privacy policy's public address (three ways, TODO section 4).
 3. The support email shown on the listing.
 4. Target audience: 13 and older, or 18 and older.
