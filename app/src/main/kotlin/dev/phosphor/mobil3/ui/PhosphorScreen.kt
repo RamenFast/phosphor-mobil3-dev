@@ -618,10 +618,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 ) { frame, wide, width ->
                     SourceRoom(
                         state, frame, p, p.liveAccent, wide, width, reduced, actions,
-                        openManual = {
-                            manualFromRoom = KeyRoom.SOURCE
-                            sheet = Sheet.MANUAL
-                        },
                         onDetailHeight = { detailHeight = it },
                     )
                 }

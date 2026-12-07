@@ -70,13 +70,17 @@ class ControlsVisibilityPolicyTest {
         assertTrue("ControlsVisibilityPolicy.alwaysVisible(p.all)" in activity)
     }
 
-    @Test fun sourceKeepsQueueJumpWithoutDeckOrConsoleVolume() {
-        // The queue lives in the tower key's room, under the drawing.
+    @Test fun sourceShowsNoQueueAndNoManualKeyWithoutDeckOrConsoleVolume() {
+        // The queue's list stood in the tower key's room, under the drawing, until Ben took it out
+        // (2026-12-06: "Could you remove the queue part? The button for the manual?"). Previous and next
+        // still walk the queue from the bar.
         val source = phase9Source("ui/SourceRoom.kt").substringAfter("private fun SourceDetail(")
         assertFalse("fun SourceSheet(" in phase9Source("ui/Sheets.kt"))
-        assertTrue("itemsIndexed(state.queueTitles)" in source)
-        assertTrue("i == state.queueIndex" in source)
-        assertTrue("actions.jumpToQueue(i)" in source)
+        for (gone in listOf("queueTitles", "jumpToQueue", "manual…", "openManual", "open folder → queue")) {
+            assertFalse(gone in phase9Source("ui/SourceRoom.kt"), gone)
+        }
+        assertTrue("FilePlate(\"OPEN FILE\", \"Open a file\"" in source)
+        assertTrue("FilePlate(\"OPEN FOLDER\", \"Open a folder\"" in source)
         assertFalse("SeekRule(" in source)
         assertFalse("StoneKey(if (state.playing)" in source)
         val screen = phase9Source("ui/PhosphorScreen.kt")

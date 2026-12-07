@@ -3,7 +3,6 @@ package dev.phosphor.mobil3.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,14 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -41,7 +37,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.max
@@ -85,7 +84,6 @@ internal fun SourceRoom(
     width: Float,
     reduced: Boolean,
     actions: ScopeActions,
-    openManual: () -> Unit,
     onDetailHeight: (Float) -> Unit,
 ) {
     val view = LocalView.current
@@ -178,12 +176,12 @@ internal fun SourceRoom(
     }
 
     // Sideways there is no glass under the rows: the two file keys stand inside the LOCAL
-    // FILES card (Ben's snip place-inside, 2026-12-05). Upright they stay under the drawing.
+    // FILES card (Ben's snip place-inside, 2026-12-05). Upright they are two plates under the drawing.
     if (plan.wide) for (i in 0..1) key(i) {
         val cell = plan.cell(SourceKey.File, i)
         val fileScratch = remember { SourceScratch() }
         RoomCellNode(
-            cell.box, cell.touch, frame, if (i == 0) "Open a file" else "Open a folder into the queue",
+            cell.box, cell.touch, frame, if (i == 0) "Open a file" else "Open a folder",
             onClick = {
                 Haptics.medium(view)
                 if (i == 0) actions.openFile() else actions.openFolder()
@@ -329,13 +327,15 @@ internal fun SourceRoom(
         )
     }
 
+    // Upright the file plates stand as close under RECORD ON STARTUP as it stands under the licence.
+    val lift = if (plan.wide) 0f else SourceLayout.PAD - 6f
     SourceDetail(
-        state, rp, beam, capturing, actions, openManual, fileKeys = !plan.wide,
+        state, frame, rp, beam, capturing, actions, fileKeys = !plan.wide,
         modifier = Modifier
-            .offset(y = plan.height.dp)
+            .offset(y = (plan.height - lift).dp)
             .width(width.dp)
             .wrapContentHeight(Alignment.Top, unbounded = true)
-            .onSizeChanged { onDetailHeight(it.height / d) }
+            .onSizeChanged { onDetailHeight(it.height / d - lift) }
             .padding(start = SourceLayout.PAD.dp, end = SourceLayout.PAD.dp, bottom = SourceLayout.PAD.dp),
     )
 }
@@ -403,19 +403,30 @@ private fun WhyPanel(
     }
 }
 
-/** What a source needs besides its card: files and their queue, capture's status and grants. */
+/**
+ * What a source needs besides its card: upright the two file keys, then capture's status and grants. The
+ * queue's list and the manual's key stood here until Ben took them out (2026-12-06: "Could you remove the
+ * queue part? The button for the manual?").
+ */
 @Composable
 private fun SourceDetail(
     state: ScopeUiState,
+    frame: RoomFrame,
     rp: Palette,
     beam: Color,
     capturing: Boolean,
     actions: ScopeActions,
-    openManual: () -> Unit,
     fileKeys: Boolean,
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dim.gap)) {
+        // Two plates like the two above them (Ben, 2026-12-06: "make those open as file and open as folder
+        // buttons fit the style a little bit more").
+        if (fileKeys) Row(horizontalArrangement = Arrangement.spacedBy(FILE_PLATE_GAP.dp)) {
+            val carrying = state.sourceLabel == "deck"
+            FilePlate("OPEN FILE", "Open a file", false, carrying, frame, Modifier.weight(1f)) { actions.openFile() }
+            FilePlate("OPEN FOLDER", "Open a folder", true, carrying, frame, Modifier.weight(1f)) { actions.openFolder() }
+        }
         if (state.captureStatus.isNotBlank()) {
             Prose(
                 buildString {
@@ -424,31 +435,6 @@ private fun SourceDetail(
                 },
                 if (state.live) beam else rp.muted,
             )
-        }
-        if (fileKeys) Row(
-            horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FlatKey("open file…", rp) { actions.openFile() }
-            FlatKey("open folder → queue", rp) { actions.openFolder() }
-        }
-        if (state.queueTitles.isNotEmpty()) {
-            LazyColumn(Modifier.heightIn(max = 180.dp)) {
-                itemsIndexed(state.queueTitles) { i, title ->
-                    val active = i == state.queueIndex
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .border(Dim.hairline, if (active) rp.accent else rp.line)
-                            .clickable { actions.jumpToQueue(i) }
-                            .padding(horizontal = Dim.rowPad, vertical = 9.dp),
-                    ) {
-                        Mono("%02d".format(i + 1), if (active) rp.accent else rp.muted, Type.dataXs)
-                        Spacer(Modifier.width(Dim.gapLg))
-                        Mono(title, if (active) rp.accent else rp.ink, Type.data)
-                    }
-                    Spacer(Modifier.height(5.dp))
-                }
-            }
         }
         if (!state.captureMetadataAccess) {
             Row(
@@ -479,17 +465,61 @@ private fun SourceDetail(
                 }
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Prose(
-                "Standard capture uses Android's “share your screen” consent for audio and respects " +
-                    "apps that opt out of playback capture. Enabled, authorized root capture uses its " +
-                    "private helper instead. Nothing is recorded or sent away.",
-                rp.muted, modifier = Modifier.weight(1f),
-            )
-            FlatKey("manual…", rp) { openManual() }
-        }
+        Prose(
+            "Standard capture uses Android's “share your screen” consent for audio and respects " +
+                "apps that opt out of playback capture. Enabled, authorized root capture uses its " +
+                "private helper instead. Nothing is recorded or sent away.",
+            rp.muted,
+        )
+    }
+}
+
+/** The gap between the two file plates, the same as between the plates above them. */
+private const val FILE_PLATE_GAP = 6f
+
+/** A file plate is drawn this tall, as the licence plates are, and takes a finger over [FILE_PLATE_TOUCH]. */
+private const val FILE_PLATE_H = 30f
+private const val FILE_PLATE_TOUCH = 44f
+
+/**
+ * A file key upright: a plate with its word at the left and its glyph at the right. The plate is drawn at
+ * the top of its touch box, so it stands as close under RECORD ON STARTUP as that stands under the licence.
+ */
+@Composable
+private fun FilePlate(
+    word: String,
+    spoken: String,
+    folder: Boolean,
+    carrying: Boolean,
+    frame: RoomFrame,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val view = LocalView.current
+    val pressAt = remember { FloatArray(1) { BarMotion.NEVER } }
+    val touch = remember { MutableInteractionSource() }
+    val scratch = remember { SourceScratch() }
+    Box(
+        modifier
+            .height(FILE_PLATE_TOUCH.dp)
+            .semantics { contentDescription = spoken }
+            .clickable(interactionSource = touch, indication = null, role = Role.Button) {
+                Haptics.medium(view)
+                pressAt[0] = frame.now()
+                frame.nudge()
+                onClick()
+            }
+            .drawBehind {
+                val s = frame.signal()
+                drawFilePlate(
+                    Rect(0f, 0f, size.width, FILE_PLATE_H * 1.dp.toPx()), folder, carrying, s,
+                    BarMotion.flash(s.t, pressAt[0]), scratch,
+                )
+            },
+    ) {
+        Mono(
+            word, roomCream(0.86f), with(LocalDensity.current) { 9.5f.dp.toSp() },
+            Modifier.padding(start = 14.dp).height(FILE_PLATE_H.dp).wrapContentHeight().clearAndSetSemantics { },
+        )
     }
 }

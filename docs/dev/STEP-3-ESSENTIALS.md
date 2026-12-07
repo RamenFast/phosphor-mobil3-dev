@@ -1301,6 +1301,19 @@ be nice."
 
 Seen in host pictures only.
 
+**SOURCE, 2026-12-06.** Ben: "Could you remove the queue part? The button for the manual? And make
+those "open as file" and "open as folder" buttons fit the style a little bit more? And when
+"everything is playing" we shouldn't need to see the queue either".
+
+- The queue's list is gone from the room in every state. Previous and next on the bar still walk
+  a folder's queue. `ScopeUiState.queueTitles`, `queueIndex` and `ScopeActions.jumpToQueue` are
+  still filled and nothing reads them: kept until it is decided whether the queue gets a place
+  of its own.
+- The `manual…` key is gone from the room; the manual opens from the HELP door.
+- Upright, `open file…` and `open folder → queue` are two plates, OPEN FILE and OPEN FOLDER, drawn
+  like SCREEN RECORDING and RECORD ON STARTUP and standing 6 dp under them. Sideways they were
+  already glyph keys inside the LOCAL FILES card.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:

@@ -316,21 +316,37 @@ internal fun DrawScope.drawSourceCord(
 }
 
 /**
- * A file key inside the LOCAL FILES card: a page opens one file, a folder with lines
- * waiting beside it opens a folder into the queue. A short rule on its left makes it a
- * key of its own.
+ * A file key inside the LOCAL FILES card (sideways): a page opens one file, a folder with the lines of what
+ * it holds beside it opens a folder. A short rule on its left makes it a key of its own.
  */
 internal fun DrawScope.drawFileKey(
     box: Rect, folder: Boolean, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
 ) {
     val dp = 1.dp.toPx()
-    val cx = (box.left + box.right) / 2f
-    val my = (box.top + box.bottom) / 2f
     if (flash > 0f) sourceWash(box, s.beam.copy(alpha = GlassMath.clamp(0.2f * flash)))
-    val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
     drawLine(
         SourceInk.CREAM.copy(alpha = 0.3f), Offset(box.left, box.top + 7f * dp), Offset(box.left, box.bottom - 7f * dp), dp,
     )
+    val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
+    fileGlyph((box.left + box.right) / 2f, (box.top + box.bottom) / 2f, folder, ink, scratch)
+}
+
+/**
+ * A file key as a plate (upright, under the licence plates): the plate, and the same page or folder at its
+ * right end. Its word is the caller's.
+ */
+internal fun DrawScope.drawFilePlate(
+    box: Rect, folder: Boolean, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
+) {
+    val dp = 1.dp.toPx()
+    drawPermitPlate(box, s, flash)
+    val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
+    fileGlyph(box.right - 26f * dp, (box.top + box.bottom) / 2f, folder, ink, scratch)
+}
+
+/** The page with its turned corner, or the folder with three lines beside it, about ([cx], [my]). */
+private fun DrawScope.fileGlyph(cx: Float, my: Float, folder: Boolean, ink: Color, scratch: SourceScratch) {
+    val dp = 1.dp.toPx()
     val w = 1.2f * dp
     if (folder) {
         sourceMark(SourceMark.Files, cx - 4f * dp, my, 7f * dp, ink, w, 0f, scratch)
