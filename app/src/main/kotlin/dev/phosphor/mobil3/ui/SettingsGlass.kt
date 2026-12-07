@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -358,7 +359,7 @@ internal fun DoorsGrid(
 /**
  * The way back from an open door: its icon in a half-moon on the left edge, a glow in the
  * beam's colour, an arrow under it. It is as big as what a finger can hit (the page's back
- * box) and draws past that; the glass it lies on clips it. [edge] is how far left of the page
+ * box) and draws past that; its rim's bloom it ends itself, on the glass's border. [edge] is how far left of the page
  * the glass's own border lies: the moon's flat side stands on that border, as the mock drew it.
  */
 @Composable
@@ -430,11 +431,15 @@ internal fun DoorMoon(
         drawPath(half, DoorIcons.DARK.copy(alpha = 0.95f * fade))
         drawPath(half, beam.copy(alpha = (0.07f + 0.2f * back) * fade))
         val edge = 0.95f * fade
-        for (g in 0 until GlassMath.GLOW_LAYERS) {
-            drawPath(
-                half, beam.copy(alpha = edge * GlassMath.glowAlpha(1.5f * d, 11.5f * d, g) * (0.8f + 0.4f * pulse)),
-                style = pens.third[g],
-            )
+        // The rim's bloom ends on the glass's border, where the moon's flat side stands: the mock
+        // clips the whole room to its pane, and unclipped the bloom lay past the border as a faint box.
+        clipRect(left = mx, top = -reach, right = size.width + reach, bottom = size.height + reach) {
+            for (g in 0 until GlassMath.GLOW_LAYERS) {
+                drawPath(
+                    half, beam.copy(alpha = edge * GlassMath.glowAlpha(1.5f * d, 11.5f * d, g) * (0.8f + 0.4f * pulse)),
+                    style = pens.third[g],
+                )
+            }
         }
         drawPath(half, beam.copy(alpha = edge), style = pens.second)
         val ix = mx + r * GlassOfDoors.MOON_ICON_IN
