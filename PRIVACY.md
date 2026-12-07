@@ -1,6 +1,6 @@
 # Phosphor Mobile privacy policy
 
-**Effective date:** 2026-08-05
+**Effective date:** 2026-12-06
 
 Phosphor Mobile is an audio-reactive oscilloscope for Android. It has no user accounts, advertising, analytics, behavior tracking, usage tracking, or third-party crash-reporting service.
 
@@ -9,6 +9,7 @@ Phosphor Mobile is an audio-reactive oscilloscope for Android. It has no user ac
 Phosphor can process the following data only to provide features the user chooses:
 
 - **Playback-capture audio:** Android can provide audio from other apps after the user approves the system MediaProjection prompt. Phosphor converts the audio into graphics in memory. It does not record or upload this audio.
+- **Root capture (rooted devices only):** On a rooted device, if the user turns root capture on and has already authorized Phosphor in their root manager, a private helper started by the app reads the device's playback audio at 16 kHz mono and passes it to the app over a private pipe for the length of that session. Phosphor converts the audio into graphics in memory. It does not record or upload this audio.
 - **Microphone audio:** When the user grants microphone permission and selects the microphone source, Phosphor converts live microphone input into graphics in memory. It does not record or upload this audio.
 - **Local files and folders:** Files are read only after the user selects them through Android's system picker. Folder access can persist so a selected queue remains available after restart.
 - **Media metadata:** If the user grants Android notification-listener access, Phosphor can read active media titles, artists, playback state, and artwork. This information is used on the device for the display and controls.
@@ -22,7 +23,7 @@ Links to the source repository, releases, license, or this policy open only when
 
 ## Storage, backup, and deletion
 
-Sensitive runtime preferences, consent state, and media access state are excluded from Android cloud backup. Clearing app storage or uninstalling Phosphor removes app-owned local data. A settings export is created only when the user explicitly requests it and chooses its destination.
+Sensitive runtime preferences, consent state, and media access state are excluded from Android cloud backup. Other preferences, such as display settings, can be part of the Android backup the user has turned on for the device; that backup is run by Android, not by Phosphor. Clearing app storage or uninstalling Phosphor removes app-owned local data. A settings export is created only when the user explicitly requests it and chooses its destination.
 
 ## Sharing and sale
 
