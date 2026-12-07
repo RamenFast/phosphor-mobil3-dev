@@ -371,6 +371,53 @@ private fun DrawScope.fileGlyph(cx: Float, my: Float, folder: Boolean, ink: Colo
 }
 
 /**
+ * The root switch's turtle, side on and walking toward the switch, about ([cx], [my]): at [scale] 1 some 25 dp
+ * long and 11 tall. A domed shell on its rim with a band and two seams, two feet, a tail, and a head that
+ * comes [out] (0 tucked against the shell .. 1 out, where it has an eye). [lit]: written in the beam with its
+ * glow; else etched. No two of its lines lie over each other, so etched ink is never laid twice.
+ * Ben, 2026-12-06: "Like a permission toggle, maybe a little meme or something, a turtle."
+ */
+internal fun DrawScope.drawTurtle(
+    cx: Float, my: Float, scale: Float, out: Float, lit: Boolean, s: RoomSignal, scratch: SourceScratch,
+) {
+    val k = scale * 1.dp.toPx()
+    val ink = if (lit) s.beam.copy(alpha = 0.95f) else SourceInk.CREAM.copy(alpha = 0.62f)
+    val blur = if (lit) SourceInk.MARK_BLUR * 1.dp.toPx() else 0f
+    val u = GlassMath.clamp(out)
+    val path = scratch.trace
+
+    // The shell: its dome, the rim it stands on and the tail the rim ends in, a band, two seams.
+    path.rewind()
+    path.bow(cx - 8f * k, my + 3f * k, cx - 0.5f * k, my - 11f * k, cx + 7f * k, my + 3f * k)
+    path.lineTo(cx - 8.8f * k, my + 3f * k)
+    path.lineTo(cx - 11f * k, my + 4.4f * k)
+    path.moveTo(cx - 6.4f * k, my + 0.4f * k)
+    path.lineTo(cx + 5.4f * k, my + 0.4f * k)
+    path.moveTo(cx - 2.6f * k, my - 3.6f * k)
+    path.lineTo(cx - 3.2f * k, my + 0.4f * k)
+    path.moveTo(cx + 1.6f * k, my - 3.7f * k)
+    path.lineTo(cx + 2.2f * k, my + 0.4f * k)
+    inkStroke(path, ink, 1.2f * k, blur, scratch)
+
+    // Two feet under the rim.
+    path.rewind()
+    path.moveTo(cx - 4.9f * k, my + 4.7f * k)
+    path.lineTo(cx - 5.8f * k, my + 6.2f * k)
+    path.moveTo(cx + 4.1f * k, my + 4.7f * k)
+    path.lineTo(cx + 5f * k, my + 6.2f * k)
+    inkStroke(path, ink, 2f * k, blur, scratch)
+
+    // The head and its neck are one thick line, a dot while it is tucked.
+    val hx = cx + (9.6f + 3.4f * u) * k
+    val hy = my + (1.5f - 2f * u) * k
+    path.rewind()
+    path.moveTo(cx + 9.5f * k, my + 1.6f * k)
+    path.lineTo(hx, hy)
+    inkStroke(path, ink, 3.4f * k, blur, scratch)
+    if (u > 0.5f) drawCircle(Color.Black.copy(alpha = 0.85f), 0.5f * k, Offset(hx + 0.3f * k, hy - 0.5f * k))
+}
+
+/**
  * The master switch, the plinth the tower stands on (mock 861-867, without its word): fill, flash, frame,
  * the power sign.
  */

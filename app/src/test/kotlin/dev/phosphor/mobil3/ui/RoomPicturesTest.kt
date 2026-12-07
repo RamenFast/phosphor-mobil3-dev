@@ -129,6 +129,24 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
+    fun towerRoomAskingAboutRoot() {
+        show(benState())
+        key("Source")
+        key("Root capture, for rooted phones, off")
+        picture("tower-root-ask")
+    }
+
+    @Test
+    fun towerRoomWithRootOn() {
+        show(benState().apply {
+            rootCaptureEnabled = true
+            rootCaptureStatus = "Enabled · 16 kHz mono · duplicated mono · authorization checked at capture start"
+        })
+        key("Source")
+        picture("tower-root-on")
+    }
+
+    @Test
     fun towerRoomWithAQueue() {
         show(benState().playingAFolder())
         key("Source")
@@ -283,6 +301,7 @@ internal class StillActions(
     override fun importSettings() {}
     override fun startMic() {}
     override fun startCapture() {}
+    override fun setRootCapture(enabled: Boolean) { state.rootCaptureEnabled = enabled }
     override fun stopLive() { state.live = false }
     override fun captureConsentNeeded() = false
     override fun next() {}
