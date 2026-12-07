@@ -25,7 +25,7 @@ Box: TODO section 4, "check `PRIVACY.md` against this branch's manifest".
 
 Two edits were made to `PRIVACY.md` in `b94cdce`, both unpushed:
 
-- A bullet for root capture. Its words follow the in-app disclosure in `ManualSheet.kt:152-153`
+- A bullet for root capture. Its words follow the in-app disclosure (`SourceRoom.kt`, `RootDisclosure`)
   (16 kHz mono, the user's existing root-manager authorization) and `RootCaptureSession.kt`
   (fixed pipes, one session).
 - A sentence that the remaining preferences can be in Android's own backup.
@@ -127,14 +127,20 @@ a private session-scoped helper".
 - The video shows: the switch, the disclosure, the confirmation, the trace. It needs a rooted
   phone with KernelSU.
 
-This one will be read most closely, and three facts about it are worth Ben's decision before
-any text is submitted (section 7, question 1):
+This one will be read most closely. Ben answered section 7's question 1 on 2026-12-06: keep it
+and declare it. How the three facts stand since `195fe0e`:
 
-- The switch is not visible in a fresh install. `ManualSheet.kt:141-145` shows ROOT CAPTURE
-  only after the manual's tube has been tapped five times. A reviewer following the listing
-  cannot reach the feature the declaration describes.
-- A reviewer's device is not rooted, so even with instructions the service cannot be started
-  there.
+- The switch is visible in every install. It was shown only after the manual's tube had been
+  tapped five times; it is now a ROOT CAPTURE plate in the SOURCE room, marked "rooted phones",
+  and pressing it opens its disclosure before anything is checked. A reviewer following the
+  listing can reach it and read what it does.
+- A reviewer's device is not rooted, so the service still cannot be started there. Pressing
+  PROFILE CONFIRMED · CHECK AUTHORIZATION on such a phone runs the authorization check, which
+  fails closed; the room then says so in a line under the plate (`RootCaptureSettings.fix`).
+  Read in the code, not yet seen on an unrooted phone.
+- Reviewer note to send with the declaration: "ROOT CAPTURE is in the SOURCE room (the tower
+  key), under OPEN FILE. It needs a rooted phone with KernelSU and does nothing on any other
+  phone. The video shows it on a rooted phone."
 - Ben's order of 2026-12-05 puts root capture in stereo after the app is done. The door in
   this build is the older 16 kHz mono one.
 
@@ -176,7 +182,8 @@ Box: TODO section 4, last line.
 - Notification access: the room says why before it sends the user to Android's settings:
   "Track names and cover art need NOTIFICATION ACCESS ... Sound capture works without it."
   (`SourceRoom.kt:445-447`).
-- Root capture: its own disclosure and a confirm key stand before it (`ManualSheet.kt:151-158`).
+- Root capture: the ROOT CAPTURE plate opens its own disclosure, and only the plate PROFILE
+  CONFIRMED · CHECK AUTHORIZATION under it asks for the check (`SourceRoom.kt`, `RootDisclosure`).
 
 ## 6. Listing text
 
@@ -235,6 +242,7 @@ screenshots from the release build, a support email.
    plainly that the feature needs a rooted phone; if review refuses it, root capture goes back
    to the direct build only. With root capture on, capture already starts by itself as the app
    opens and Android asks nothing (`CaptureStartupPolicy`, `MainActivity.captureConsentNeeded`).
+   Built in `195fe0e`: the plate, its turtle, the disclosure. Host pictures only so far.
 2. The privacy policy's public address (three ways, TODO section 4).
 3. The support email shown on the listing.
 4. Target audience: 13 and older, or 18 and older.

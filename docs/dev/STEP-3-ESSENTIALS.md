@@ -1339,6 +1339,38 @@ bar and the rooms); the scope draws on its own surface and is not counted here.
 pane's border as a faint box (4 to 11 of 255 on black in `upright-page-trace.png`). The moon now
 clips its own bloom at the border. Host pictures only.
 
+### ROOT CAPTURE as a switch in the source room, 2026-12-06
+
+Ben, 2026-12-06, on whether root capture stays in the Play build:
+
+> I'd say keep it and make the root capture a clear supported feature, but if the reviewer cant
+> review it we'll revert it to the dev build. There are root apps on the app store, we'll just
+> lable it clearly and see. Like a permission toggle, maybe a little meme or something, a turtle.
+> Auto capture w/o having to click a prompt every time would be nice.
+
+What stands at `195fe0e`:
+
+- ROOT CAPTURE left the manual, where it showed only after five taps on the tube. It is a plate
+  in the SOURCE room (`SourceRoom.kt`, `RootPlate`): upright under OPEN FILE and OPEN FOLDER,
+  sideways the first thing under the drawing. The plate carries its word, "rooted phones", a
+  turtle, OFF / CHECK / ON, and the knife switch RECORD ON STARTUP has.
+- The turtle is drawn in `SourceArt.kt` (`drawTurtle`): head tucked while the switch is open,
+  looking about while the grant is checked, written in the beam with its head out once root
+  capture is on. It is the manual's first beast, and it says what that beast says.
+- Pressed while off, the plate opens the disclosure the manual held, word for word, with the
+  turtle over it, then three plates: PROFILE CONFIRMED · CHECK AUTHORIZATION, ROOT MANAGER,
+  NOT NOW. Only the first asks for the check. Sideways the disclosure opens under the fold, so
+  it asks to be scrolled into view. Pressed while on or checking, the plate takes it back.
+- STANDARD CAPTURE, RETRY ROOT and ROOT MANAGER are plates. The flat `grant…` key and the why
+  panel's keys are still flat; that is a separate call of Ben's.
+- Capture without a question at every open was already there: with root capture on,
+  `MainActivity.captureConsentNeeded()` is false, and `CaptureStartupPolicy.atOpen` brings
+  capture back when it was the last source. The room now says so under the plate.
+- Pins: `RootPlateTest`. Pictures: `tower-root-ask` and `tower-root-on` in each hold.
+
+Not yet known: the plate and the check have not run on a phone. `openRootManager()` starts only
+the package `me.weishu.kernelsu`; a manager under another name gets the toast instead.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
