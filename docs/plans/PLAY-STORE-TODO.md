@@ -63,6 +63,8 @@ The build already has the slot for this key. It is empty.
 
 Console path: Monitor and improve, App content. Overview: https://support.google.com/googleplay/android-developer/answer/9859455
 
+Drafts for the boxes below and for section 5's text: `PLAY-CONSOLE-DRAFTS.md` (2026-12-06; nothing submitted, no box ticked by it).
+
 - [ ] **Privacy policy URL. Broken today.** `PRIVACY.md` exists in this repo, and the in-app link (`app/src/main/kotlin/dev/phosphor/mobil3/ui/ManualSheet.kt:269-270`) opens `https://github.com/RamenFast/phosphor-mobil3/blob/master/PRIVACY.md`. On 2026-11-01 that URL returned HTTP 404. GitHub redirects `blob/master` to `blob/main` (302), the public `RamenFast/phosphor-mobil3` repo has only `main`, and there is no `PRIVACY.md` on it. The same policy is live on the dev repo: `https://github.com/RamenFast/phosphor-mobil3-dev/blob/master/PRIVACY.md` returned 200 at 19:14 PST, and its blob `81556229a1629a9bd368b3d389c5f5d7afebb9fa` is byte-identical to this branch's `PRIVACY.md`. There are two ways to fix it, and both are Ben's call:
   - push `PRIVACY.md` to stable `main` (a push, so it needs his yes)
   - point the in-app link at the dev URL
