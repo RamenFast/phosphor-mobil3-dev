@@ -136,8 +136,8 @@ and declare it. How the three facts stand since `195fe0e`:
   listing can reach it and read what it does.
 - A reviewer's device is not rooted, so the service still cannot be started there. Pressing
   PROFILE CONFIRMED · CHECK AUTHORIZATION on such a phone runs the authorization check, which
-  fails closed; the room then says so in a line under the plate (`RootCaptureSettings.fix`).
-  Read in the code, not yet seen on an unrooted phone.
+  fails closed; since `fae818a` the plate then reads DENIED, REFUSED or FAILED in place of OFF
+  (`RootPlatePolicy`). Read in the code, not yet seen on an unrooted phone.
 - Reviewer note to send with the declaration: "ROOT CAPTURE is in the SOURCE room (the tower
   key), under OPEN FILE. It needs a rooted phone with KernelSU and does nothing on any other
   phone. The video shows it on a rooted phone."
@@ -242,7 +242,14 @@ screenshots from the release build, a support email.
    plainly that the feature needs a rooted phone; if review refuses it, root capture goes back
    to the direct build only. With root capture on, capture already starts by itself as the app
    opens and Android asks nothing (`CaptureStartupPolicy`, `MainActivity.captureConsentNeeded`).
-   Built in `195fe0e`: the plate, its turtle, the disclosure. Host pictures only so far.
+   Built in `195fe0e`: the plate, its turtle, the disclosure. On Ben's phone the check
+   refused the same evening (KernelSU 32687 / UAPI 5; the helper accepts 32525 / UAPI 2).
+   **Ben, 2026-12-06 20:58, on what comes next:** "Before we can make paperwork or fill the app
+   with multiple paragraphs of text that wont make sense to anybody, we should probably get this
+   *stereo* capture (at a low latency) working first. Yeah, it's a root feature. Ok. We'll
+   declare it once/if we get it working, and if google says no then we leave the apk on the dev
+   github build for people to play with." So nothing in section 3's `specialUse` text is
+   submitted until stereo root capture runs.
 2. The privacy policy's public address (three ways, TODO section 4).
 3. The support email shown on the listing.
 4. Target audience: 13 and older, or 18 and older.

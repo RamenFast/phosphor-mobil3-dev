@@ -1365,11 +1365,46 @@ What stands at `195fe0e`:
   panel's keys are still flat; that is a separate call of Ben's.
 - Capture without a question at every open was already there: with root capture on,
   `MainActivity.captureConsentNeeded()` is false, and `CaptureStartupPolicy.atOpen` brings
-  capture back when it was the last source. The room now says so under the plate.
+  capture back when it was the last source.
 - Pins: `RootPlateTest`. Pictures: `tower-root-ask` and `tower-root-on` in each hold.
 
-Not yet known: the plate and the check have not run on a phone. `openRootManager()` starts only
-the package `me.weishu.kernelsu`; a manager under another name gets the toast instead.
+The first run on a phone, the same evening: the check refused. The phone's KernelSU reported
+version 32687, flags 5, features 5, UAPI 5, and this helper accepts only 32525 / UAPI 2. That
+is the 16 kHz mono helper; Ben's call the same hour puts stereo capture at low latency first,
+and the Play declaration after it works ("We'll declare it once/if we get it working, and if
+google says no then we leave the apk on the dev github build for people to play with").
+`openRootManager()` starts only the package `me.weishu.kernelsu`; a manager under another name
+gets the toast instead.
+
+### No running text in the source room, and the file plates, 2026-12-06
+
+Ben, on a screenshot of the room with the paragraphs under its plates circled:
+
+> Remove all that unnecessary text please. If it's just debug stuff for now that's fine, but we
+> don't ever want text bloat in the final application.
+
+> - Local files direct should be an option that when tapped, *doesn't have any sub buttons in
+>   the button* but has the icon for a file and a folder.
+> - The "open file" and "open folder" buttons below the tower should intelligently pop up when
+>   local files direct is selected, and disappear when it's not. Avobe screenrecording indicator
+>   and record on startup indicator.
+> - Whether the user selected a local file or local folder, while the audio is playing the
+>   respective button should be highlighted.
+
+What stands at `fae818a`:
+
+- Under the plates no status line and no explanation is written any more. The root plate says
+  its state in one word: OFF, CHECK, ON, REFUSED, DENIED, FAILED (`RootPlatePolicy`). The cause
+  of a bad check is in what the plate speaks to a screen reader, where a UI dump can read it.
+  The notification paragraph with its `grant…` key is the one text left, shown only while
+  notification access is missing.
+- The LOCAL FILES card wears a page and a folder and holds no keys, upright and sideways.
+  Pressed, it opens no picker; it chooses, and OPEN FILE and OPEN FOLDER come up as two plates
+  where SCREEN RECORDING began, which stands a row lower with RECORD ON STARTUP while they are
+  up (`SourceLayout.plan(files = true)`). They go when another source is chosen. The plate
+  that opened what is the source is written in the beam (`ScopeUiState.deckFolder`), paused or
+  playing.
+- Picture: `tower-files-chosen`; `tower-queue` shows OPEN FOLDER lit.
 
 ## Later: clips for sharing
 
