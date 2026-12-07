@@ -33,8 +33,11 @@ Two edits were made to `PRIVACY.md` in `b94cdce`, both unpushed:
   `phosphor.runtime.xml` (which holds `consent_seen`, `MainActivity.kt:1210-1212`) and four
   retired files.
 
-Not read tonight: which file holds "media access state" (the policy says it is excluded). Read it
-before publishing.
+The policy's "consent state and media access state" was read against the source: the excluded
+`phosphor.runtime.xml` holds `consent_seen`, `epilepsy_ack`, `last_source`, `cal_date`,
+`random_track_title` and the root capture switch (`MainActivity.kt` `runtimePrefs()`,
+`RootCaptureSettings.kt:17`). Folder grants are Android's own persisted permissions
+(`MainActivity.kt:191`, `:662`), which Android does not carry to another device.
 
 The effective date in the file is 2026-12-06. Set it to the day the policy goes public. The
 file is no longer byte-identical to the copy on the dev repo, so the note in TODO section 4
