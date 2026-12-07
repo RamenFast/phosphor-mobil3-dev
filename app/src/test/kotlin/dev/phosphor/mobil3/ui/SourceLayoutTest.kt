@@ -29,13 +29,28 @@ class SourceLayoutTest {
     private fun share(a: BarBox, b: BarBox): Boolean =
         a.x < b.right - eps && b.x < a.right - eps && a.y < b.bottom - eps && b.y < a.bottom - eps
 
-    /** The pairs that may share glass: the Why inside the Permit, a file key inside the LOCAL FILES card. */
+    /** The one pair that may share glass: the Why inside the Permit. */
     private fun whyInPermit(a: SourceCell, b: SourceCell): Boolean =
-        (a.key == SourceKey.Why && b.key == SourceKey.Permit) || (a.key == SourceKey.Permit && b.key == SourceKey.Why) ||
-            fileInCard(a, b) || fileInCard(b, a)
+        (a.key == SourceKey.Why && b.key == SourceKey.Permit) || (a.key == SourceKey.Permit && b.key == SourceKey.Why)
 
-    private fun fileInCard(a: SourceCell, b: SourceCell): Boolean =
-        a.key == SourceKey.File && b.key == SourceKey.Card && b.index == 2
+    /** The same rooms with LOCAL FILES chosen: the two file plates over the licence. */
+    private fun filePlans(): List<SourcePlan> =
+        uprightWidths.map { SourceLayout.plan(it, false, files = true) } + sidewaysWidths.map { SourceLayout.plan(it, true, files = true) }
+
+    private fun sweepFiles(): List<SourcePlan> {
+        val out = ArrayList<SourcePlan>()
+        var w = SourceLayout.UPRIGHT_MIN_W
+        while (w <= 900f) {
+            out.add(SourceLayout.plan(w, false, files = true))
+            w += 0.5f
+        }
+        w = SourceLayout.WIDE_MIN_W
+        while (w <= 900f) {
+            out.add(SourceLayout.plan(w, true, files = true))
+            w += 0.5f
+        }
+        return out
+    }
 
     /** The tower's box as the contract states it: nothing may grow into it. */
     private fun towerBox(p: SourcePlan): BarBox {
@@ -64,11 +79,17 @@ class SourceLayoutTest {
             SourceKey.Live to 0, SourceKey.Permit to 0, SourceKey.Why to 0, SourceKey.Startup to 0,
         )
         assertEquals(6, SourceKey.entries.size)
-        // Sideways the two file keys follow the cards they stand in (Ben's snip place-inside, 2026-12-05).
-        val wideOrder = order.take(3) + listOf(SourceKey.File to 0, SourceKey.File to 1) + order.drop(3)
+        // No file key stands inside the LOCAL FILES card any more (Ben, 2026-12-06: "doesn't have any sub
+        // buttons in the button"). Chosen, its two plates follow the cards in the plan, in both forms.
+        val fileOrder = order.take(3) + listOf(SourceKey.File to 0, SourceKey.File to 1) + order.drop(3)
+        for (p in filePlans()) {
+            assertEquals(9, p.cells.size, name(p))
+            assertEquals(fileOrder, p.cells.map { it.key to it.index }, name(p))
+        }
         for (p in plans()) {
-            assertEquals(if (p.wide) 9 else 7, p.cells.size, name(p))
-            assertEquals(if (p.wide) wideOrder else order, p.cells.map { it.key to it.index }, name(p))
+            assertEquals(7, p.cells.size, name(p))
+            assertEquals(order, p.cells.map { it.key to it.index }, name(p))
+            assertFailsWith<IllegalArgumentException> { p.cell(SourceKey.File, 0) }
             for (c in p.cells) assertSame(c, p.cell(c.key, c.index))
             assertSame(p.cells[0], p.cell(SourceKey.Card))
             assertFailsWith<IllegalArgumentException> { p.cell(SourceKey.Card, 3) }
@@ -104,6 +125,32 @@ class SourceLayoutTest {
         near(SourceLayout.UPRIGHT_HEIGHT, up.cell(SourceKey.Startup).box.bottom + SourceLayout.PAD, "upright height")
         val side = SourceLayout.plan(390f, true)
         near(SourceLayout.WIDE_HEIGHT, side.cell(SourceKey.Live).box.bottom + SourceLayout.PAD, "sideways height")
+    }
+
+    @Test fun theFilePlatesStandWhereTheLicenceBeganAndTheLicenceARowLower() {
+        val up = SourceLayout.plan(356f, false, files = true)
+        assertBox("File0", up.cell(SourceKey.File, 0).box, 14f, 296f, 161f, 30f)
+        assertBox("File1", up.cell(SourceKey.File, 1).box, 181f, 296f, 161f, 30f)
+        assertBox("Live", up.cell(SourceKey.Live).box, 22f, 254f, 150f, 28f)
+        assertBox("Permit", up.cell(SourceKey.Permit).box, 14f, 332f, 328f, 30f)
+        assertBox("Why", up.cell(SourceKey.Why).box, 308f, 332f, 34f, 30f)
+        assertBox("Startup", up.cell(SourceKey.Startup).box, 14f, 368f, 328f, 30f)
+        near(412f, up.height, "upright height with files")
+        val side = SourceLayout.plan(390f, true, files = true)
+        assertBox("File0", side.cell(SourceKey.File, 0).box, 160f, 164f, 105f, 28f)
+        assertBox("File1", side.cell(SourceKey.File, 1).box, 271f, 164f, 105f, 28f)
+        assertBox("Live", side.cell(SourceKey.Live).box, 14f, 208f, 132f, 26f)
+        assertBox("Permit", side.cell(SourceKey.Permit).box, 160f, 198f, 216f, 28f)
+        assertBox("Why", side.cell(SourceKey.Why).box, 342f, 198f, 34f, 28f)
+        assertBox("Startup", side.cell(SourceKey.Startup).box, 160f, 232f, 216f, 28f)
+        near(274f, side.height, "sideways height with files")
+        // the cards and the tower do not move
+        for (row in 0..2) for (wide in listOf(false, true)) {
+            val w = if (wide) 390f else 356f
+            val a = SourceLayout.plan(w, wide).cell(SourceKey.Card, row).box
+            val b = SourceLayout.plan(w, wide, files = true).cell(SourceKey.Card, row).box
+            assertBox("card $row", b, a.x, a.y, a.w, a.h)
+        }
     }
 
     @Test fun uprightNumbersAtWidths326And400EqualTheMocks() {
@@ -151,7 +198,7 @@ class SourceLayoutTest {
 
     @Test fun everyDrawnBoxIsInsideThePaneWithPadAtTheSides() {
         val pad = SourceLayout.PAD
-        for (p in sweep()) for (c in p.cells) {
+        for (p in sweep() + sweepFiles()) for (c in p.cells) {
             val b = c.box
             val what = "${name(p)} ${c.key}${c.index}"
             assertTrue(b.x >= pad - eps, "$what left ${b.x}")
@@ -163,9 +210,9 @@ class SourceLayoutTest {
     }
 
     @Test fun noTwoDrawnBoxesOverlapExceptTheWhyInsideThePermit() {
-        for (p in plans()) for ((i, a) in p.cells.withIndex()) for (b in p.cells.drop(i + 1)) {
+        for (p in plans() + filePlans()) for ((i, a) in p.cells.withIndex()) for (b in p.cells.drop(i + 1)) {
             if (whyInPermit(a, b)) {
-                val outer = a.key == SourceKey.Permit || a.key == SourceKey.Card
+                val outer = a.key == SourceKey.Permit
                 val permit = if (outer) a.box else b.box
                 val why = if (outer) b.box else a.box
                 assertTrue(why.x >= permit.x && why.right <= permit.right && why.y >= permit.y && why.bottom <= permit.bottom, "${name(p)} why leaves the permit")
@@ -178,14 +225,14 @@ class SourceLayoutTest {
     @Test fun noTwoTouchBoxesOverlapExceptTheWhyInsideThePermitAtEveryHalfDp() {
         val all = sweep()
         assertEquals((900f - 326f) * 2 + 1 + (900f - 372f) * 2 + 1, all.size.toFloat())
-        for (p in all) for ((i, a) in p.cells.withIndex()) for (b in p.cells.drop(i + 1)) {
+        for (p in all + sweepFiles()) for ((i, a) in p.cells.withIndex()) for (b in p.cells.drop(i + 1)) {
             if (whyInPermit(a, b)) continue
             assertFalse(share(a.touch, b.touch), "${name(p)} ${a.key}${a.index} over ${b.key}${b.index}")
         }
     }
 
     @Test fun everyTouchBoxHoldsItsDrawnBoxStaysUnderTheHeadLineAndInsideThePane() {
-        for (p in sweep()) for (c in p.cells) {
+        for (p in sweep() + sweepFiles()) for (c in p.cells) {
             val k = c.box
             val t = c.touch
             val what = "${name(p)} ${c.key}${c.index}"
@@ -198,7 +245,7 @@ class SourceLayoutTest {
     }
 
     @Test fun touchBoxesStayClearOfTheTowersBox() {
-        for (p in sweep()) {
+        for (p in sweep() + sweepFiles()) {
             val tower = towerBox(p)
             for (c in p.cells) assertFalse(share(c.touch, tower), "${name(p)} ${c.key}${c.index} reaches the tower")
         }
@@ -233,12 +280,6 @@ class SourceLayoutTest {
         // the cards are wide enough already: nothing grows left or right
         for (p in sweep()) for (c in p.cells) {
             if (c.key == SourceKey.Why) continue
-            if (c.key == SourceKey.File) {
-                // a file key's touch is its own width with its card's top and height
-                val card = p.cell(SourceKey.Card, 2).touch
-                near(card.y, c.touch.y, "${name(p)} File${c.index} touch y")
-                near(card.h, c.touch.h, "${name(p)} File${c.index} touch h")
-            }
             near(c.box.x, c.touch.x, "${name(p)} ${c.key}${c.index} touch x")
             near(c.box.w, c.touch.w, "${name(p)} ${c.key}${c.index} touch w")
         }

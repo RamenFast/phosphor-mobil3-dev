@@ -129,6 +129,14 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
+    fun towerRoomWithLocalFilesChosen() {
+        show(benState())
+        key("Source")
+        key("Local files")
+        picture("tower-files-chosen")
+    }
+
+    @Test
     fun towerRoomAskingAboutRoot() {
         show(benState())
         key("Source")
@@ -274,6 +282,7 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
         fun ScopeUiState.playingAFolder() = apply {
             playing = true
             sourceLabel = "deck"
+            deckFolder = true
             trackTitle = "Third Track"
             trackArtist = "The Artist"
             queueTitles = listOf("First Track", "Second Track", "Third Track", "Fourth Track", "Fifth Track", "Sixth Track")

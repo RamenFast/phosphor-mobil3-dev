@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
                     .setAction(PlaybackService.ACTION_OPEN_TREE)
                     .putExtra(PlaybackService.EXTRA_TREE_URI, uri.toString())
                     .putExtra(PlaybackService.EXTRA_QUEUE_START, 0))
+                ui.deckFolder = true
             }.onFailure {
                 Toast.makeText(this, "Folder access failed, choose a readable tree", Toast.LENGTH_LONG).show()
             }
@@ -659,6 +660,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
     // Direct documents use the same serial staging and validation path as tree entries.
     private fun loadUri(uri: Uri) {
         selectSource()
+        ui.deckFolder = false
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         applyLocalGainPolicy()
         startSourceService(Intent(this, PlaybackService::class.java)
@@ -675,6 +677,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
             titles += item.mediaMetadata.title?.toString() ?: "track ${i + 1}"
         }
         ui.queueTitles = titles
+        // Only a folder makes a queue of more than one; this also holds after the app comes back to one.
+        if (n > 1) ui.deckFolder = true
         ui.queueIndex = c.currentMediaItemIndex.coerceAtLeast(0)
     }
 

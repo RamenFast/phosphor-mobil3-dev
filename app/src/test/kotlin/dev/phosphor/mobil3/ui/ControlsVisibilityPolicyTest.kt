@@ -79,8 +79,13 @@ class ControlsVisibilityPolicyTest {
         for (gone in listOf("queueTitles", "jumpToQueue", "manual…", "openManual", "open folder → queue")) {
             assertFalse(gone in phase9Source("ui/SourceRoom.kt"), gone)
         }
-        assertTrue("FilePlate(\"OPEN FILE\", \"Open a file\"" in source)
-        assertTrue("FilePlate(\"OPEN FOLDER\", \"Open a folder\"" in source)
+        // The two file plates stand over the licence while LOCAL FILES is chosen, and nowhere else
+        // (Ben, 2026-12-06: "should intelligently pop up when local files direct is selected").
+        val room = phase9Source("ui/SourceRoom.kt")
+        assertTrue("if (filesOpen) for (i in 0..1) key(i) {" in room)
+        assertTrue("if (i == 0) actions.openFile() else actions.openFolder()" in room)
+        assertFalse("openFile" in source)
+        assertFalse("else -> actions.openFile()" in room)
         assertFalse("SeekRule(" in source)
         assertFalse("StoneKey(if (state.playing)" in source)
         val screen = phase9Source("ui/PhosphorScreen.kt")

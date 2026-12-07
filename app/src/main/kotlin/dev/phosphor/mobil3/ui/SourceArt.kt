@@ -221,12 +221,11 @@ internal fun DrawScope.drawSourceMark(
 /**
  * A source's card (mock 845-860, without its words): the plug at its left edge, the dark ground, the press
  * flash, the frame (written when [active], else etched), its mark or marks at the right (row 1 wears Cone,
- * Clef, Note; row 0 Mic; row 2 Files), and, when the card is taller than 36 dp, its line along the foot: the
- * live wave when active, a flat etched line when not.
+ * Clef, Note; row 0 Mic; row 2 a page and a folder), and, when the card is taller than 36 dp, its line along
+ * the foot: the live wave when active, a flat etched line when not.
  */
 internal fun DrawScope.drawSourceCard(
     box: Rect, row: Int, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
-    mark: Boolean = true,
 ) {
     val dp = 1.dp.toPx()
     val my = (box.top + box.bottom) / 2f
@@ -257,18 +256,20 @@ internal fun DrawScope.drawSourceCard(
         sourceMark(SourceMark.Note, box.right - 12f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
         sourceMark(SourceMark.Clef, box.right - 22.5f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
         sourceMark(SourceMark.Cone, box.right - 41f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
-    } else if (mark) {
+    } else if (row == 2) {
+        // What LOCAL FILES opens, as marks and not as keys (Ben, 2026-12-06: "doesn't have any sub buttons
+        // in the button but has the icon for a file and a folder").
+        fileGlyph(box.right - 22f * dp, markY, true, ink, blur, scratch)
+        fileGlyph(box.right - 45f * dp, markY, false, ink, blur, scratch)
+    } else {
         val r = if (tall) 8.5f * dp else (box.bottom - box.top) * 0.27f
-        sourceMark(
-            if (row == 0) SourceMark.Mic else SourceMark.Files, box.right - 17f * dp, markY, r, ink, 1.25f * dp,
-            blur, scratch,
-        )
+        sourceMark(SourceMark.Mic, box.right - 17f * dp, markY, r, ink, 1.25f * dp, blur, scratch)
     }
 
     if (!tall) return
     val wy = box.bottom - 13f * dp
     val xa = box.left + 10f * dp
-    val xb = box.right - (if (row == 1) 60f else 36f) * dp
+    val xb = box.right - (if (row == 0) 36f else 60f) * dp
     if (!active) {
         drawLine(SourceInk.CREAM.copy(alpha = 0.16f), Offset(xa, wy), Offset(xb, wy), dp, StrokeCap.Round)
         return
@@ -316,24 +317,8 @@ internal fun DrawScope.drawSourceCord(
 }
 
 /**
- * A file key inside the LOCAL FILES card (sideways): a page opens one file, a folder with the lines of what
- * it holds beside it opens a folder. A short rule on its left makes it a key of its own.
- */
-internal fun DrawScope.drawFileKey(
-    box: Rect, folder: Boolean, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
-) {
-    val dp = 1.dp.toPx()
-    if (flash > 0f) sourceWash(box, s.beam.copy(alpha = GlassMath.clamp(0.2f * flash)))
-    drawLine(
-        SourceInk.CREAM.copy(alpha = 0.3f), Offset(box.left, box.top + 7f * dp), Offset(box.left, box.bottom - 7f * dp), dp,
-    )
-    val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
-    fileGlyph((box.left + box.right) / 2f, (box.top + box.bottom) / 2f, folder, ink, scratch)
-}
-
-/**
- * A file key as a plate (upright, under the licence plates): the plate, and the same page or folder at its
- * right end. Its word is the caller's.
+ * A file key as a plate over the licence: the plate, and a page or a folder at its right end. [active]: this
+ * key opened what is playing, and its glyph is written in the beam. Its word is the caller's.
  */
 internal fun DrawScope.drawFilePlate(
     box: Rect, folder: Boolean, active: Boolean, s: RoomSignal, flash: Float, scratch: SourceScratch,
@@ -341,32 +326,43 @@ internal fun DrawScope.drawFilePlate(
     val dp = 1.dp.toPx()
     drawPermitPlate(box, s, flash)
     val ink = if (active) s.beam.copy(alpha = 1f) else SourceInk.CREAM.copy(alpha = 0.62f)
-    fileGlyph(box.right - 26f * dp, (box.top + box.bottom) / 2f, folder, ink, scratch)
+    fileGlyph(box.right - 26f * dp, (box.top + box.bottom) / 2f, folder, ink, if (active) SourceInk.MARK_BLUR * dp else 0f, scratch)
 }
 
-/** The page with its turned corner, or the folder with three lines beside it, about ([cx], [my]). */
-private fun DrawScope.fileGlyph(cx: Float, my: Float, folder: Boolean, ink: Color, scratch: SourceScratch) {
+/**
+ * The page with its turned corner, or the folder with three lines beside it, about ([cx], [my]). With a
+ * [blur] it glows as the beam's marks do.
+ */
+private fun DrawScope.fileGlyph(cx: Float, my: Float, folder: Boolean, ink: Color, blur: Float, scratch: SourceScratch) {
     val dp = 1.dp.toPx()
     val w = 1.2f * dp
+    val path = scratch.trace
     if (folder) {
-        sourceMark(SourceMark.Files, cx - 4f * dp, my, 7f * dp, ink, w, 0f, scratch)
+        sourceMark(SourceMark.Files, cx - 4f * dp, my, 7f * dp, ink, w, blur, scratch)
+        path.rewind()
         for (q in 0..2) {
             val y = my - 4f * dp + q * 4f * dp
-            drawLine(ink, Offset(cx + 7f * dp, y), Offset(cx + 12f * dp, y), 1.1f * dp)
+            path.moveTo(cx + 7f * dp, y)
+            path.lineTo(cx + 12f * dp, y)
         }
+        inkStroke(path, ink, 1.1f * dp, blur, scratch)
     } else {
         val l = cx - 5f * dp
         val r = cx + 5f * dp
         val t = my - 6.5f * dp
         val b = my + 6.5f * dp
         val ear = 4f * dp
-        drawLine(ink, Offset(l, t), Offset(r - ear, t), w)
-        drawLine(ink, Offset(r - ear, t), Offset(r, t + ear), w)
-        drawLine(ink, Offset(r, t + ear), Offset(r, b), w)
-        drawLine(ink, Offset(r, b), Offset(l, b), w)
-        drawLine(ink, Offset(l, b), Offset(l, t), w)
-        drawLine(ink, Offset(r - ear, t), Offset(r - ear, t + ear), w)
-        drawLine(ink, Offset(r - ear, t + ear), Offset(r, t + ear), w)
+        path.rewind()
+        path.moveTo(l, t)
+        path.lineTo(r - ear, t)
+        path.lineTo(r, t + ear)
+        path.lineTo(r, b)
+        path.lineTo(l, b)
+        path.close()
+        path.moveTo(r - ear, t)
+        path.lineTo(r - ear, t + ear)
+        path.lineTo(r, t + ear)
+        inkStroke(path, ink, w, blur, scratch)
     }
 }
 

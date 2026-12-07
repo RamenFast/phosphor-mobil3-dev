@@ -28,12 +28,9 @@ internal class SourcePlan(
     fun cell(key: SourceKey, index: Int = 0): SourceCell =
         requireNotNull(cells.firstOrNull { it.key == key && it.index == index }) { "no cell $key $index" }
 
-    /**
-     * The cell whose touch box holds the point. The keys that sit inside another are tested
-     * first: Why inside Permit, the file keys inside the LOCAL FILES card.
-     */
+    /** The cell whose touch box holds the point. The Why sits inside the Permit and is tested first. */
     fun at(x: Float, y: Float): SourceCell? =
-        cells.firstOrNull { (it.key == SourceKey.Why || it.key == SourceKey.File) && it.touch.contains(x, y) }
+        cells.firstOrNull { it.key == SourceKey.Why && it.touch.contains(x, y) }
             ?: cells.firstOrNull { it.touch.contains(x, y) }
 }
 
@@ -63,10 +60,12 @@ internal object SourceLayout {
     private const val WHY_GROW = 5f
 
     /**
-     * Sideways the room has no glass under the rows, so its two file keys stand inside the
-     * LOCAL FILES card, at its right end (Ben's snip place-inside, 2026-12-05).
+     * OPEN FILE and OPEN FOLDER are two plates side by side, this far apart, over the licence. They are
+     * in the plan only while LOCAL FILES is chosen, and the licence stands lower by their row while they
+     * are (Ben, 2026-12-06: "should intelligently pop up when local files direct is selected, and
+     * disappear when it's not. Above screenrecording indicator and record on startup indicator").
      */
-    const val FILE_KEY_W = 38f
+    const val FILE_GAP = 6f
 
     /** The tower's box: nothing may grow into it. Its left edge, its top and its right edge in each form. */
     private const val TOWER_LEFT = 14f
@@ -79,46 +78,53 @@ internal object SourceLayout {
     /** A box a touch box must not grow into, with how far that box itself would grow. */
     private class Near(val box: BarBox, val needX: Float, val needY: Float)
 
-    /** The mock's srcLayout and towerBox with X = 0, Y = 0, Wd = [width]. [wide] is the sideways form. */
-    fun plan(width: Float, wide: Boolean): SourcePlan {
-        val drawn = ArrayList<Drawn>(7)
+    /**
+     * The mock's srcLayout and towerBox with X = 0, Y = 0, Wd = [width]. [wide] is the sideways form.
+     * With [files] the two file plates stand where the licence began and the licence a row lower.
+     */
+    fun plan(width: Float, wide: Boolean, files: Boolean = false): SourcePlan {
+        val drawn = ArrayList<Drawn>(9)
         fun add(key: SourceKey, index: Int, x: Float, y: Float, w: Float, h: Float) {
             drawn.add(Drawn(key, index, BarBox(x, y, w, h)))
         }
+        val height: Float
         if (!wide) {
+            val drop = if (files) 30f + FILE_GAP else 0f
+            val half = (width - 28f - FILE_GAP) / 2f
             for (row in 0 until 3) add(SourceKey.Card, row, 196f, 62f + row * 52f, width - 210f, 44f)
+            if (files) for (i in 0 until 2) add(SourceKey.File, i, 14f + i * (half + FILE_GAP), 296f, half, 30f)
             add(SourceKey.Live, 0, 22f, 254f, 150f, 28f)
-            add(SourceKey.Permit, 0, 14f, 296f, width - 28f, 30f)
-            add(SourceKey.Why, 0, width - 48f, 296f, 34f, 30f)
-            add(SourceKey.Startup, 0, 14f, 332f, width - 28f, 30f)
+            add(SourceKey.Permit, 0, 14f, 296f + drop, width - 28f, 30f)
+            add(SourceKey.Why, 0, width - 48f, 296f + drop, 34f, 30f)
+            add(SourceKey.Startup, 0, 14f, 332f + drop, width - 28f, 30f)
+            height = UPRIGHT_HEIGHT + drop
         } else {
+            val drop = if (files) 28f + FILE_GAP else 0f
+            val half = (width - 174f - FILE_GAP) / 2f
             for (row in 0 until 3) add(SourceKey.Card, row, 160f, 40f + row * 40f, width - 174f, 34f)
-            for (i in 0 until 2) add(SourceKey.File, i, width - 14f - (2 - i) * FILE_KEY_W, 120f, FILE_KEY_W, 34f)
+            if (files) for (i in 0 until 2) add(SourceKey.File, i, 160f + i * (half + FILE_GAP), 164f, half, 28f)
             add(SourceKey.Live, 0, 14f, 208f, 132f, 26f)
-            add(SourceKey.Permit, 0, 160f, 164f, width - 174f, 28f)
-            add(SourceKey.Why, 0, width - 48f, 164f, 34f, 28f)
-            add(SourceKey.Startup, 0, 160f, 198f, width - 174f, 28f)
+            add(SourceKey.Permit, 0, 160f, 164f + drop, width - 174f, 28f)
+            add(SourceKey.Why, 0, width - 48f, 164f + drop, 34f, 28f)
+            add(SourceKey.Startup, 0, 160f, 198f + drop, width - 174f, 28f)
+            // The LIVE plinth is the lowest thing until the licence drops under it.
+            height = max(WIDE_HEIGHT, 198f + drop + 28f + PAD)
         }
-        val height = if (wide) WIDE_HEIGHT else UPRIGHT_HEIGHT
         val live = drawn.first { it.key == SourceKey.Live }.box
         val towerBox = BarBox(TOWER_LEFT, TOWER_TOP, (if (wide) TOWER_RIGHT_WIDE else TOWER_RIGHT_UPRIGHT) - TOWER_LEFT, live.y - TOWER_TOP)
         // the Why is drawn inside the Permit: it is no neighbour to anything, and nothing is one to it
         val near = ArrayList<Near>(7)
-        for (d in drawn) if (d.key != SourceKey.Why && d.key != SourceKey.File) near.add(Near(d.box, need(d.box.w), need(d.box.h)))
+        for (d in drawn) if (d.key != SourceKey.Why) near.add(Near(d.box, need(d.box.w), need(d.box.h)))
         near.add(Near(towerBox, 0f, 0f))
         val cells = ArrayList<SourceCell>(7)
         var permit = drawn.first { it.key == SourceKey.Permit }.box
-        var filesCard = drawn.first { it.key == SourceKey.Card && it.index == 2 }.box
         for (d in drawn) {
             val touch = when (d.key) {
                 // widened by WHY_GROW each side, with the Permit's own top and height (the Permit comes first)
                 SourceKey.Why -> BarBox(d.box.x - WHY_GROW, permit.y, d.box.w + 2f * WHY_GROW, permit.h)
-                // its own width, with the card's top and height (the card comes first)
-                SourceKey.File -> BarBox(d.box.x, filesCard.y, d.box.w, filesCard.h)
                 else -> touchOf(d.box, near, width, height)
             }
             if (d.key == SourceKey.Permit) permit = touch
-            if (d.key == SourceKey.Card && d.index == 2) filesCard = touch
             cells.add(SourceCell(d.key, d.index, d.box, touch))
         }
         return SourcePlan(wide, width, height, cells, towerSpot(wide))

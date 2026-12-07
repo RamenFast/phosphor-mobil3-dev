@@ -94,7 +94,12 @@ internal fun SourceRoom(
 ) {
     val view = LocalView.current
     val d = LocalDensity.current.density
-    val plan = remember(width, wide) { SourceLayout.plan(width, wide) }
+    // LOCAL FILES only chooses: its two plates come up over the licence while it is the source, or was
+    // just chosen here, and go when another source is (Ben, 2026-12-06: "should intelligently pop up when
+    // local files direct is selected, and disappear when it's not").
+    var filesPicked by remember { mutableStateOf(false) }
+    val filesOpen = state.sourceLabel == "deck" || filesPicked
+    val plan = remember(width, wide, filesOpen) { SourceLayout.plan(width, wide, filesOpen) }
     var panel by remember { mutableStateOf(SourcePanel.NONE) }
     // A room is dark glass in every theme, so the plain controls under it take cream inks.
     val rp = remember(p, beam) {
@@ -117,6 +122,7 @@ internal fun SourceRoom(
     }
     // Capture that must ask Android first shows why, then asks.
     val startCapture = {
+        filesPicked = false
         if (actions.captureConsentNeeded()) panel = SourcePanel.CONSENT else actions.startCapture()
     }
 
@@ -159,20 +165,22 @@ internal fun SourceRoom(
             val cardScratch = remember { SourceScratch() }
             val on = carries(row)
             RoomCellNode(
-                cell.box, cell.touch, frame, SOURCE_SPOKEN[row] + if (on) ", carrying sound" else "",
+                cell.box, cell.touch, frame,
+                SOURCE_SPOKEN[row] + if (on) ", carrying sound" else if (row == 2 && filesPicked) ", chosen" else "",
                 onClick = {
                     Haptics.medium(view)
                     // A card already carrying sound is not asked again: Android's question stays down.
                     when (row) {
-                        0 -> if (!on) actions.startMic()
+                        0 -> {
+                            filesPicked = false
+                            if (!on) actions.startMic()
+                        }
                         1 -> if (!on) startCapture()
-                        else -> actions.openFile()
+                        // No picker from the card itself: it brings its two plates up.
+                        else -> filesPicked = true
                     }
                 },
-            ) { box, s, flash ->
-                // Sideways the LOCAL FILES card holds its two file keys where its mark stood.
-                drawSourceCard(box, row, carries(row), s, flash, cardScratch, mark = !(plan.wide && row == 2))
-            }
+            ) { box, s, flash -> drawSourceCard(box, row, carries(row), s, flash, cardScratch) }
             RoomWord(
                 SOURCE_NAMES[row], cell.box.x + 10f,
                 if (cell.box.h > 36f) cell.box.y + 17f else cell.box.cy + 3.5f,
@@ -181,18 +189,26 @@ internal fun SourceRoom(
         }
     }
 
-    // Sideways there is no glass under the rows: the two file keys stand inside the LOCAL
-    // FILES card (Ben's snip place-inside, 2026-12-05). Upright they are two plates under the drawing.
-    if (plan.wide) for (i in 0..1) key(i) {
+    // OPEN FILE and OPEN FOLDER, over the licence. The one that opened what is playing is written in the
+    // beam (Ben, 2026-12-06: "Whether the user selected a local file or local folder, while the audio is
+    // playing the respective button should be highlighted").
+    if (filesOpen) for (i in 0..1) key(i) {
         val cell = plan.cell(SourceKey.File, i)
         val fileScratch = remember { SourceScratch() }
+        val lit = carries(2) && state.deckFolder == (i == 1)
         RoomCellNode(
-            cell.box, cell.touch, frame, if (i == 0) "Open a file" else "Open a folder",
+            cell.box, cell.touch, frame, (if (i == 0) "Open a file" else "Open a folder") + if (lit) ", playing" else "",
             onClick = {
                 Haptics.medium(view)
                 if (i == 0) actions.openFile() else actions.openFolder()
             },
-        ) { box, s, flash -> drawFileKey(box, i == 1, carries(2), s, flash, fileScratch) }
+        ) { box, s, flash -> drawFilePlate(box, i == 1, lit, s, flash, fileScratch) }
+        // A narrow plate has room for the glyph and one word.
+        val short = cell.box.w < FILE_WORDS_MIN_W
+        RoomWord(
+            if (i == 0) (if (short) "FILE" else "OPEN FILE") else (if (short) "FOLDER" else "OPEN FOLDER"),
+            cell.box.x + 14f, cell.box.cy + 3.5f, 9.5f, if (lit) beam else roomCream(0.86f),
+        )
     }
 
     // The master switch is the plinth the tower stands on.
@@ -333,10 +349,10 @@ internal fun SourceRoom(
         )
     }
 
-    // Upright the file plates stand as close under RECORD ON STARTUP as it stands under the licence.
+    // Upright the root plate stands as close under RECORD ON STARTUP as that stands under the licence.
     val lift = if (plan.wide) 0f else SourceLayout.PAD - 6f
     SourceDetail(
-        state, frame, rp, beam, capturing, reduced, actions, fileKeys = !plan.wide,
+        state, frame, rp, beam, capturing, reduced, actions,
         modifier = Modifier
             .offset(y = (plan.height - lift).dp)
             .width(width.dp)
@@ -410,9 +426,11 @@ private fun WhyPanel(
 }
 
 /**
- * What a source needs besides its card: upright the two file keys, then the root switch with what it asks
- * and says, then capture's status and grants. The queue's list and the manual's key stood here until Ben
- * took them out (2026-12-06: "Could you remove the queue part? The button for the manual?").
+ * What stands under the drawing: the root switch with what it asks, and the notification grant. No running
+ * text. The queue's list and the manual's key stood here until Ben took them out (2026-12-06: "Could you
+ * remove the queue part? The button for the manual?"), then three paragraphs of status and explanation
+ * (the same day, on a screenshot with them circled: "Remove all that unnecessary text please ... we don't
+ * ever want text bloat in the final application").
  *
  * ROOT CAPTURE stood in the manual, behind five taps on its tube. Ben, 2026-12-06: "keep it and make the
  * root capture a clear supported feature ... we'll just lable it clearly and see. Like a permission toggle,
@@ -428,7 +446,6 @@ private fun SourceDetail(
     capturing: Boolean,
     reduced: Boolean,
     actions: ScopeActions,
-    fileKeys: Boolean,
     modifier: Modifier,
 ) {
     var rootAsk by remember { mutableStateOf(false) }
@@ -437,14 +454,7 @@ private fun SourceDetail(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dim.gap)) {
         // The plates stand one under the other as the two above them do.
         Column {
-            // Two plates like the two above them (Ben, 2026-12-06: "make those open as file and open as folder
-            // buttons fit the style a little bit more").
-            if (fileKeys) Row(horizontalArrangement = Arrangement.spacedBy(FILE_PLATE_GAP.dp)) {
-                val carrying = state.sourceLabel == "deck"
-                FilePlate("OPEN FILE", "Open a file", false, carrying, frame, Modifier.weight(1f)) { actions.openFile() }
-                FilePlate("OPEN FOLDER", "Open a folder", true, carrying, frame, Modifier.weight(1f)) { actions.openFolder() }
-            }
-            RootPlate(rootOn, rootBusy, frame, beam, reduced) {
+            RootPlate(rootOn, rootBusy, state.rootCaptureStatus, frame, beam, reduced) {
                 // On, or being checked: the press takes it back. Off: it says what it is first.
                 if (rootOn || rootBusy) {
                     rootAsk = false
@@ -464,19 +474,7 @@ private fun SourceDetail(
                     onClose = { rootAsk = false },
                 )
             }
-            if (RootPlatePolicy.statusShown(rootOn, rootBusy, state.rootCaptureStatus)) {
-                Prose(state.rootCaptureStatus, if (rootBusy) beam else rp.muted, modifier = Modifier.padding(top = 2.dp, bottom = Dim.gap))
-            }
             if (rootOn || state.captureRoot) {
-                Prose(
-                    "Root input: 16 kHz mono · duplicated mono. Protected or NO_SYSTEM_CAPTURE sources remain excluded.",
-                    rp.muted, modifier = Modifier.padding(bottom = Dim.gap),
-                )
-                if (rootOn) Prose(
-                    "Root capture comes back by itself when phosphor opens, if it was the last source. " +
-                        "Android asks nothing.",
-                    rp.muted, modifier = Modifier.padding(bottom = Dim.gap),
-                )
                 Row(horizontalArrangement = Arrangement.spacedBy(FILE_PLATE_GAP.dp)) {
                     WordPlate(
                         "STANDARD CAPTURE", "Standard capture", capturing && !state.captureRoot, frame, beam,
@@ -493,15 +491,6 @@ private fun SourceDetail(
                 }
             }
         }
-        if (state.captureStatus.isNotBlank()) {
-            Prose(
-                buildString {
-                    append(state.captureStatus)
-                    if (state.captureFix.isNotBlank()) append(" · fix: ${state.captureFix}")
-                },
-                if (state.live) beam else rp.muted,
-            )
-        }
         if (!state.captureMetadataAccess) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Dim.gap),
@@ -516,20 +505,33 @@ private fun SourceDetail(
                 FlatKey("grant…", rp) { actions.openCaptureMetadataSettings() }
             }
         }
-        Prose(
-            "Standard capture uses Android's “share your screen” consent for audio and respects " +
-                "apps that opt out of playback capture. Enabled, authorized root capture uses its " +
-                "private helper instead. Nothing is recorded or sent away.",
-            rp.muted,
-        )
     }
 }
 
-/** When the root switch's own line of status is worth a row: on, being checked, or saying something other than off. */
+/**
+ * The root plate's one word, and what a screen reader says for it. A check that came back bad says how in a
+ * word; its cause is spoken and not written, so the room carries no paragraph for it.
+ */
 internal object RootPlatePolicy {
-    fun statusShown(enabled: Boolean, busy: Boolean, status: String): Boolean =
-        status.isNotBlank() && (enabled || busy || !status.startsWith("Off"))
+    fun word(enabled: Boolean, busy: Boolean, status: String): String = when {
+        busy -> "CHECK"
+        enabled -> "ON"
+        status.isBlank() || status.startsWith("Off") || status.startsWith("Enabled") || status.startsWith("Checking") -> "OFF"
+        status.startsWith("Unsupported") -> "REFUSED"
+        status.startsWith("Authorization unavailable") -> "DENIED"
+        else -> "FAILED"
+    }
+
+    fun spoken(enabled: Boolean, busy: Boolean, status: String): String = when (val word = word(enabled, busy, status)) {
+        "CHECK" -> "checking"
+        "ON" -> "on"
+        "OFF" -> "off"
+        else -> word.lowercase() + ". " + status
+    }
 }
+
+/** A file plate narrower than this says FILE or FOLDER; from here on, OPEN FILE and OPEN FOLDER. */
+private const val FILE_WORDS_MIN_W = 118f
 
 /** The gap between two plates, beside or under each other, the same as between the plates above them. */
 private const val FILE_PLATE_GAP = 6f
@@ -541,8 +543,8 @@ private const val FILE_PLATE_GAP = 6f
 private const val FILE_PLATE_H = 30f
 private const val PLATE_TOUCH = FILE_PLATE_H + FILE_PLATE_GAP
 
-/** The turtle's middle stands this far in from the root plate's right end, clear of the switch and its word. */
-private const val TURTLE_INSET = 104f
+/** The turtle's middle stands this far in from the root plate's left end, after its words and clear of the switch's. */
+private const val TURTLE_AT = 182f
 
 /**
  * A plate under the drawing: drawn at the top of its touch box, pressed with the room's flash. [draw] gets
@@ -587,24 +589,6 @@ private fun PlateWord(word: String, color: Color, modifier: Modifier = Modifier)
     )
 }
 
-/** A file key upright: a plate with its word at the left and its glyph at the right. */
-@Composable
-private fun FilePlate(
-    word: String,
-    spoken: String,
-    folder: Boolean,
-    carrying: Boolean,
-    frame: RoomFrame,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val scratch = remember { SourceScratch() }
-    PlateBox(
-        spoken, frame, modifier, onClick,
-        draw = { box, s, flash -> drawFilePlate(box, folder, carrying, s, flash, scratch) },
-    ) { PlateWord(word, roomCream(0.86f)) }
-}
-
 /** A plate that is only its word; [lit] writes the word in the beam. */
 @Composable
 private fun WordPlate(
@@ -630,6 +614,7 @@ private fun WordPlate(
 private fun RootPlate(
     on: Boolean,
     busy: Boolean,
+    status: String,
     frame: RoomFrame,
     beam: Color,
     reduced: Boolean,
@@ -649,16 +634,8 @@ private fun RootPlate(
         sparkAt[0] = if (on && !was[0]) frame.now() + SWITCH_S else BarMotion.NEVER
         was[0] = on
     }
-    val state = when {
-        busy -> "CHECK"
-        on -> "ON"
-        else -> "OFF"
-    }
-    val spoken = when {
-        busy -> "checking"
-        on -> "on"
-        else -> "off"
-    }
+    val state = RootPlatePolicy.word(on, busy, status)
+    val spoken = RootPlatePolicy.spoken(on, busy, status)
     PlateBox(
         "Root capture, for rooted phones, $spoken", frame, Modifier.fillMaxWidth(), onClick,
         draw = { box, s, flash ->
@@ -673,7 +650,7 @@ private fun RootPlate(
                 closed, if (on) BarMotion.flash(s.t, sparkAt[0]) else 0f, s, scratch,
             )
             val out = if (busy && !reduced) 0.5f + 0.5f * sin(5f * s.t) else head
-            drawTurtle(box.right - TURTLE_INSET * dp, box.center.y - 1.5f * dp, 1f, out, on, s, scratch)
+            drawTurtle(box.left + TURTLE_AT * dp, box.center.y - 1.5f * dp, 1f, out, on, s, scratch)
         },
     ) {
         Row(
@@ -684,7 +661,7 @@ private fun RootPlate(
             Mono(" · rooted phones", roomCream(0.5f), with(LocalDensity.current) { 8.5f.dp.toSp() })
         }
         Mono(
-            state, if (on) beam else roomCream(0.6f), with(LocalDensity.current) { 9f.dp.toSp() },
+            state, if (on) beam else roomCream(if (state == "OFF") 0.6f else 0.86f), with(LocalDensity.current) { 9f.dp.toSp() },
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = (SWITCH_INSET + SWITCH_W + 6f).dp)

@@ -93,6 +93,8 @@ class ScopeUiState {
     var styleOverride by mutableStateOf(StyleOverride())
     var amoledCaptionSeen by mutableStateOf(false)
 var bestiaryFound by mutableStateOf(false)
+    /** The deck's sound came from OPEN FOLDER, not OPEN FILE. */
+    var deckFolder by mutableStateOf(false)
     var rootCaptureEnabled by mutableStateOf(false)
     var rootCaptureBusy by mutableStateOf(false)
     var rootCaptureStatus by mutableStateOf("")
