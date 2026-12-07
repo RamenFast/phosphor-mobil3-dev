@@ -1314,6 +1314,31 @@ those "open as file" and "open as folder" buttons fit the style a little bit mor
   like SCREEN RECORDING and RECORD ON STARTUP and standing 6 dp under them. Sideways they were
   already glyph keys inside the LOCAL FILES card.
 
+**Frames with a room up, 2026-12-06.** Read on the S25 (build 8b49b8d, panel at 120 Hz) with
+`dumpsys gfxinfo <package> reset`, a wait, then `dumpsys gfxinfo <package>`. A local file was
+sounding through capture the whole time, media volume 0. These are the app's own UI frames (the
+bar and the rooms); the scope draws on its own surface and is not counted here.
+
+| what is up | wait | frames | janky | median | 99th |
+|---|---|---|---|---|---|
+| scope alone, bar hidden | 8 s | 16 | 0 | 5 ms | 6 ms |
+| bar up | 3 s | 364 | 3 (0.82%) | 11 ms | 21 ms |
+| SOURCE open | 8 s | 966 | 2 (0.21%) | 19 ms | 22 ms |
+| FACE & LIGHT open | 8 s | 966 | 0 | 17 ms | 20 ms |
+| SETTINGS open | 8 s | 965 | 0 | 12 ms | 17 ms |
+
+- With the bar hidden the UI rests: 16 frames in 8 s. Nothing redraws that has nothing to show.
+- With the bar or a room up the UI redraws on every refresh, about 120 a second (966 in 8 s), and
+  misses almost none. No missed vsync was counted in any of the 8 s reads.
+- The medians are frame durations as gfxinfo counts them, not CPU time; a room that redraws each
+  refresh while sound runs is by design (the glass breathes with the signal). Whether a room
+  should rest at 60 a second to save battery is an open choice, not a fault found here. Battery
+  was not measured.
+
+**The moon's bloom, 2026-12-06 (523ca71).** The half-moon's rim bloom lay about 32 px past the
+pane's border as a faint box (4 to 11 of 255 on black in `upright-page-trace.png`). The moon now
+clips its own bloom at the border. Host pictures only.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
