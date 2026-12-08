@@ -1314,7 +1314,7 @@ those "open as file" and "open as folder" buttons fit the style a little bit mor
   like SCREEN RECORDING and RECORD ON STARTUP and standing 6 dp under them. Sideways they were
   already glyph keys inside the LOCAL FILES card.
 
-**Frames with a room up, 2026-12-06.** Read on the S25 (build 8b49b8d, panel at 120 Hz) with
+**Frames with a room up, 2026-12-06.** Read on the S25 (build b596262, panel at 120 Hz) with
 `dumpsys gfxinfo <package> reset`, a wait, then `dumpsys gfxinfo <package>`. A local file was
 sounding through capture the whole time, media volume 0. These are the app's own UI frames (the
 bar and the rooms); the scope draws on its own surface and is not counted here.
@@ -1335,7 +1335,7 @@ bar and the rooms); the scope draws on its own surface and is not counted here.
   should rest at 60 a second to save battery is an open choice, not a fault found here. Battery
   was not measured.
 
-**The moon's bloom, 2026-12-06 (523ca71).** The half-moon's rim bloom lay about 32 px past the
+**The moon's bloom, 2026-12-06 (9ace841).** The half-moon's rim bloom lay about 32 px past the
 pane's border as a faint box (4 to 11 of 255 on black in `upright-page-trace.png`). The moon now
 clips its own bloom at the border. Host pictures only.
 
@@ -1348,7 +1348,7 @@ Ben, 2026-12-06, on whether root capture stays in the Play build:
 > lable it clearly and see. Like a permission toggle, maybe a little meme or something, a turtle.
 > Auto capture w/o having to click a prompt every time would be nice.
 
-What stands at `195fe0e`:
+What stands at `07dd813`:
 
 - ROOT CAPTURE left the manual, where it showed only after five taps on the tube. It is a plate
   in the SOURCE room (`SourceRoom.kt`, `RootPlate`): upright under OPEN FILE and OPEN FOLDER,
@@ -1391,7 +1391,7 @@ Ben, on a screenshot of the room with the paragraphs under its plates circled:
 > - Whether the user selected a local file or local folder, while the audio is playing the
 >   respective button should be highlighted.
 
-What stands at `fae818a`:
+What stands at `91f918b`:
 
 - Under the plates no status line and no explanation is written any more. The root plate says
   its state in one word: OFF, CHECK, ON, REFUSED, DENIED, FAILED (`RootPlatePolicy`). The cause
@@ -1407,7 +1407,7 @@ What stands at `fae818a`:
 - Picture: `tower-files-chosen`; `tower-queue` shows OPEN FOLDER lit.
 
 Ben's notes the next evening, 2026-12-07, with the plates on his phone ("They do love <3"), and
-what `4aa48fb` did with each:
+what `5ef3c48` did with each:
 
 - "when they show the Ui doesn't give them room and it cuts off the root indicator/toggle": the
   pane's height did not count the row the file plates add. The room reports it now.

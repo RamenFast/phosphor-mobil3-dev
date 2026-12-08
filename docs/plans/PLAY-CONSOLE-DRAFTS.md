@@ -1,6 +1,6 @@
 # Play Console answers, drafted
 
-Drafted 2026-12-06 on branch `play-store` at `b94cdce`, from the manifest and the source, not from
+Drafted 2026-12-06 on branch `play-store` at `05321ed`, from the manifest and the source, not from
 a release binary. Nothing here has been submitted. Every answer is Ben's to read, change and
 submit. `PLAY-STORE-TODO.md` section 4 asks for the Data safety form "from the exact release
 binary": read these again against the signed bundle before they go into the Console.
@@ -16,14 +16,14 @@ Box: TODO section 4, "check `PRIVACY.md` against this branch's manifest".
 |---|---|---|---|
 | `RECORD_AUDIO` | 11 | Microphone audio; playback capture | covered |
 | `CaptureService`, `mediaProjection` | 41-44 | Playback-capture audio | covered |
-| `RootCaptureService`, `specialUse` | 46-52 | Root capture (rooted devices only) | was missing, added in `b94cdce` |
+| `RootCaptureService`, `specialUse` | 46-52 | Root capture (rooted devices only) | was missing, added in `05321ed` |
 | `CaptureNotificationListenerService` | 53-61 | Media metadata | covered |
 | `PlaybackService`, `mediaPlayback` | 69-76 | Local files and folders | covered |
 | `WAKE_LOCK` | 12 | not named | no user data in it; nothing to add |
 | no `INTERNET`, `ACCESS_NETWORK_STATE` removed | 6 | Network use | covered |
-| backup rules (`res/xml/`) | 25-26 | Storage, backup, and deletion | one sentence added in `b94cdce` |
+| backup rules (`res/xml/`) | 25-26 | Storage, backup, and deletion | one sentence added in `05321ed` |
 
-Two edits were made to `PRIVACY.md` in `b94cdce`, both unpushed:
+Two edits were made to `PRIVACY.md` in `05321ed`, both unpushed:
 
 - A bullet for root capture. Its words follow the in-app disclosure (`SourceRoom.kt`, `RootDisclosure`)
   (16 kHz mono, the user's existing root-manager authorization) and `RootCaptureSession.kt`
@@ -128,7 +128,7 @@ a private session-scoped helper".
   phone with KernelSU.
 
 This one will be read most closely. Ben answered section 7's question 1 on 2026-12-06: keep it
-and declare it. How the three facts stand since `195fe0e`:
+and declare it. How the three facts stand since `07dd813`:
 
 - The switch is visible in every install. It was shown only after the manual's tube had been
   tapped five times; it is now a ROOT CAPTURE plate in the SOURCE room, marked "rooted phones",
@@ -136,7 +136,7 @@ and declare it. How the three facts stand since `195fe0e`:
   listing can reach it and read what it does.
 - A reviewer's device is not rooted, so the service still cannot be started there. Pressing
   PROFILE CONFIRMED · CHECK AUTHORIZATION on such a phone runs the authorization check, which
-  fails closed; since `fae818a` the plate then reads DENIED, REFUSED or FAILED in place of OFF
+  fails closed; since `91f918b` the plate then reads DENIED, REFUSED or FAILED in place of OFF
   (`RootPlatePolicy`). Read in the code, not yet seen on an unrooted phone.
 - Reviewer note to send with the declaration: "ROOT CAPTURE is in the SOURCE room (the tower
   key), under OPEN FILE. It needs a rooted phone with KernelSU and does nothing on any other
@@ -242,7 +242,7 @@ screenshots from the release build, a support email.
    plainly that the feature needs a rooted phone; if review refuses it, root capture goes back
    to the direct build only. With root capture on, capture already starts by itself as the app
    opens and Android asks nothing (`CaptureStartupPolicy`, `MainActivity.captureConsentNeeded`).
-   Built in `195fe0e`: the plate, its turtle, the disclosure. On Ben's phone the check
+   Built in `07dd813`: the plate, its turtle, the disclosure. On Ben's phone the check
    refused the same evening (KernelSU 32687 / UAPI 5; the helper accepts 32525 / UAPI 2).
    **Ben, 2026-12-06 20:58, on what comes next:** "Before we can make paperwork or fill the app
    with multiple paragraphs of text that wont make sense to anybody, we should probably get this
