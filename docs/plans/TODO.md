@@ -1,0 +1,74 @@
+# phosphor mobil3: what is left
+
+Written 2026-12-08 on branch `play-store`, from the milestone list Ben asked for that day and
+his answer to it. In the order he set. Tick a box with its commit or its evidence.
+
+The dev build is a stable checkpoint as of this date: tag `checkpoint/dev-2026-12-08`.
+
+## 1. Now: the manual
+
+Ben, 12-08:
+
+> I'll let you completely rewrite it however you'd like, but getting the theme working is #1
+> priority with that, and keep it pretty (maybe include a couple symbols here and there) as
+> examples and things like that.
+
+- [ ] The manual wears the app's theme. It is the last sheet in the old look.
+- [ ] Short sections, a few of the app's own marks drawn beside what they explain.
+- [ ] Its links answer. The privacy link points at a page that does not exist yet.
+
+## 2. Next: stereo root capture
+
+Ben, 12-08: "Deepwork, but important work". Real stereo at low latency from any app, on a
+rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansion/section-02-root-product.md).
+
+- [ ] Feasibility on the S25 first: can the root path give two channels at the full sample
+      rate? Unproven. An old note says Android may cap that path at 16 kHz mono.
+- [ ] The helper accepts the phone's KernelSU. It reports version 32687, UAPI 5; the helper
+      accepts 32525, UAPI 2 only, so ROOT CAPTURE reads REFUSED today.
+- [ ] Left and right reach the scope as X and Y.
+- [ ] Latency measured, not guessed.
+- [ ] Smoke test: SoundCloud playing, the scope following in stereo.
+- [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go when the helper lands.
+- [ ] Declared to Play only once it works. If Google says no, it stays in the dev build.
+
+## 3. Finish the interface
+
+- [ ] The "grant…" box and the "?" panel's CONTINUE / NOT NOW / CLOSE keys, still in the old
+      style. Open question to Ben: one TRACK NAMES bar instead?
+- [ ] Blossom Light is a chip that does nothing. It needs a design.
+- [ ] Six QUICK slots, parked by Ben 12-05: "a way to turn on or add a specific setting or
+      toggle to that space would make sense. Maybe a long hold on something."
+- [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
+- [ ] The scope mirrored on a bar. An idea, not designed.
+
+## 4. The money call: undecided
+
+Ben, 12-08: "I don't expect to make much from this at all, tempted to make it free but we'll
+see. Source+built apk always available ofc regardless of price on the official play store."
+
+- [ ] Ben decides: free, or a price.
+- [ ] Whatever he decides, the source and a built APK stay on GitHub.
+
+## 5. The store: pushed back
+
+Ben, 12-08: "Can't afford the developer account rn, not in budget."
+The full list is [PLAY-STORE-TODO.md](PLAY-STORE-TODO.md): 43 of its 44 boxes are open.
+
+- [ ] Developer account, US$25. Waits on budget.
+- [ ] Device check needs a non-rooted phone. Ben has several, or root off on the S25:
+      "We'll double check."
+- [ ] Privacy page. Ben's text: "We don't collect anything. It's free as in freedom software.
+      Thank you." On the GitHub repo first, github.io later.
+
+## 6. Release build and tests
+
+- [ ] Signing keys. Three of the eighteen ship gates are red until they exist.
+- [ ] Internal test.
+- [ ] Closed test: 12 testers for 14 days.
+
+## Later, parked
+
+- [ ] Clips for sharing. Also the store's demo video.
+- [ ] A shared view of the trace.
+- [ ] Spotify: its app refuses capture. Their move.
