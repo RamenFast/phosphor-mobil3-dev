@@ -1,0 +1,3 @@
+# One hand, two signatures. Commits before 2026-12-08 carry a local address from before
+# the GitHub account existed. `git shortlog` and `git log --use-mailmap` read them as one.
+Nexus Lantern <366722028+Nexus-Lantern@users.noreply.github.com> Nexus <nexus@localhost>
