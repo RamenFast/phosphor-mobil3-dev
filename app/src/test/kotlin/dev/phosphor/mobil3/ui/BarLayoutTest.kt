@@ -64,15 +64,19 @@ class BarLayoutTest {
         assertTrue(p.key(BarSeat.Faders)!!.right <= 336f)
         assertEquals(46f, p.key(BarSeat.Play)!!.w)
         assertEquals(98f, p.height)
-        // The quiet square keeps a place there: the faders give 6 dp of edge glass for it.
-        assertEquals(336f - 5f, p.key(BarSeat.Faders)!!.right)
+        // The quiet square keeps a place there.
+        assertEquals(336f - BarLayout.UP_TRAIL, p.key(BarSeat.Faders)!!.right)
         assertTrue(p.quiet!!.w >= BarLayout.QUIET_MIN_W)
         assertTrue(p.quiet!!.x >= p.key(BarSeat.Next)!!.right && p.quiet!!.right <= p.key(BarSeat.Faders)!!.x)
         // The mock's own plate, 364 wide: every key where the drawing has it.
         val mock = BarLayout.plan(BarProfile.Upright, 364f, true, true, true, true)
         val xs = order.map { mock.key(it)!!.x }
-        assertEquals(listOf(5f, 56f, 109f, 159f, 209f, 307f), xs)
-        assertEquals(260f, mock.quiet!!.x)
+        assertEquals(listOf(5f, 56f, 109f, 159f, 209f), xs.take(5))
+        // The faders stood at 307, 11 dp from the plate's edge. Their ink then stood 5.4 dp further from
+        // it than the TV's from the left edge (Ben, 2026-12-07: "move the settings a bit closer to match").
+        assertEquals(1.8f, BarLayout.UP_TRAIL)
+        assertTrue(kotlin.math.abs(xs[5] - 316.2f) < 0.001f, "faders at ${xs[5]}")
+        assertTrue(kotlin.math.abs(mock.quiet!!.x - 264.6f) < 0.001f, "quiet at ${mock.quiet!!.x}")
         assertEquals(38f, mock.quiet!!.w)
     }
 

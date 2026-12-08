@@ -149,7 +149,8 @@ internal object BarLayout {
     const val UP_KEYS_TOP = 44f
     const val UP_UNDER = 8f
     const val UP_MIN_W = 316f
-    const val UP_DRAWN_W = 364f
+    /** The glass between the faders' key and the plate's right edge, upright. */
+    const val UP_TRAIL = 1.8f
     const val UP_DOOR_SCALE = 1.2f
     const val QUIET_W = 38f
     const val QUIET_MIN_W = 16f
@@ -234,9 +235,12 @@ internal object BarLayout {
             touched[s.ordinal] = BarBox(t0, touchTop, t1 - t0, touchH)
         }
         val nextRight = 255f * k
-        // On a plate narrower than the drawing's, the faders move toward the edge (11 dp of
-        // glass down to 5) before the quiet square gives up its place.
-        val trail = (11f - max(0f, UP_DRAWN_W - w)).coerceIn(5f, 11f)
+        // The faders' ink stands as far from the plate's right edge as the TV's does from its left,
+        // measured on the drawn bar: the TV's ink begins 4.3 dp inside its key, the faders' ends 6.8 dp
+        // inside theirs. Their key stood 11 dp from the edge, and their ink 8.5 dp further from it than
+        // the TV's from the other (Ben, 2026-12-07: "the spacing on the left seems a bit narrow compared
+        // to the right ... move the settings a bit closer to match").
+        val trail = UP_TRAIL
         val fadersX = max(w - (KEY + trail) * k, nextRight + 4f * k)
         val fadersTouch = max(fadersX - 4f * k, 257f * k)
         seat(BarSeat.Tv, true, 5f * k, KEY * k, 0f, 53.5f * k)

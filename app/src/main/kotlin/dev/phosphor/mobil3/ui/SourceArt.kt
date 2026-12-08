@@ -253,14 +253,17 @@ internal fun DrawScope.drawSourceCard(
     val blur = if (active) SourceInk.MARK_BLUR * dp else 0f
     val markY = if (tall) box.bottom - 14f * dp else my
     if (row == 1) {
+        // 6 dp of glass between one mark's ink and the next (Ben, 2026-12-07: "the icons inside of
+        // everything playing aren't evenly spaced"): the note's ink runs 3.6 left of its middle, the clef's
+        // 3.15 left and 2.77 right, the cone's ground 5.4 right.
         sourceMark(SourceMark.Note, box.right - 12f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
-        sourceMark(SourceMark.Clef, box.right - 22.5f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
-        sourceMark(SourceMark.Cone, box.right - 41f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Clef, box.right - 24.4f * dp, markY, 7f * dp, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Cone, box.right - 38.9f * dp, markY, 6f * dp, ink, 1.1f * dp, blur, scratch)
     } else if (row == 2) {
         // What LOCAL FILES opens, as marks and not as keys (Ben, 2026-12-06: "doesn't have any sub buttons
-        // in the button but has the icon for a file and a folder").
-        fileGlyph(box.right - 22f * dp, markY, true, ink, blur, scratch)
-        fileGlyph(box.right - 45f * dp, markY, false, ink, blur, scratch)
+        // in the button but has the icon for a file and a folder"), with the same 6 dp between them.
+        fileGlyph(box.right - 17f * dp, markY, true, ink, blur, scratch)
+        fileGlyph(box.right - 35f * dp, markY, false, ink, blur, scratch)
     } else {
         val r = if (tall) 8.5f * dp else (box.bottom - box.top) * 0.27f
         sourceMark(SourceMark.Mic, box.right - 17f * dp, markY, r, ink, 1.25f * dp, blur, scratch)
@@ -269,7 +272,7 @@ internal fun DrawScope.drawSourceCard(
     if (!tall) return
     val wy = box.bottom - 13f * dp
     val xa = box.left + 10f * dp
-    val xb = box.right - (if (row == 0) 36f else 60f) * dp
+    val xb = box.right - (if (row == 0) 36f else if (row == 1) 60f else 50f) * dp
     if (!active) {
         drawLine(SourceInk.CREAM.copy(alpha = 0.16f), Offset(xa, wy), Offset(xb, wy), dp, StrokeCap.Round)
         return
@@ -330,22 +333,16 @@ internal fun DrawScope.drawFilePlate(
 }
 
 /**
- * The page with its turned corner, or the folder with three lines beside it, about ([cx], [my]). With a
- * [blur] it glows as the beam's marks do.
+ * The page with its turned corner, or the folder, about ([cx], [my]). With a [blur] it glows as the beam's
+ * marks do. The folder had three lines beside it for what it holds; Ben took them off (2026-12-07: "A file
+ * and a folder are pretty self explanitory on their own I feel").
  */
 private fun DrawScope.fileGlyph(cx: Float, my: Float, folder: Boolean, ink: Color, blur: Float, scratch: SourceScratch) {
     val dp = 1.dp.toPx()
     val w = 1.2f * dp
     val path = scratch.trace
     if (folder) {
-        sourceMark(SourceMark.Files, cx - 4f * dp, my, 7f * dp, ink, w, blur, scratch)
-        path.rewind()
-        for (q in 0..2) {
-            val y = my - 4f * dp + q * 4f * dp
-            path.moveTo(cx + 7f * dp, y)
-            path.lineTo(cx + 12f * dp, y)
-        }
-        inkStroke(path, ink, 1.1f * dp, blur, scratch)
+        sourceMark(SourceMark.Files, cx, my, 7f * dp, ink, w, blur, scratch)
     } else {
         val l = cx - 5f * dp
         val r = cx + 5f * dp

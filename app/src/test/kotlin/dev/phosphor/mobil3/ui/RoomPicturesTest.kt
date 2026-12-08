@@ -130,7 +130,9 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
 
     @Test
     fun towerRoomWithLocalFilesChosen() {
-        show(benState())
+        // As on Ben's phone, where notification access is granted: the root plate is the last thing in the
+        // room, and it must still be whole when the file plates push it down.
+        show(benState().apply { captureMetadataAccess = true })
         key("Source")
         key("Local files")
         picture("tower-files-chosen")

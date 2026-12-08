@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -351,13 +352,20 @@ internal fun SourceRoom(
 
     // Upright the root plate stands as close under RECORD ON STARTUP as that stands under the licence.
     val lift = if (plan.wide) 0f else SourceLayout.PAD - 6f
+    // The pane is as tall as the room without its file plates, and what is told here on top of it: the
+    // glass under the drawing, and the row the file plates add while they are up. Without the row the pane
+    // came 36 dp short and cut the root plate off (Ben, 2026-12-07: "when they show the Ui doesn't give
+    // them room and it cuts off the root indicator/toggle").
+    var detailPx by remember { mutableIntStateOf(0) }
+    val grown = plan.height - (if (plan.wide) SourceLayout.WIDE_HEIGHT else SourceLayout.UPRIGHT_HEIGHT)
+    LaunchedEffect(detailPx, grown, lift, d) { onDetailHeight(detailPx / d - lift + grown) }
     SourceDetail(
         state, frame, rp, beam, capturing, reduced, actions,
         modifier = Modifier
             .offset(y = (plan.height - lift).dp)
             .width(width.dp)
             .wrapContentHeight(Alignment.Top, unbounded = true)
-            .onSizeChanged { onDetailHeight(it.height / d - lift) }
+            .onSizeChanged { detailPx = it.height }
             .padding(start = SourceLayout.PAD.dp, end = SourceLayout.PAD.dp, bottom = SourceLayout.PAD.dp),
     )
 }
