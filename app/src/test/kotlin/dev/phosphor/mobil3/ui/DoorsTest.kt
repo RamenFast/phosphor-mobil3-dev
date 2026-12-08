@@ -130,6 +130,29 @@ class DoorsTest {
         assertTrue(side.columns[0].x > side.moonR + Doors.MOON_REACH)
     }
 
+    // Ben, 2026-12-08: "it can just fade that stuff that's really close to it, and still let the
+    // person interact / see what's to the right of it."
+    @Test fun uprightTheRowsPassBesideTheMoonAndFadeOnlyRoundIt() {
+        val up = Doors.page(false, 364f, 700f)
+        val rows = up.columns[0]
+        // The rows run to the pane's foot, past the moon, not to a band that ends over it.
+        assertEquals(700f - Doors.UP_PAGE_FOOT, rows.bottom, 0.001f)
+        assertTrue(rows.bottom > up.moonY + up.moonR)
+        // The last row can still be drawn up clear of the moon and of what a finger hits to go back.
+        assertEquals(up.back.y, rows.bottom - up.footRest, 0.001f)
+        // The fade is the moon's own: gone at its rim, whole again well inside the page's left third.
+        assertTrue(up.moonHides > up.moonR && up.moonClears > up.moonHides)
+        assertTrue(up.moonClears <= 364f / 4f, "the fade reaches ${up.moonClears} of 364")
+        // Right of what a finger hits to go back, the row is the row's own to press.
+        assertTrue(rows.right - up.back.right > 0.75f * rows.w)
+        val side = Doors.page(true, 756f, 340f)
+        assertEquals(0f, side.footRest)
+        assertEquals(0f, side.moonClears)
+        val glass = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/SettingsGlass.kt").readText()
+        assertTrue("if (page.footRest > 0f) Spacer(Modifier.height(page.footRest.dp))" in glass)
+        assertTrue("blendMode = BlendMode.DstOut," in glass)
+    }
+
     @Test fun theFadersKeyBringsBackTheDoorHeLeftAndOnlyTheMoonLeadsBackToTheTwelve() {
         assertNull(Doors.reopens(null), "nothing was open: the twelve doors")
         for (d in SettingsDoor.entries) assertSame(d, Doors.reopens(d))

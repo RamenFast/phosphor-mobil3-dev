@@ -522,8 +522,26 @@ internal fun DoorPage(
                                     0f to Color.Black, 1f to Color.Transparent, startY = size.height - reach, endY = size.height,
                                 )
                                 val head = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = reach)
+                                // Upright the rows pass beside the moon: they fade only round it, and
+                                // everything to its right stays to be read and pressed.
+                                val moonAt = Offset((page.moonX - box.x) * density, (page.moonY - box.y) * density)
+                                val moonReach = page.moonClears * density
+                                val moon = if (moonReach > 0f) {
+                                    Brush.radialGradient(
+                                        0f to Color.Black, page.moonHides / page.moonClears to Color.Black, 1f to Color.Transparent,
+                                        center = moonAt, radius = moonReach,
+                                    )
+                                } else {
+                                    null
+                                }
                                 onDrawWithContent {
                                     drawContent()
+                                    if (moon != null) {
+                                        drawRect(
+                                            moon, Offset(0f, moonAt.y - moonReach), Size(moonAt.x + moonReach, 2f * moonReach),
+                                            blendMode = BlendMode.DstOut,
+                                        )
+                                    }
                                     if (scroll.canScrollForward) {
                                         drawRect(foot, Offset(0f, size.height - reach), Size(size.width, reach), blendMode = BlendMode.DstIn)
                                     }
@@ -545,11 +563,13 @@ internal fun DoorPage(
                                 }
                             }
                         }
+                        // Under the last row, so it can be drawn up clear of the moon.
+                        if (page.footRest > 0f) Spacer(Modifier.height(page.footRest.dp))
                     }
-                    // Upright the rows end over the moon's band, sometimes exactly between two groups,
-                    // where a fade has nothing to fade. The band beside the moon says it with an arrow.
+                    // Upright the rows can end at the pane's foot exactly between two groups, where a
+                    // fade has nothing to fade. The strip under them says it with an arrow.
                     if (!wide && scroll.canScrollForward) {
-                        MoreBelow(p, Modifier.offset(box.x.dp, (box.bottom + 6f).dp).size(box.w.dp, 14.dp).then(lit(PAGE_HEAD_ROW)))
+                        MoreBelow(p, Modifier.offset(box.x.dp, (box.bottom - 4f).dp).size(box.w.dp, 14.dp).then(lit(PAGE_HEAD_ROW)))
                     }
                 }
             }

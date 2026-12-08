@@ -55,6 +55,11 @@ internal class DoorPagePlan(
     /** What a finger can hit to go back: the moon and a margin round it. */
     val back: BarBox,
     val columns: List<BarBox>,
+    /** Upright, under the last row: what lets it be drawn up clear of the moon. Sideways none. */
+    val footRest: Float = 0f,
+    /** From the moon's middle: rows are gone inside the first, and whole again at the second. */
+    val moonHides: Float = 0f,
+    val moonClears: Float = 0f,
 )
 
 internal object Doors {
@@ -83,6 +88,11 @@ internal object Doors {
     const val SIDE_MOON_DROP = 8f
     const val MOON_REACH = 12f
     const val MOON_SKIRT = 8f
+    /** A row passing the moon is gone this far past its rim, and whole again this far past it. */
+    const val MOON_HIDES = 4f
+    const val MOON_CLEARS = 30f
+    /** Upright the rows run down to this far above the pane's foot. */
+    const val UP_PAGE_FOOT = 10f
 
     const val UP_PAGE_LEFT = 16f
     /** Sideways the rows start clear of the moon. */
@@ -142,12 +152,18 @@ internal object Doors {
             moonY = my,
             moonR = r,
             back = BarBox(0f, my - r - MOON_SKIRT, r + MOON_REACH, 2f * r + 2f * MOON_SKIRT),
-            // Upright the rows end where the moon begins: a long page scrolls above it, and nothing
-            // rests half under it (TRACE's note did, on Ben's phone, 2026-12-05). Sideways the
-            // columns start clear of the moon and run the pane's whole height.
+            // Upright the rows run to the pane's foot and pass beside the moon, fading only where
+            // they come close to it (Ben, 2026-12-08: "it can just fade that stuff that's really
+            // close to it, and still let the person interact / see what's to the right of it").
+            // Nothing rests half under it (TRACE's note did, on Ben's phone, 2026-12-05): the foot
+            // rest lets the last row be drawn up clear of it. Sideways the columns start clear of
+            // the moon and run the pane's whole height.
             columns = List(n) {
-                BarBox(x0 + it * (columnW + PAGE_COLUMN_GAP), top, columnW, (if (wide) heightDp else my - r - MOON_SKIRT) - top)
+                BarBox(x0 + it * (columnW + PAGE_COLUMN_GAP), top, columnW, (if (wide) heightDp else heightDp - UP_PAGE_FOOT) - top)
             },
+            footRest = if (wide) 0f else (heightDp - UP_PAGE_FOOT) - (my - r - MOON_SKIRT),
+            moonHides = if (wide) 0f else r + MOON_HIDES,
+            moonClears = if (wide) 0f else r + MOON_CLEARS,
         )
     }
 

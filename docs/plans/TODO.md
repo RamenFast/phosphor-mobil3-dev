@@ -19,7 +19,7 @@ Ben, 12-08:
       held sideways it folds at TOUCHING THE SCOPE, `6d97d0f`.
 - [x] Its links answer. `1eee16e`: the privacy link points at `PRIVACY.md` on this repo's
       `play-store` branch. All five answered on 2026-12-08. Ben to confirm that choice of page.
-- [ ] Seen on Ben's phone. So far only in the host pictures (`RoomPicturesTest`, `manual-*`).
+- [x] Seen on Ben's phone: installed 12-08 14:27, and he read it there himself (his 15:08 note on the back arrow came from inside it).
 
 ## 2. Next: stereo root capture
 
