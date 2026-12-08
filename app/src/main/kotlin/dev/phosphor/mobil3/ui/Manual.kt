@@ -151,7 +151,7 @@ private object ManualLinks {
 
 /**
  * HELP's rows, top to bottom, and [foot] as the last of them. The beasts stand under the tube once it
- * has been tapped five times.
+ * has been tapped five times. A [PageFold] stands ahead of TOUCHING THE SCOPE.
  */
 internal fun manualRows(
     pen: ManualPen, bestiaryFound: Boolean, onBestiaryFound: () -> Unit, onOpenLink: (String) -> Unit,
@@ -207,6 +207,8 @@ internal fun manualRows(
     }
     row { DieEntry("A DIE", "tap to arm it: it rolls now, and again on every track. Tap again and the last roll stays.", pen) }
 
+    // Sideways the page opens like a book: what the scope shows on the left, what a hand does on the right.
+    rows += PageFold
     row { ManualHead("TOUCHING THE SCOPE", pen) }
     row { TapEntry("TAP", "calls the bar, and sends it away.", pen) }
     row { DoorEntry(SettingsDoor.CONTROLS, "DOUBLE TAP", "plays and pauses, while DOUBLE TAP PLAYBACK is on.", pen) }

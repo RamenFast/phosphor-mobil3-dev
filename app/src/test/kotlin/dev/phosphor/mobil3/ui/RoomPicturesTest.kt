@@ -213,7 +213,16 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
         compose.onAllNodes(column).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_300f) }
         settle()
         picture("manual-down")
+        // Sideways the page folds ahead of TOUCHING THE SCOPE: the second half is the other column.
+        val hand = hasScrollAction() and hasAnyDescendant(hasText("TOUCHING THE SCOPE"))
+        compose.onAllNodes(hand).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_400f) }
+        settle()
+        picture("manual-hand")
+        compose.onAllNodes(hand).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_000f) }
+        settle()
+        picture("manual-playing")
         compose.onAllNodes(column).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 9_000f) }
+        compose.onAllNodes(hand).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 9_000f) }
         settle()
         picture("manual-foot")
     }

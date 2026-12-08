@@ -462,10 +462,16 @@ private const val MORE_FADE = 30f
 private const val PAGE_HEAD_ROW = -2
 
 /**
+ * Where a page's second column begins, for a page that reads in order: a row of no height, set in the
+ * list just ahead of the row that should lead the right-hand column. Upright it shows nothing.
+ */
+internal val PageFold: @Composable () -> Unit = {}
+
+/**
  * An open door's page: its name and what it holds, its rows in the page's columns, and the
  * half-moon back. It stands as tall as the pane it is given (the mock measures the moon from
  * the pane's own foot), or as tall as the twelve where nothing bounds it. Sideways the rows are
- * dealt over two columns.
+ * dealt over two columns: at the page's [PageFold] where it names one, else half and half.
  */
 @Composable
 internal fun DoorPage(
@@ -501,7 +507,8 @@ internal fun DoorPage(
                         roomCream(0.95f), quiet = false,
                     )
                 }
-                val cut = if (page.columns.size > 1) (rows.size + 1) / 2 else rows.size
+                val fold = rows.indexOf(PageFold)
+                val cut = if (page.columns.size > 1) (if (fold >= 0) fold else (rows.size + 1) / 2) else rows.size
                 page.columns.forEachIndexed { i, box ->
                     val scroll = rememberScrollState()
                     Column(
