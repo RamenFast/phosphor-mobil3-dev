@@ -13,9 +13,13 @@ Ben, 12-08:
 > priority with that, and keep it pretty (maybe include a couple symbols here and there) as
 > examples and things like that.
 
-- [ ] The manual wears the app's theme. It is the last sheet in the old look.
-- [ ] Short sections, a few of the app's own marks drawn beside what they explain.
-- [ ] Its links answer. The privacy link points at a page that does not exist yet.
+- [x] The manual wears the app's theme. `1eee16e`: it is HELP's own page on the settings glass,
+      and the old sheet is gone.
+- [x] Short sections, a few of the app's own marks drawn beside what they explain. `1eee16e`;
+      held sideways it folds at TOUCHING THE SCOPE, `6d97d0f`.
+- [x] Its links answer. `1eee16e`: the privacy link points at `PRIVACY.md` on this repo's
+      `play-store` branch. All five answered on 2026-12-08. Ben to confirm that choice of page.
+- [ ] Seen on Ben's phone. So far only in the host pictures (`RoomPicturesTest`, `manual-*`).
 
 ## 2. Next: stereo root capture
 
@@ -41,6 +45,9 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       toggle to that space would make sense. Maybe a long hold on something."
 - [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
 - [ ] The scope mirrored on a bar. An idea, not designed.
+- [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
+      `PhosphorScreen.kt`, and `SheetHost()` in `Sheets.kt`. Three tests read its source; take
+      it out together with their pins.
 
 ## 4. The money call: undecided
 
