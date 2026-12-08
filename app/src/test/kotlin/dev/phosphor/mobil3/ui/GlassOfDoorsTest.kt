@@ -194,7 +194,8 @@ class GlassOfDoorsTest {
         val sheet = sheets.substringAfter("fun SettingsRoom(").substringBefore("interface SheetActions")
         val homes = sheet.substringAfter("val rows: List<@Composable () -> Unit> = when (open) {").substringBefore("if (open == null)")
         for (door in SettingsDoor.entries) {
-            assertEquals(1, Regex("SettingsDoor\\.${door.name} -> listOf\\(").findAll(homes).count(), "${door.name} has one page")
+            // HELP's page is the manual's rows (ui/Manual.kt) with the sticker as their foot, since 2026-12-08.
+            assertEquals(1, Regex("SettingsDoor\\.${door.name} -> (?:listOf|manualRows)\\(").findAll(homes).count(), "${door.name} has one page")
         }
         val pieces = Regex("""\n        val (\w+): @Composable \(\) -> Unit = \{""").findAll(sheet).map { it.groupValues[1] }.toList()
         assertEquals(24, pieces.size, "the rows of the old sheet, cut where the doors divide them, the camera's two keys, SCREEN's note, and LOOK's four")

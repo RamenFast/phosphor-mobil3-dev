@@ -60,7 +60,7 @@ class RootPlateTest {
     }
 
     @Test fun theManualTellsOfTheSwitchAndHoldsNoKeyForIt() {
-        val manual = ui("ManualSheet.kt")
+        val manual = ui("Manual.kt")
         for (gone in listOf("onRootCapture", "onRootManager", "rootDisclosure", "CHECK AUTHORIZATION")) {
             assertFalse(gone in manual, gone)
         }

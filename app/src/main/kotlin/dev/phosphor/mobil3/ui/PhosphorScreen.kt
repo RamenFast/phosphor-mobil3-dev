@@ -256,7 +256,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val barLink = remember { BarLink() }
     // The manual is the one sheet left, and it takes the glass whole: a key's room steps out for it.
     LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }
-    var manualFromRoom by remember { mutableStateOf(KeyRoom.NONE) } // the key's room MANUAL returns to
     var settingsPullActive by remember { mutableStateOf(false) }
     var bottomEdgePullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
@@ -364,7 +363,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 actions.setUiPlacementLocked(locked)
             override fun setRoom(room: Palette) = actions.setRoom(room)
             override fun openLight() { }
-            override fun openManual() { }
+            override fun markBestiaryFound() = actions.markBestiaryFound()
             override fun openLink(url: String) = actions.openLink(url)
             override fun openFolder() = actions.openFolder()
             override fun jumpToQueue(index: Int) = actions.jumpToQueue(index)
@@ -633,7 +632,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                             consoleVisible = true
                             keyRoom = KeyRoom.FACE_LIGHT
                         },
-                        openManual = { manualFromRoom = KeyRoom.SETTINGS; sheet = Sheet.MANUAL },
                     ),
                     glass = settingsGlass,
                     focusValue = focusValue,
@@ -690,7 +688,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 ),
             )
 
-            // Layer 2: the manual, the one sheet. Under UI PLACEMENT lock a sideways-held phone
+            // Layer 2: the sheets. None is left: the manual was the last, and it is HELP's page on the
+            // settings glass now (ui/Manual.kt). Under UI PLACEMENT lock a sideways-held phone
             // presents the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —
             // which is exactly the landscape layout (Ben: "portrait view again instead
             // of the side view"). The upright primitive re-measures with swapped
@@ -706,20 +705,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
                 Box(Modifier.uprightRotate(sheetQuadrant)) {
                     when (sheet) {
-                Sheet.MANUAL -> ManualSheet(
-                    p, reduced,
-                    bestiaryFound = state.bestiaryFound,
-                    onBestiaryFound = { actions.markBestiaryFound() },
-                    onOpenLink = { actions.openLink(it) },
-                ) {
-                    sheet = Sheet.NONE
-                    // The manual hands back to the key's room it was opened from, bar up.
-                    if (manualFromRoom != KeyRoom.NONE) {
-                        consoleVisible = true
-                        keyRoom = manualFromRoom
-                        manualFromRoom = KeyRoom.NONE
-                    }
-                }
                 Sheet.NONE -> {}
                     }
                 }
@@ -731,15 +716,13 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     }
 }
 
-// Route the settings sheet's room/light/manual links back into the sheet state machine.
+// Route the settings glass's light link back into the sheet state machine.
 private fun SheetActions.withSheetRouting(
     openLight: () -> Unit = {},
-    openManual: () -> Unit = {},
 ): SheetActions {
     val base = this
     return object : SheetActions by base {
         override fun openLight() = openLight()
-        override fun openManual() = openManual()
     }
 }
 

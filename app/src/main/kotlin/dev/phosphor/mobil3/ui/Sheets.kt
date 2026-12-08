@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
 import kotlin.math.roundToInt
 
-enum class Sheet { NONE, MANUAL }
+enum class Sheet { NONE }
 
 private fun sheetCurlProgress(
     fillFraction: Float,
@@ -824,15 +824,9 @@ internal fun SettingsRoom(
                 )
             }
         }
-        val help: @Composable () -> Unit = {
-            GlassNote(
-                "Phosphor draws sound as light — a CRT oscilloscope in your pocket, " +
-                    "sample-locked to what you hear. GPL-3.0. The beam remembers.",
-                p,
-            )
-            GlassKey("manual · how it all works", p, glyph = SettingsGlyph.About, leads = true) {
-                actions.openManual()
-            }
+        // HELP is the manual itself (ui/Manual.kt), entry by entry, and the sticker under it.
+        val manualPen = remember(p, beam, clock, link, reduced) { ManualPen(p, beam, clock, link, reduced) }
+        val sticker: @Composable () -> Unit = {
             // The bench keeps a service stamp: the REAL date the knobs were last
             // saved (Annotated rooms only — a calibration sticker, typeset).
             if (LocalRoomStyle.current.designators && state.calDate.isNotBlank()) {
@@ -862,7 +856,9 @@ internal fun SettingsRoom(
             SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookLight)
             SettingsDoor.CAMERA -> listOf(camera)
             SettingsDoor.BACKUP -> listOf(backup)
-            SettingsDoor.HELP -> listOf(help)
+            SettingsDoor.HELP -> manualRows(
+                manualPen, state.bestiaryFound, { actions.markBestiaryFound() }, { actions.openLink(it) }, sticker,
+            )
         }
         if (open == null) {
             // On a glass too short for the twelve, the room's own scroll carries them.
@@ -918,7 +914,7 @@ interface SheetActions {
     fun setHudMode(mode: Int)
     fun setRoom(room: Palette)
     fun openLight()
-    fun openManual()
+    fun markBestiaryFound()
     fun openLink(url: String)
     fun openFolder()
 }

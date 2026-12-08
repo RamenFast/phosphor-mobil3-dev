@@ -204,6 +204,28 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
         picture("look-foot")
     }
 
+    @Test
+    fun theManualFurtherDown() {
+        show(benState())
+        key("Settings")
+        key(SettingsDoor.HELP.title + ", " + SettingsDoor.HELP.holds)
+        val column = hasScrollAction() and hasAnyDescendant(hasText("READING THE SCOPE"))
+        compose.onAllNodes(column).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_300f) }
+        settle()
+        picture("manual-down")
+        compose.onAllNodes(column).onLast().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 9_000f) }
+        settle()
+        picture("manual-foot")
+    }
+
+    @Test
+    fun theManualWithTheBeastsFound() {
+        show(benState().apply { bestiaryFound = true })
+        key("Settings")
+        key(SettingsDoor.HELP.title + ", " + SettingsDoor.HELP.holds)
+        picture("manual-beasts")
+    }
+
     private fun show(state: ScopeUiState, level: (() -> Float)? = null) {
         state.rotationPresentation = held
         compose.mainClock.autoAdvance = false

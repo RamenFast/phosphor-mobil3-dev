@@ -3,6 +3,7 @@ package dev.phosphor.mobil3.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -737,4 +738,24 @@ private fun RootDisclosure(
             WordPlate("NOT NOW", "Not now", false, frame, rp.accent, Modifier.weight(1f), onClose)
         }
     }
+}
+
+// One card of the built-in viewer: title + address, taps open the user's own browser.
+@Composable
+fun LinkCard(title: String, address: String, p: Palette, onOpen: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .border(Dim.hairline, p.line)
+            .clickable { onOpen() }
+            .padding(horizontal = Dim.rowPad, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Mono(title, p.ink, Type.data)
+            Mono(address, p.muted, Type.dataXs)
+        }
+        Mono("open ↗", p.accent, Type.dataXs)
+    }
+    Spacer(Modifier.height(6.dp))
 }

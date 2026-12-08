@@ -68,8 +68,9 @@ class KeyRoomPolicyTest {
         assertTrue("LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }" in screen)
         assertTrue("onSettings = { if (keyRoom == KeyRoom.SETTINGS) keyRoomClose++ else keyRoom = KeyRoom.SETTINGS }" in screen)
         // SOURCE left the sheets when the tower key got its room; ROOM left when its tiles went behind the LOOK door;
-        // SETTINGS left when the faders key got its room (Ben, 2026-12-05: the mock's look, honestly). The manual stays.
-        assertEquals(listOf("NONE", "MANUAL"), Sheet.entries.map { it.name })
+        // SETTINGS left when the faders key got its room (Ben, 2026-12-05: the mock's look, honestly). The manual left last, when it became
+        // HELP's page on that glass (Ben, 2026-12-08: "getting the theme working is #1 priority with that").
+        assertEquals(listOf("NONE"), Sheet.entries.map { it.name })
         assertEquals(listOf("NONE", "FACE_LIGHT", "SOURCE", "SETTINGS"), KeyRoom.entries.map { it.name })
     }
 
