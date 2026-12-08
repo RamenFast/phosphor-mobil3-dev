@@ -1406,6 +1406,24 @@ What stands at `fae818a`:
   playing.
 - Picture: `tower-files-chosen`; `tower-queue` shows OPEN FOLDER lit.
 
+Ben's notes the next evening, 2026-12-07, with the plates on his phone ("They do love <3"), and
+what `4aa48fb` did with each:
+
+- "when they show the Ui doesn't give them room and it cuts off the root indicator/toggle": the
+  pane's height did not count the row the file plates add. The room reports it now.
+- "the icons inside of everything playing aren't evenly spaced": note, clef and cone stand with
+  6 dp of glass between one's ink and the next.
+- "the local files direct and the open folder could have those three lines to the right of them
+  taken off/out aswell. A file and a folder are pretty self explanitory on their own I feel":
+  the folder is drawn alone, on the card and on the plate.
+- "The root functionality seems broken, this will ofc probably be worked on in our next pass":
+  it is the refusal above; the stereo pass replaces the helper.
+- On the main bar: "the spacing on the left seems a bit narrow compared to the right. The
+  settings is farther away than on the left side. Could you fix this? Maybe move the settings a
+  bit closer to match": upright, the faders' key stands 1.8 dp from the plate's right edge
+  (`BarLayout.UP_TRAIL`; it was 11), so its ink and the TV's are the same 15 px from the frame
+  on the 1080-wide host picture.
+
 ## Later: clips for sharing
 
 Ben, 2026-12-01 14:01:
