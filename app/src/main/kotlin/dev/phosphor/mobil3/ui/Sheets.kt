@@ -773,9 +773,9 @@ internal fun SettingsRoom(
             )
             }
         }
-        // The interface's own dress, every value showing (design mock 5 drew five choices). CORNERS is cut: it
-        // reached the manual's card and nothing else (Ben, 2026-12-05: "cut it, especially since it doesn't
-        // work. Clean up that room a bit"). The beam's colour keeps its place in the TV key's room.
+        // The LOOK door: the theme, and the way to the beam's colour. FEEL, MOTION and LABELS are gone, and the
+        // paragraph that explained them (Ben, 2026-12-08: "simplify theme selection to blossom and blossom
+        // light? Remove Feel, motion, labels"). CORNERS went on 2026-12-05.
         val lookRoom: @Composable () -> Unit = {
             // One theme is drawn, and its chip is lit. A theme named and not drawn yet stands beside it dashed.
             GlassChoice(
@@ -785,32 +785,10 @@ internal fun SettingsRoom(
                 actions.setRoom(Rooms[it])
             }
         }
-        val lookFeel: @Composable () -> Unit = {
-            val ov = state.styleOverride
-            GlassChoice("FEEL", StyleChoices.feel.map(StyleChoices::feelWord), StyleChoices.feel.indexOf(ov.character), p) {
-                state.styleOverride = state.styleOverride.copy(character = StyleChoices.feel[it])
-            }
-            GlassChoice("MOTION", StyleChoices.motion.map(StyleChoices::motionWord), StyleChoices.motion.indexOf(ov.motion), p) {
-                state.styleOverride = state.styleOverride.copy(motion = StyleChoices.motion[it])
-            }
-        }
-        val lookTrim: @Composable () -> Unit = {
-            val ov = state.styleOverride
-            GlassChoice("LABELS", StyleChoices.labels.map(StyleChoices::labelsWord), StyleChoices.labels.indexOf(ov.designators), p) {
-                state.styleOverride = state.styleOverride.copy(designators = StyleChoices.labels[it])
-            }
-        }
         val lookLight: @Composable () -> Unit = {
             GlassKey("light · beam color", p, glyph = SettingsGlyph.BeamColor, leads = true) {
                 actions.openLight()
             }
-            // What each choice reaches now that the bar and the rooms are drawn one way (2026-12-05).
-            GlassNote(
-                "FEEL sets how things move, the bar's see-through and the notes' type. MOTION and LABELS " +
-                    "override it: LABELS writes part numbers on the bar's keys. match follows FEEL, or the " +
-                    "theme where FEEL matches too. Blossom Light is not drawn yet.",
-                p,
-            )
         }
 
         val backup: @Composable () -> Unit = {
@@ -858,7 +836,7 @@ internal fun SettingsRoom(
             SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
             SettingsDoor.AWAY -> listOf(pip, linger)
             SettingsDoor.RATE -> listOf(frameRate, beamRate)
-            SettingsDoor.LOOK -> listOf(lookRoom, lookFeel, lookTrim, lookLight)
+            SettingsDoor.LOOK -> listOf(lookRoom, lookLight)
             SettingsDoor.CAMERA -> listOf(camera)
             SettingsDoor.BACKUP -> listOf(backup)
             SettingsDoor.HELP -> manualRows(

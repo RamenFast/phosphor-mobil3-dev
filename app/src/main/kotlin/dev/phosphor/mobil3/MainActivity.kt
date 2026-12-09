@@ -1072,13 +1072,12 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("ui_placement_locked", uiPlacementLockState)
             putBoolean("ui_locked_landscape", lockedUiLandscape)
             putBoolean("amoled_seen", ui.amoledCaptionSeen)
-            putInt("ov_char", ui.styleOverride.character?.ordinal ?: -1)
-            putInt("ov_motion", ui.styleOverride.motion?.ordinal ?: -1)
-            // CORNERS left the LOOK door on 2026-12-05; what an older build stored for it goes with it.
+            // CORNERS left the LOOK door on 2026-12-05, FEEL, MOTION and LABELS on 2026-12-08; what an older
+            // build stored for them goes with them.
             remove("ov_radius")
-            putInt("ov_desig", when (ui.styleOverride.designators) {
-                null -> -1; true -> 1; false -> 0
-            })
+            remove("ov_char")
+            remove("ov_motion")
+            remove("ov_desig")
         }
         runtimePrefs().edit {
             putString("random_track_title", lastRandomTrackTitle)
@@ -1190,15 +1189,6 @@ class MainActivity : ComponentActivity(), ScopeActions {
         )
         ui.calDate = runtimePrefs().getString("cal_date", "") ?: ""
         ui.amoledCaptionSeen = p.getBoolean("amoled_seen", false)
-        ui.styleOverride = dev.phosphor.mobil3.ui.StyleOverride(
-            character = p.getInt("ov_char", -1).takeIf { it >= 0 }
-                ?.let { dev.phosphor.mobil3.ui.ChromeCharacter.entries.getOrNull(it) },
-            motion = p.getInt("ov_motion", -1).takeIf { it >= 0 }
-                ?.let { dev.phosphor.mobil3.ui.MotionFeel.entries.getOrNull(it) },
-            designators = when (p.getInt("ov_desig", -1)) {
-                1 -> true; 0 -> false; else -> null
-            },
-        )
         dev.phosphor.mobil3.ui.paletteById(p.getString("room", null) ?: dev.phosphor.mobil3.ui.Blossom.id)
             .let { baseRoom = it; ui.room = it }
         // Restore the custom beam only after validating all nine RGB components.

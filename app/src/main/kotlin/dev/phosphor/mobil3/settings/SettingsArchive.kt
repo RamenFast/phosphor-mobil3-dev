@@ -104,9 +104,6 @@ object SettingsArchive {
         "ui_locked_orientation" to intRange(-1, 14),
         "amoled_seen" to Spec(Kind.BOOLEAN),
         "bestiary_found" to Spec(Kind.BOOLEAN),
-        "ov_char" to intRange(-1, 3),
-        "ov_motion" to intRange(-1, 3),
-        "ov_desig" to intRange(-1, 1),
         "custom_count" to intRange(0, 3),
         "custom_rgb" to string(512) { text ->
             val values = text.split(',').map { it.toFloatOrNull() }

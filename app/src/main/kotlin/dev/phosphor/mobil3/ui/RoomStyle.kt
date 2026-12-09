@@ -5,8 +5,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// A room's style: control character, motion, density, and panel treatment. FEEL in the LOOK door picks one of
-// the four below over the room's own.
+// A room's style: control character, motion, density, and panel treatment. Each theme wears its own; nothing
+// the user stores changes it.
 
 enum class ChromeCharacter {
     /** Carved stone — bevels, catch-light, dimensional importance (the reference). */
@@ -80,50 +80,3 @@ val Palette.style: RoomStyle
 
 /** Provided at the PhosphorScreen root from the DISPLAYED room (crossfade-aware). */
 val LocalRoomStyle = compositionLocalOf { CarvedStyle }
-
-// FEEL selects its coupled defaults. Explicit controls win. Null follows that base.
-@Immutable
-data class StyleOverride(
-    val character: ChromeCharacter? = null,
-    val motion: MotionFeel? = null,
-    val designators: Boolean? = null,
-)
-
-fun RoomStyle.overridden(o: StyleOverride): RoomStyle {
-    val base = when (o.character) {
-        ChromeCharacter.Carved -> CarvedStyle
-        ChromeCharacter.Engraved -> VoidStyle
-        ChromeCharacter.Annotated -> BenchStyle
-        ChromeCharacter.Glass -> GlassStyle
-        null -> this
-    }
-    return base.copy(
-        motion = o.motion ?: base.motion,
-        durationScale = when (o.motion) {
-            MotionFeel.Cut -> VoidStyle.durationScale
-            null -> base.durationScale
-            else -> CarvedStyle.durationScale
-        },
-        designators = o.designators ?: base.designators,
-    )
-}
-
-/**
- * What the LOOK door offers for each override, and the word each value goes by. The first
- * of each is null, "match": follow FEEL, or the room where FEEL matches too.
- */
-object StyleChoices {
-    val feel: List<ChromeCharacter?> = listOf(null) + ChromeCharacter.entries
-    val motion: List<MotionFeel?> = listOf(null) + MotionFeel.entries
-    val labels: List<Boolean?> = listOf(null, true, false)
-
-    const val MATCH = "match"
-
-    fun feelWord(value: ChromeCharacter?): String = value?.name?.lowercase() ?: MATCH
-    fun motionWord(value: MotionFeel?): String = value?.name?.lowercase() ?: MATCH
-    fun labelsWord(value: Boolean?): String = when (value) {
-        null -> MATCH
-        true -> "part-nos"
-        false -> "plain"
-    }
-}

@@ -191,7 +191,7 @@ class GlassOfDoorsTest {
             assertEquals(1, Regex("SettingsDoor\\.${door.name} -> (?:listOf|manualRows)\\(").findAll(homes).count(), "${door.name} has one page")
         }
         val pieces = Regex("""\n        val (\w+): @Composable \(\) -> Unit = \{""").findAll(sheet).map { it.groupValues[1] }.toList()
-        assertEquals(24, pieces.size, "the rows of the old sheet, cut where the doors divide them, the camera's two keys, SCREEN's note, and LOOK's four")
+        assertEquals(22, pieces.size, "the rows of the old sheet, cut where the doors divide them, the camera's two keys, SCREEN's note, and LOOK's two")
         for (piece in pieces) {
             assertEquals(1, Regex("[(, ]$piece[,)]").findAll(homes).count(), "$piece stands behind one door")
         }

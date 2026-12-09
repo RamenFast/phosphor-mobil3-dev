@@ -1482,3 +1482,19 @@ right for an instrument."
   opening no longer restarts the trail.
 - `ScopeStaysTest` holds the rule.
 - Seen on the S25 12-08 16:29: SOURCE open, the figure centred on the whole glass behind it.
+
+## 2026-12-08: LOOK holds the theme and nothing else
+
+Ben, 2026-12-08: "Could we simplify theme selection to blossom and blossom light? Remove Feel,
+motion, labels, and please remove the text at the bottom talking about these outdated settings".
+
+- The LOOK door is two rows: THEME (Blossom lit, Blossom Light dashed until it is drawn) and
+  the `light · beam color` key. FEEL, MOTION, LABELS and their note are out.
+- The engine behind them is out too: `StyleOverride`, `overridden`, `StyleChoices`,
+  `ScopeUiState.styleOverride`. A theme wears its own `RoomStyle` and nothing stored changes it.
+- The stored `ov_char`, `ov_motion`, `ov_desig` are removed at the next save and no longer
+  ride in a settings archive (an older archive's copies are skipped on import).
+- The four styles and `styleSpec` stay: Blossom wears `VoidStyle`, and Blossom Light will need
+  one when it is drawn. Every line above about FEEL, MOTION or LABELS describes the app before
+  this date.
+- `LookDoorTest` holds the rule (it replaces `RoomStyleOverrideTest`).

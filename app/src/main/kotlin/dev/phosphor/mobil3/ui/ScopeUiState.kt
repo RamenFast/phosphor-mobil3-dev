@@ -91,7 +91,6 @@ class ScopeUiState {
     val chromeQuadrant: Int get() = rotationPresentation.chromeQuadrant
     var viewLock by mutableStateOf(false)
     var calDate by mutableStateOf("")
-    var styleOverride by mutableStateOf(StyleOverride())
     var amoledCaptionSeen by mutableStateOf(false)
 var bestiaryFound by mutableStateOf(false)
     /** The deck's sound came from OPEN FOLDER, not OPEN FILE. */
