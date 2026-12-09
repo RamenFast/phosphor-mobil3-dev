@@ -5,6 +5,10 @@ his answer to it. In the order he set. Tick a box with its commit or its evidenc
 
 The dev build is a stable checkpoint as of this date: tag `checkpoint/dev-2026-12-08`.
 
+To pick this up cold: this page is the order, [../dev/STEP-3-ESSENTIALS.md](../dev/STEP-3-ESSENTIALS.md)
+is the record (one dated block a change, newest last), and the calls only Ben can make are
+gathered under "Open with Ben" at the foot.
+
 ## 1. Now: the manual
 
 Ben, 12-08:
@@ -53,7 +57,15 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 
 - [ ] The "grant…" box and the "?" panel's CONTINUE / NOT NOW / CLOSE keys, still in the old
       style. Open question to Ben: one TRACK NAMES bar instead?
-- [ ] Blossom Light is a chip that does nothing. It needs a design.
+- [x] LOOK holds the theme and the beam colour, nothing else. `5053ac5`.
+- [x] A settings page stands as tall as its rows. `39dd3db`.
+- [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
+- [ ] In picture-in-picture the beam's light does not follow the window: the pink runs toward
+      white. Changing it changes the rule that a resize keeps a segment's energy
+      (`BrightnessRetirementTest`). Ben's call.
+- [ ] Blossom Light is a dashed stub in LOOK. It needs a design, or it stays a stub. Ben's call.
+- [ ] Sideways, unseen: the bar with its three stones grey, and the page fit. The app follows
+      tilt, so it needs the phone turned by hand.
 - [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
 - [ ] The scope mirrored on a bar. An idea, not designed.
 - [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
@@ -87,6 +99,21 @@ The full list is [PLAY-STORE-TODO.md](PLAY-STORE-TODO.md): 43 of its 44 boxes ar
 
 ## Later, parked
 
-- [ ] Clips for sharing. Also the store's demo video.
+Ben, 12-08, on what comes after the interface: "the most pressing things would be casting to
+a tv. And then being able to capture things in the scope for sharing with friends".
+
+- [ ] The scope on a TV. Three routes are read and none is built: STEP-3-ESSENTIALS,
+      "Later: the scope on a TV". The second-screen route and clips share one piece, the
+      renderer feeding a second window.
+- [ ] Clips for sharing. Also the store's demo video. STEP-3-ESSENTIALS, "Later: clips for
+      sharing".
 - [ ] A shared view of the trace.
 - [ ] Spotify: its app refuses capture. Their move.
+
+## Open with Ben
+
+- The scope on a TV: which route, and what there is to test on.
+- Picture-in-picture: white-hot as it is, or the light follows the window.
+- Blossom Light: drawn, or left a stub.
+- The "grant…" box: one TRACK NAMES bar instead?
+- Free, or a price.
