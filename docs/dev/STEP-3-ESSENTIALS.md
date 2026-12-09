@@ -1513,3 +1513,11 @@ anything, the rooms inside settings often have deadspace there."
 - `PAGE_FIT_SLACK` (1 dp) keeps a rounded pixel from making a fitted page scroll.
 - Sideways the pane is 282 and stays whole.
 - `DoorsTest.aPageStandsAsTallAsItsRowsAndTheMoonSitsRightUnderTheLastOfThem` holds the rule.
+
+## 2026-12-08: the README shows the app as it is
+
+Ben, 2026-12-08, on a still of the scope: "some github readme/phosphor dev main page material
+right there". The README's two stills were the interface before the glass. Now three, all off
+his S25 the same evening: `scope.png` (the scope alone, bar asleep), `settings-doors.png`,
+`source-room.png`. `source-picker.png` and `settings-sheet.png` are out; `mode-sheet.png` is
+still the old interface and is used nowhere.

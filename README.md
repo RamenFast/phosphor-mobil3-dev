@@ -3,8 +3,9 @@
 Phosphor for Android is a CRT oscilloscope in your pocket. It brings the desktop [phosphor](https://github.com/RamenFast/phosphor) beam engine to a full-screen mobile instrument with local playback, Android playback capture, and microphone input.
 
 <p align="center">
-  <img src="docs/screenshots/source-picker.png" width="45%" alt="Source picker for files, playback capture, and microphone">
-  <img src="docs/screenshots/settings-sheet.png" width="45%" alt="Focus, gain, beam, and glow settings">
+  <img src="docs/screenshots/scope.png" width="30%" alt="A song drawn as one pink line on a black screen">
+  <img src="docs/screenshots/settings-doors.png" width="30%" alt="Settings: twelve doors on a pane of glass, with the scope still drawing behind them">
+  <img src="docs/screenshots/source-room.png" width="30%" alt="Source: the microphone, everything playing on the phone, or local files">
 </p>
 
 ## What it does
