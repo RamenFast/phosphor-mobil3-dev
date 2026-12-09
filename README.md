@@ -10,8 +10,10 @@ Phosphor for Android is a CRT oscilloscope in your pocket. It brings the desktop
 
 ## What it does
 
-- Renders the shared Rust beam engine edge to edge, with 5 scope views and 3 interface rooms.
+- Draws sound with the shared Rust beam engine, edge to edge, in five faces: xy, xy45, wave, ring and spec.
 - Plays selected files or folders as a gapless local queue with Android media controls.
+- Opens an audio file sent from another app's "Open with" list and plays it like a picked one.
+- Reads WAV, FLAC, MP3, MP2, Ogg Vorbis, AAC, ALAC, AIFF and CAF.
 - Converts audio from compatible Android apps into light after the user approves the system playback-capture prompt.
 - Uses the microphone as an optional live source after runtime permission is granted.
 - Supports portrait, landscape, multi-window, and picture-in-picture layouts.
@@ -108,5 +110,5 @@ The release gate verifies the clean mobile and sibling-engine commits, the Ben-c
 - Android 10 compatibility is implemented and lint-clean.
 - Playback capture requests microphone permission before projection consent when required and asks Android for the full display on Android 14 and newer.
 - PC remote streaming was removed from this line. Its code is kept at the tag `archive/remote-streaming-2026-11-13`.
-- The first public release is free. There is no dormant trial or purchase surface.
+- The app has no trial or purchase surface. The source stays here, and a built APK will be on GitHub.
 - A current signed APK/AAB, device compatibility matrix, Play Console evidence, and final on-phone release installation are still pending.

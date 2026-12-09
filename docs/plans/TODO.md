@@ -119,6 +119,19 @@ a tv. And then being able to capture things in the scope for sharing with friend
 - [ ] A shared view of the trace.
 - [ ] Spotify: its app refuses capture. Their move.
 
+Ben, 12-09: "having multiple scopes that can be adjusted to represent different ranges of the
+audio spectrum at the same time." Four ideas from that night, none designed, none built:
+STEP-3-ESSENTIALS, "Later: four ideas for the scope".
+
+- [ ] Several scopes at once, one for each band of the sound. Desktop first; two bands is
+      the smallest try.
+- [ ] Music made for the scope: a table of sounds, each with its own small scope, so a
+      combination is judged by eye and by ear before it is mixed.
+- [ ] A picture that survives real music (the all-pass method). A tool that writes audio
+      files, not a change to the scope.
+- [ ] A shelf of moments worth coming back to, found from the sound's own numbers and
+      reached from the command line.
+
 ## Open with Ben
 
 - The scope on a TV: which route, and what there is to test on.

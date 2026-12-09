@@ -1649,3 +1649,40 @@ Nexus's read, from the source and one look at his phone and network, not tested:
 - Seen 2026-12-08: the S25's wireless display feature is present and switched off; no Cast
   device answered on his home network in a six second listen.
 - Open with Ben: which route, and what he has to test on.
+
+## Later: four ideas for the scope
+
+Ben, 2026-12-09, after a thirty second piece made for the scope (a five-petal figure with a
+voice laid in both channels) played on his phone: "An idea I thought of for the scope later,
+and this is an idea we'd try for the PC version, is having multiple scopes that can be
+adjusted to represent different ranges of the audio spectrum at the same time."
+
+An ideation night: nothing here is designed, measured or built. His words and Nexus's first
+read of each are kept whole on the card
+`~/Nexus/🛠️TheWorkshop/📁Projects/phosphor-mobil3/2026-12-09-scope-ideas/SEED-scope-music-and-many-scopes.html`,
+with the recipe of the piece beside it (`thirty-seconds-recipe/`).
+
+- Several scopes at once, one for each band. Split the sound into bands and give each its own
+  figure, side by side or laid over each other in different colours. The same filter on left
+  and right keeps a band's true shape. Cost, unmeasured: one more beam a band; the phone draws
+  one beam at 120 frames a second, so the desktop is where it starts. Nexus would build this
+  one first, with two bands.
+- Music made for the scope. A sound that is the same in both channels can only move a figure
+  along one diagonal, which is why the voice left the picture readable. The smallest useful
+  tool: a table of sounds, each showing its own small scope.
+- The all-pass method. An all-pass filter keeps every pitch as loud and shifts only its phase,
+  so a song's phases can be slid, band by band and frame by frame, until its picture becomes a
+  wanted drawing. Read from one video's captions (fib0, "what does bad apple actually sound
+  like on a 1960s oscilloscope?"), not tried. It would be a tool that writes audio files.
+- A shelf of moments. Places in songs worth coming back to, found from the sound's own numbers
+  rather than by watching every frame, and reached from the command line.
+
+## 2026-12-09: the README's words follow the app
+
+The README's list of what the app does was from 2026-11-13: "5 scope views and 3 interface
+rooms". The app has five faces (xy, xy45, wave, ring, spec: `Manual.kt`) and one theme
+(`Rooms = listOf(Blossom)`, `Palette.kt`). Now: the five faces by name, Open with, and the nine
+types the deck reads itself. Opus, AMR and AC-3 join that line once such a file has been seen
+playing in the app. "The first public release is free" became "no trial or purchase surface",
+since the price is an open call (TODO.md, section 4). Root capture is not in the README: it is
+declared when its list in TODO.md, section 2, is closed.
