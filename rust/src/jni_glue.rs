@@ -331,6 +331,25 @@ pub extern "system" fn Java_dev_phosphor_mobil3_RootCaptureChecks_nativeSnapshot
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// Debug-only click tap for the capture latency check.
+#[cfg(debug_assertions)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_CaptureLatencyCheck_nativeClickArm(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    crate::click_tap::arm();
+}
+
+#[cfg(debug_assertions)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_CaptureLatencyCheck_nativeClickElapsed(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jlong {
+    crate::click_tap::elapsed()
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_selfTest(
     mut env: JNIEnv,

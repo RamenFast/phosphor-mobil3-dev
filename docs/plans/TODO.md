@@ -39,7 +39,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       one restart, helper up, no crash report, and no second restart on the next open.
 - [ ] Debug receipts (system, none, tone) run on the stereo build. They refuse while a
       player is active, so they have not run yet.
-- [ ] Latency measured, not guessed.
+- [x] Latency measured, not guessed. Root capture reaches the scope about 13 ms after
+      standard capture does. Measured 2026-12-08 on the S25 with the debug action
+      `CAPTURE_LATENCY`: 40 clicks a run, 12 root runs and 7 standard runs. A single run
+      moves about 10 ms either way on both paths.
 - [ ] Smoke test: SoundCloud playing, the scope following in stereo.
 - [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go when the helper lands.
 - [ ] Declared to Play only once it works. If Google says no, it stays in the dev build.

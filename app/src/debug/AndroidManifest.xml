@@ -19,6 +19,7 @@
                 <action android:name="dev.phosphor.mobil3.ROOT_CAPTURE_SYSTEM_TEST" />
                 <action android:name="dev.phosphor.mobil3.ROOT_CAPTURE_NONE_TEST" />
                 <action android:name="dev.phosphor.mobil3.ROOT_CAPTURE_TONE" />
+                <action android:name="dev.phosphor.mobil3.CAPTURE_LATENCY" />
             </intent-filter>
         </receiver>
     </application>

@@ -2,6 +2,8 @@
 //! deck, and sources as the milestones land. Host-testable logic stays cfg-free;
 //! everything JNI lives behind `cfg(target_os = "android")` in `jni_glue`.
 
+#[cfg(any(all(target_os = "android", debug_assertions), test))]
+mod click_tap;
 #[cfg(any(target_os = "android", test))]
 mod deck_activation;
 #[cfg(any(target_os = "android", test))]

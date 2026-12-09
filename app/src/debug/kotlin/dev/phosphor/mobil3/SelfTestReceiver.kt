@@ -18,7 +18,8 @@ class SelfTestReceiver : BroadcastReceiver() {
             action == "dev.phosphor.mobil3.ROOT_STEREO_NONE_TEST" ||
             action == "dev.phosphor.mobil3.ROOT_CAPTURE_SYSTEM_TEST" ||
             action == "dev.phosphor.mobil3.ROOT_CAPTURE_NONE_TEST" ||
-            action == "dev.phosphor.mobil3.ROOT_CAPTURE_TONE"
+            action == "dev.phosphor.mobil3.ROOT_CAPTURE_TONE" ||
+            action == "dev.phosphor.mobil3.CAPTURE_LATENCY"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -36,6 +37,8 @@ class SelfTestReceiver : BroadcastReceiver() {
                     RootCaptureChecks.run(context, allowSystem = false)
                 } else if (intent.action == "dev.phosphor.mobil3.ROOT_CAPTURE_TONE") {
                     RootCaptureChecks.tone(context)
+                } else if (intent.action == "dev.phosphor.mobil3.CAPTURE_LATENCY") {
+                    CaptureLatencyCheck.run(context)
                 } else if (intent.action == "dev.phosphor.mobil3.ROOT_AUDIO_PROBE") {
 
                     RootAudioProbe.run(context)

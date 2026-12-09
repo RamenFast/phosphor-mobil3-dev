@@ -36,6 +36,8 @@ pub static DECK_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Capture/mic ingest (M4): Kotlin AudioRecord pushes ~10 ms interleaved-stereo chunks
 /// into the same ring the deck feeds — one seam, every source.
 pub fn push_capture(samples: &[f32]) {
+    #[cfg(debug_assertions)]
+    crate::click_tap::seen(samples);
     scope_ring().lock().unwrap().push_interleaved(samples);
 }
 
