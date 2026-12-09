@@ -8,15 +8,15 @@ drift: 1
 
 The existing finite helper proved PCM feasibility. R01 now connects that helper to the existing instrument, source retirement, and hidden bestiary. Acceptance requires actual streaming, cleanup, recovery, and UI checks. A build does not establish acceptance.
 
-Ben clarified at04:17:59 UTC that true audio from any app, specifically SoundCloud, is the point of R01. The16kHz mono path below remains a limited, testable checkpoint. It does not lower that goal. SoundCloud support is unmeasured, not known blocked. Investigate fuller-fidelity paths and actual opt-out behavior within the read-only system/vendor/boot/vbmeta boundary before closing R01. Preserve this protocol's exact format until a separately specified and verified replacement exists.
+Ben clarified at04:17:59 UTC that true audio from any app, specifically SoundCloud, is the point of R01. The16kHz mono path was a limited, testable checkpoint. It did not lower that goal. SoundCloud support is unmeasured, not known blocked. Investigate fuller-fidelity paths and actual opt-out behavior within the read-only system/vendor/boot/vbmeta boundary before closing R01. That replacement now exists: the protocol below is48kHz stereo.
 
-At04:21:19 Ben made original stereo a requirement and SoundCloud the smoke test. He reports SoundCloud is silent under standard capture while Spotify already works. kHz fidelity matters and should ideally follow the chosen setting. Existing `BeamRates` selects48/96/192kHz reconstruction over fixed48kHz input, not actual capture rate. A replacement must preserve independent channels, identify actual capture/transport/reconstruction rates, and never claim reconstructed samples restore missing source bandwidth. This limited mono protocol cannot satisfy that acceptance.
+At04:21:19 Ben made original stereo a requirement and SoundCloud the smoke test. He reports SoundCloud is silent under standard capture while Spotify already works. kHz fidelity matters and should ideally follow the chosen setting. Existing `BeamRates` selects48/96/192kHz reconstruction over fixed48kHz input, not actual capture rate. A replacement must preserve independent channels, identify actual capture/transport/reconstruction rates, and never claim reconstructed samples restore missing source bandwidth. The earlier mono protocol could not satisfy that acceptance. The stereo protocol below replaced it on 2026-12-08: independent left and right at48kHz were seen on the S25 scope with Spotify playing. SoundCloud is still unmeasured.
 
 ## Platform and fixed boundary
 
 One debug/release Android product targets API36 with minimum API29. The app remains unprivileged. One installed native PIE owns one fixed ART child per capture session. Authorization-only starts no ART child and captures nothing. No daemon, socket, network, recording, arbitrary executable, path, UID, package, or command interface is added.
 
-The supported provider is KernelSU32525, UAPI2, flags5. The existing Default/inherited profile must be independently established and locally acknowledged before launch. GRANT_ROOT applies its own profile. A post-grant namespace match is a compatibility check, not pregrant proof. Denial directs the user to existing manager authorization and retry. The app never manufactures a prompt, grant, or profile change.
+The supported providers are KernelSU32525, UAPI2 and KernelSU32687, UAPI5, each with flags5. The existing Default/inherited profile must be independently established and locally acknowledged before launch. GRANT_ROOT applies its own profile. A post-grant namespace match is a compatibility check, not pregrant proof. Denial directs the user to existing manager authorization and retry. The app never manufactures a prompt, grant, or profile change.
 
 Preserve sealed no-follow DEX publication, exact digest and build identity, installed-library execution, fd6 class loading, platform classpath validation, root/system JAR UID/GID acceptance, post-grant parent-death rearming, original-UID revocation queries, direct-child-only kill/wait, and terminal-frame drain. Android-managed no_backup stays unchanged, including measured0771 mode. System, vendor, boot/vbmeta, block aliases, and both slots remain read-only.
 
@@ -29,7 +29,7 @@ Use the existing nonportable runtime preference file only:
 | `root_capture_enabled` | Boolean false | Local choice to use root for Everything playing |
 | `root_capture_profile_ack` | Boolean false | User explicitly acknowledged the existing supported Default/inherited profile prerequisite |
 
-Neither key enters SettingsArchive, automatic backup, instrument presets, or imported settings. No authorization or health result persists. Five taps retain the existing bestiary reveal. ROOT CAPTURE appears only there. Initial enablement explains scope, provider/profile support, real existing manager authorization, and 16kHz mono. Confirming writes acknowledgement and starts finite authorization-only. Only genuine authorization success enables the switch. Disabling writes false immediately, cancels pending authorization, and retires any actual root owner before replacement. Healthy capture startup revalidates through GRANT_ROOT without an extra app dialog.
+Neither key enters SettingsArchive, automatic backup, instrument presets, or imported settings. No authorization or health result persists. Five taps retain the existing bestiary reveal. ROOT CAPTURE appears only there. Initial enablement explains scope, provider/profile support, real existing manager authorization, and48kHz stereo. Confirming writes acknowledgement and starts finite authorization-only. Only genuine authorization success enables the switch. Disabling writes false immediately, cancels pending authorization, and retires any actual root owner before replacement. Healthy capture startup revalidates through GRANT_ROOT without an extra app dialog.
 
 Root-off normal startup reads local flags but never stages, executes, or probes the helper. Imports do not execute root code or alter these flags. Root failure remains visible with Retry root, Open root manager, and Use standard capture choices. Standard selection is explicit and uses the unchanged RECORD_AUDIO and MediaProjection consent chain. No automatic fallback exists.
 
@@ -47,7 +47,7 @@ The identity prefix is original UID u32, lowercase build SHA-256 ASCII64, genera
 
 App controls HEARTBEAT1, START2 and STOP3 each carry generation u64. START is legal once after READY. STOP is idempotent. The helper receives only START/STOP. Stale generations, wrong identities, duplicate readiness/results, invalid control states, partial EOF, oversized frames, unknown kinds, and sequence errors retire the session.
 
-PCM kind15 contains identity80, sequence u64 (starts0), sample rate u32=16000, channels u32=1, encoding u32=2 (PCM16), frame count u32 in1..160, and exactly frameCount*2 little-endian PCM bytes. There is one producer. Every accepted block advances sequence exactly once. Zero-valued blocks are valid silence, not proof of authorization failure.
+PCM kind15 contains identity80, sequence u64 (starts0), sample rate u32=48000, channels u32=2, encoding u32=2 (PCM16), frame count u32 in1..480, and exactly frameCount*4 little-endian PCM bytes, interleaved left then right. There is one producer. Every accepted block advances sequence exactly once. Zero-valued blocks are valid silence, not proof of authorization failure.
 
 ## Time, format, and shutdown
 
@@ -57,7 +57,7 @@ The app sends heartbeat every250ms. Native expires the lease after2000ms without
 
 STOP, lease expiry, EOF, revocation, malformed data, helper exit, or output backpressure sends one STOP. Native allows1000ms for helper cleanup, then kills only its still-owned direct child. Reap has a further2000ms bound. No PID is signaled after successful wait. Unproven cleanup latches replacement closed. The app waits at most8s for stop and requires clean helper RESULT plus native reap FINAL and process exit. A killed child is not a successful cleanup receipt. Activity and task callbacks cannot bypass that latch.
 
-Finite feasibility retains five-second capture and aggregate997Hz tone evidence. Controlled product mode lasts at mostfive seconds. Product mode has no absolute session duration. PCM normalization converts each16kHz mono sample to three48kHz float frames, with two identical channels. A causal linear interpolator retains the previous sample across chunks, giving exactly3N frames for N inputs and one-sample causal latency. The UI says `16 kHz mono · duplicated mono`, never stereo recovery.
+Finite feasibility retains five-second capture and aggregate997Hz tone evidence. Controlled product mode lasts at mostfive seconds. Product mode has no absolute session duration. PCM normalization converts each interleaved48kHz stereo PCM16 sample to one float, sample for sample, with no resampling and no added latency. The UI says `48 kHz stereo`.
 
 ## Actual foreground ownership
 
@@ -73,7 +73,7 @@ Root ownership means a live service-owned RootCaptureSession, validated READY/PC
 | Supported real authorization | Native tests, authorization-only output, app UID and provider observations |
 | Variant identity and sealed code | Exact debug/release generated package/build/digest checks and installed ELF readback |
 | Typed stream rejection and lease bounds | Rust/Java/Kotlin tests for framing, generations, sequence, malformed sizes, heartbeat, stop and timeout |
-| Normalization truth | Chunk-split equality, exact3N frame counts, range and duplicated-channel tests |
+| Normalization truth | Sample-for-sample equality on both channels, differing left and right kept, range and size-limit tests |
 | Real root direct startup | UI starts root without RECORD_AUDIO or MediaProjection dialogs and native ring receives live PCM |
 | Honest FGS and rebind | Manifest source/release checks, service dumps and activity recreation with stable owner/helper IDs |
 | Replacement and failures | Stop, root-off, EOF, task removal/linger, revocation, failure and retry with no overlap or silent fallback |
@@ -98,4 +98,4 @@ The debug-only native snapshot reads at most0.5seconds from the existing ring an
 
 Receipts are fixed aggregate JSON files: root-capture-system.json, root-capture-none.json and root-capture-tone.json. Record unchanged local runtime preferences, real AudioTrack start/advancement, original app UID, build identity, generation and cleanup. Physical audibility remains false unless independently measured.
 
-Native FINAL includes `child_started`. False means setup or authorization-only created no ART child. That confirmed no-child result permits retry or explicit standard choice without inventing missing Java cleanup. True requires helper cleanup plus direct-child reap. App parser failure rejects further PCM publication and keeps uncertain cleanup closed.
+Native FINAL includes `child_started`. False means setup or authorization-only created no ART child. That confirmed no-child result permits retry or explicit standard choice without inventing missing Java cleanup. True requires helper cleanup plus direct-child reap. App parser failure rejects further PCM publication and keeps uncertain cleanup closed. One start may heal it: the product session may start while cleanup is uncertain, because a starting helper removes a stale mix, and the uncertain mark clears only when that helper reaches READY and later stops cleanly. `Retry root capture` is that start. Debug probes keep the strict rule and refuse while cleanup is uncertain. A helper whose process has ended never blocks the next start. If root capture is switched off after a helper crash, the stale mix stays registered until a later helper start or an audioserver restart.

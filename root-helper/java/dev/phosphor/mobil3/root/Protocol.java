@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 public final class Protocol {
-    public static final int MAGIC = 0x31524150, MAX = 4096;
+    public static final int MAGIC = 0x31524150, MAX = 4096, RATE = 48000, FRAMES = 480, FINITE = 240000;
     public static final class Frame {
         public final int kind;
         public final byte[] payload;
@@ -64,17 +64,18 @@ public final class Protocol {
             throw new IOException("control_generation");
     }
     public static int readCount(int mode, int block, long frames) {
-        if (block < 0 || frames < 0 || (mode == 3 && frames > 80000)) throw new IllegalArgumentException("finite_read_limit");
-        return mode == 3 ? (int)Math.min(block, 80000 - frames) : block;
+        if (block < 0 || frames < 0 || (mode == 3 && frames > FINITE)) throw new IllegalArgumentException("finite_read_limit");
+        return mode == 3 ? (int)Math.min(block, FINITE - frames) : block;
     }
     public static byte[] progress(byte[] id, long sequence) {
         return ByteBuffer.allocate(88).order(ByteOrder.LITTLE_ENDIAN).put(id).putLong(sequence).array();
     }
-    public static byte[] pcm(byte[] id, long sequence, short[] block, int count) throws IOException {
-        if (id.length != 80 || mode(id) >= 4 || sequence < 0 || count < 1 || count > 160 || count > block.length) throw new IOException("pcm_contract");
-        ByteBuffer b = ByteBuffer.allocate(104 + count*2).order(ByteOrder.LITTLE_ENDIAN).put(id).putLong(sequence)
-            .putInt(16000).putInt(1).putInt(2).putInt(count);
-        for (int i=0;i<count;i++) b.putShort(block[i]);
+    /** One block of interleaved stereo PCM16. The count on the wire is frames. */
+    public static byte[] pcm(byte[] id, long sequence, short[] block, int frames) throws IOException {
+        if (id.length != 80 || mode(id) >= 4 || sequence < 0 || frames < 1 || frames > FRAMES || frames*2 > block.length) throw new IOException("pcm_contract");
+        ByteBuffer b = ByteBuffer.allocate(104 + frames*4).order(ByteOrder.LITTLE_ENDIAN).put(id).putLong(sequence)
+            .putInt(RATE).putInt(2).putInt(2).putInt(frames);
+        for (int i=0;i<frames*2;i++) b.putShort(block[i]);
         return b.array();
     }
     private Protocol() {}

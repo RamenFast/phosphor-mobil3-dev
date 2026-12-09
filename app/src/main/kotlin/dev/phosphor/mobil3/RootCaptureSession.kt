@@ -23,9 +23,10 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
     data class Result(val error: String?, val cleanup: Boolean, val authorized: Boolean = false, val progress: Long = 0)
 
     fun requestStop() { stopRequested = true }
+    /** A retired helper never blocks the next start: the next helper unregisters a mix it left behind. */
     fun awaitStop(): String? = try {
-        val result = completion.get(8, TimeUnit.SECONDS)
-        if (result.cleanup) null else "Root cleanup is unconfirmed. Restart Phosphor only after verifying the helper and policy ended"
+        completion.get(8, TimeUnit.SECONDS)
+        null
     } catch (_: Exception) { "Root helper did not retire within eight seconds. Source replacement is blocked" }
 
     fun run(ready: () -> Unit = {}, samples: (ShortArray, FloatArray) -> Unit = { _, _ -> }, idle: () -> Unit = {}) {
@@ -58,7 +59,7 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
                     11 -> {
                         check(mode != 1 && !gotReady && helper == null && final == null) { "Duplicate or stale root READY" }
                         val data = RootAudioProtocol.helper(frame.second, Process.myUid(), BuildConfig.ROOT_AUDIO_BUILD, generation, mode)
-                        check(data.getString("stage") == "ready" && data.getInt("sample_rate") == 16000 && data.getInt("channels") == 1 && data.getInt("encoding") == 2 && data.getInt("route_flags") == 3) { "Root actual format or render route mismatch" }
+                        check(data.getString("stage") == "ready" && data.getInt("sample_rate") == 48000 && data.getInt("channels") == 2 && data.getInt("encoding") == 2 && data.getInt("route_flags") == 3) { "Root actual format or render route mismatch" }
                         gotReady = true
                         lastProgress = SystemClock.elapsedRealtime()
                         if (!stopRequested) { live = true; ready(); control(if (stopRequested) 3 else 2) } else control(3)
@@ -90,7 +91,7 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
                         if (!stopRequested) {
                             val normalized = normalizer.convert(pcm)
                             samples(pcm, normalized)
-                            frames += pcm.size
+                            frames += pcm.size / 2
                             lastPcmAt = lastProgress
                             idleShown = false
                         }
@@ -109,7 +110,7 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
         }
         try {
             check(mode == 1 || mode == 2 || (BuildConfig.DEBUG && mode == 3)) { "Unsupported fixed product mode" }
-            RootHelperLease.acquire(); lease = true
+            RootHelperLease.acquire(heals = true); lease = true
             check(!stopRequested) { "Root request retired before launch" }
             RootHelperCode.stage(context)
             val executable = File(context.applicationInfo.nativeLibraryDir, "libphosphor_root_launcher.so")
@@ -158,7 +159,7 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
             val authorized = mode == 1 && cleanup && evidence && exit == 0 && final?.optBoolean("authorized") == true && final?.optString("status") == "ok"
             if (failure == null && final?.optString("status") != "ok") failure = final?.optString("error")?.takeIf { it.isNotBlank() } ?: "Root helper ended without a confirmed result"
             if (failure == null && helper?.optString("status") == "error") failure = helper?.optString("error")
-            if (lease) RootHelperLease.release(cleanup)
+            if (lease) RootHelperLease.release(cleanup, healed = gotReady)
             completion.complete(Result(failure, cleanup, authorized, stream.progressSequence))
         }
     }

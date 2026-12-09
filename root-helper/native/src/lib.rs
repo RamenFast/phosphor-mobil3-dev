@@ -69,7 +69,8 @@ pub struct Granted {
     pub padding: [u8; 3],
 }
 pub fn supported(i: &Info) -> bool {
-    i.version == 32525 && i.uapi_version == 2 && i.flags == 5
+    // The two KernelSU builds this was run on. The ioctl numbers are the same in both.
+    matches!((i.version, i.uapi_version), (32525, 2) | (32687, 5)) && i.flags == 5
 }
 pub fn app_uid(u: [u32; 3]) -> bool {
     u[0] == u[1] && u[1] == u[2] && (10000..=19999).contains(&(u[0] % 100000))
@@ -114,6 +115,16 @@ impl Decoder {
         }
         self.buf.extend_from_slice(data);
         Ok(())
+    }
+    /// Bytes the frame in hand still needs: its header first, then its payload. Never zero.
+    pub fn want(&self) -> usize {
+        if self.buf.len() < 12 {
+            return 12 - self.buf.len();
+        }
+        let len = u32::from_le_bytes(self.buf[8..12].try_into().unwrap()) as usize;
+        (len.min(MAX_PAYLOAD) + 12)
+            .saturating_sub(self.buf.len())
+            .max(1)
     }
     pub fn next_frame(&mut self) -> Result<Option<(u32, Vec<u8>)>, &'static str> {
         if self.buf.len() < 12 {
@@ -249,11 +260,11 @@ impl Session {
                 let word = |i| u32::from_le_bytes(pcm[i..i + 4].try_into().unwrap());
                 let count = word(20) as usize;
                 if seq != self.sequence
-                    || word(8) != 16000
-                    || word(12) != 1
+                    || word(8) != 48000
+                    || word(12) != 2
                     || word(16) != 2
-                    || !(1..=160).contains(&count)
-                    || pcm.len() != 24 + count * 2
+                    || !(1..=480).contains(&count)
+                    || pcm.len() != 24 + count * 4
                 {
                     return Err("pcm_sequence_format_count");
                 }
@@ -398,6 +409,23 @@ mod tests {
         );
     }
     #[test]
+    fn decoder_asks_for_one_frame_at_a_time() {
+        let mut d = Decoder::default();
+        let wire = [frame(15, &[7; 2024]).unwrap(), frame(16, &[]).unwrap()].concat();
+        let (mut at, mut kinds) = (0, Vec::new());
+        while at < wire.len() {
+            let n = d.want();
+            assert!(n >= 1 && at + n <= wire.len());
+            d.push(&wire[at..at + n]).unwrap();
+            at += n;
+            if let Some((kind, payload)) = d.next_frame().unwrap() {
+                kinds.push((kind, payload.len(), n));
+            }
+        }
+        assert_eq!(kinds, [(15, 2024, 2024), (16, 0, 12)]);
+        assert_eq!(d.want(), 12);
+    }
+    #[test]
     fn provider_compatibility() {
         let mut i = Info {
             version: 32525,
@@ -406,6 +434,15 @@ mod tests {
             uapi_version: 2,
         };
         assert!(supported(&i));
+        (i.version, i.uapi_version) = (32687, 5);
+        assert!(supported(&i));
+        for (version, uapi_version) in [(32687, 2), (32525, 5), (32688, 5), (32687, 6)] {
+            assert!(!supported(&Info {
+                version,
+                uapi_version,
+                ..i
+            }));
+        }
         for flags in [0, 1, 4, 7, 13] {
             i.flags = flags;
             assert!(!supported(&i));
@@ -566,11 +603,11 @@ mod product_tests {
         [
             id.to_vec(),
             seq.to_le_bytes().to_vec(),
-            16000u32.to_le_bytes().to_vec(),
-            1u32.to_le_bytes().to_vec(),
+            48000u32.to_le_bytes().to_vec(),
+            2u32.to_le_bytes().to_vec(),
             2u32.to_le_bytes().to_vec(),
             count.to_le_bytes().to_vec(),
-            vec![0; count as usize * 2],
+            vec![0; count as usize * 4],
         ]
         .concat()
     }
@@ -629,20 +666,20 @@ mod product_tests {
     #[test]
     fn typed_pcm_rejects_stale_partial_oversize_format_and_sequence() {
         let (mut s, id) = session(2);
-        let good = pcm(&id, 0, 160);
+        let good = pcm(&id, 0, 480);
         s.helper(15, &good, &id, 10).unwrap();
         assert_eq!(s.sequence, 1);
         assert!(s.helper(15, &good, &id, 11).is_err());
         for at in [0, 68, 76, 88, 92, 96, 100] {
             let (mut t, tag) = session(2);
-            let mut bad = pcm(&tag, 0, 160);
+            let mut bad = pcm(&tag, 0, 480);
             bad[at] ^= 1;
             assert!(t.helper(15, &bad, &tag, 12).is_err(), "offset {at}");
         }
         let (mut t, tag) = session(2);
-        let p = pcm(&tag, 0, 160);
+        let p = pcm(&tag, 0, 480);
         assert!(t.helper(15, &p[..p.len() - 1], &tag, 1).is_err());
-        assert!(t.helper(15, &pcm(&tag, 0, 161), &tag, 1).is_err());
+        assert!(t.helper(15, &pcm(&tag, 0, 481), &tag, 1).is_err());
         assert!(t.helper(15, &pcm(&tag, 0, 0), &tag, 1).is_err());
         assert!(t.app(1, &41u64.to_le_bytes(), 2).is_err());
     }

@@ -12,10 +12,10 @@ import org.junit.Test
 class RootCaptureProductTest {
     private val build = "a".repeat(64)
     private fun bytes(size: Int) = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
-    private fun pcm(generation: Long = 7, sequence: Long = 0, rate: Int = 16000, channels: Int = 1, encoding: Int = 2, count: Int = 2) =
-        bytes(104 + count * 2).putInt(10401).put(build.toByteArray()).putLong(generation).putInt(2)
+    private fun pcm(generation: Long = 7, sequence: Long = 0, rate: Int = 48000, channels: Int = 2, encoding: Int = 2, count: Int = 2) =
+        bytes(104 + count * 4).putInt(10401).put(build.toByteArray()).putLong(generation).putInt(2)
             .putLong(sequence).putInt(rate).putInt(channels).putInt(encoding).putInt(count)
-            .apply { repeat(count) { putShort(it.toShort()) } }.array()
+            .apply { repeat(count * 2) { putShort(it.toShort()) } }.array()
     private fun progress(sequence: Long) = bytes(88).putInt(10401).put(build.toByteArray()).putLong(7).putInt(2).putLong(sequence).array()
     private fun source(path: String): String = listOf(File(path), File("app", path)).first { it.isFile }.readText()
     private fun main(name: String) = source("src/main/kotlin/dev/phosphor/mobil3/$name.kt")
@@ -52,11 +52,11 @@ class RootCaptureProductTest {
 
     @Test fun exactRootPcmFormatSequenceIdentityAndSizeFailClosed() {
         val stream = RootAudioProtocol.Stream(10401, build, 7, 2)
-        assertArrayEquals(shortArrayOf(0, 1), stream.pcm(pcm()))
+        assertArrayEquals(shortArrayOf(0, 1, 2, 3), stream.pcm(pcm()))
         assertEquals(1L, stream.sequence)
         assertThrows(IllegalArgumentException::class.java) { stream.pcm(pcm()) }
-        for (invalid in listOf(pcm(generation = 6), pcm(sequence = 2), pcm(rate = 48000), pcm(channels = 2),
-            pcm(encoding = 4), pcm(count = 161), pcm(count = 0), pcm().dropLast(1).toByteArray())) {
+        for (invalid in listOf(pcm(generation = 6), pcm(sequence = 2), pcm(rate = 16000), pcm(channels = 1),
+            pcm(encoding = 4), pcm(count = 481), pcm(count = 0), pcm().dropLast(1).toByteArray())) {
             assertThrows(IllegalArgumentException::class.java) { RootAudioProtocol.Stream(10401, build, 7, 2).pcm(invalid) }
         }
         assertThrows(IllegalArgumentException::class.java) { RootAudioProtocol.Stream(10402, build, 7, 2).pcm(pcm()) }
@@ -86,20 +86,14 @@ class RootCaptureProductTest {
         assertThrows(IllegalArgumentException::class.java) { partial.eof() }
     }
 
-    @Test fun normalizerPreservesAllChunkBoundariesAndExactTransportCounts() {
-        val input = ShortArray(160) { (it * 397 - 31000).toShort() }
-        val whole = RootPcmNormalizer().convert(input)
-        assertEquals(960, whole.size)
-        for (split in 1 until input.size) {
-            val converter = RootPcmNormalizer()
-            val combined = converter.convert(input.copyOfRange(0, split)) + converter.convert(input.copyOfRange(split, input.size))
-            assertArrayEquals(whole, combined, 0f)
-        }
-        for (i in whole.indices step 2) {
-            assertEquals(whole[i], whole[i + 1], 0f)
-            assertTrue(whole[i] in -1f..1f)
-        }
-        assertThrows(IllegalArgumentException::class.java) { RootPcmNormalizer().convert(shortArrayOf()) }
+    @Test fun normalizerKeepsBothChannelsSampleForSample() {
+        val input = ShortArray(960) { (it * 67 - 31000).toShort() }
+        val output = RootPcmNormalizer().convert(input)
+        assertEquals(960, output.size)
+        for (i in input.indices) assertEquals(input[i] / 32768f, output[i], 0f)
+        assertTrue(output.all { it >= -1f && it < 1f })
+        assertTrue((0 until 960 step 2).any { output[it] != output[it + 1] })
+        for (bad in listOf(0, 1, 3, 962)) assertThrows(IllegalArgumentException::class.java) { RootPcmNormalizer().convert(ShortArray(bad)) }
     }
 
     @Test fun localRootKeysAreExcludedFromArchiveAndAllBackupPaths() {
@@ -198,7 +192,7 @@ class RootCaptureProductTest {
         val cleanup = checks.substringAfter("} finally {")
         assertTrue(cleanup.contains("data.put(\"pcm\", signal.json()).put(\"native_ring\", snapshot ?: JSONObject.NULL)"))
         assertTrue(cleanup.indexOf("data.put(\"pcm\"") < cleanup.indexOf("write(context,"))
-        assertTrue(checks.contains("signal.frames in 64000..80000"))
+        assertTrue(checks.contains("signal.frames in 192000..240000"))
         assertTrue(checks.contains("signal.nonzero == 0L"))
     }
 }

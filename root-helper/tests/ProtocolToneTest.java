@@ -30,12 +30,13 @@ public final class ProtocolToneTest {
         rejects(()->Protocol.identity(10401,build,0,2),"identity");
         rejects(()->Protocol.identity(10401,build,1,6),"identity");
         byte[] stream=Protocol.identity(10401,build,42,2);
-        byte[] pcm=Protocol.pcm(stream,0,new short[]{-32768,0,32767},3);
-        check(pcm.length==110);
+        byte[] pcm=Protocol.pcm(stream,0,new short[]{-32768,0,32767,1},2);
+        check(pcm.length==112);
         java.nio.ByteBuffer payload=java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-        check(payload.getLong(80)==0 && payload.getInt(88)==16000 && payload.getInt(92)==1 && payload.getInt(96)==2 && payload.getInt(100)==3);
+        check(payload.getLong(80)==0 && payload.getInt(88)==48000 && payload.getInt(92)==2 && payload.getInt(96)==2 && payload.getInt(100)==2);
         check(payload.getShort(104)==-32768 && payload.getShort(108)==32767);
-        rejects(()->Protocol.pcm(stream,0,new short[161],161),"pcm");
+        rejects(()->Protocol.pcm(stream,0,new short[962],481),"pcm");
+        rejects(()->Protocol.pcm(stream,0,new short[3],2),"pcm");
         rejects(()->Protocol.pcm(stream,-1,new short[1],1),"pcm");
         rejects(()->Protocol.pcm(stream,0,new short[1],0),"pcm");
         byte[] ctrl=java.nio.ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN).putLong(42).array();
@@ -44,36 +45,24 @@ public final class ProtocolToneTest {
         check(Protocol.progress(stream,9).length==88);
         for(int frequency : new int[]{997,440,0}) {
             ToneStats stats=new ToneStats();short[] block=new short[137];
-            while(stats.frames<ToneStats.LIMIT) {int count=Math.min(block.length,ToneStats.LIMIT-stats.frames);for(int i=0;i<count;i++)block[i]=(short)(Math.sin(2*Math.PI*frequency*(stats.frames+i)/16000)*819);stats.add(block,count);}
-            check(stats.frames==80000);check(stats.tonePresent()==(frequency==997));
+            while(stats.frames<ToneStats.LIMIT) {int count=Math.min(block.length,ToneStats.LIMIT-stats.frames);for(int i=0;i<count;i++)block[i]=(short)(Math.sin(2*Math.PI*frequency*(stats.frames+i)/ToneStats.RATE)*819);stats.add(block,count);}
+            check(stats.frames==240000);check(stats.tonePresent()==(frequency==997));
             if(frequency==997){check(Math.abs(stats.frequency()-997)<1);check(stats.toneRatio()>0.99);check(stats.rms()>0.017 && stats.rms()<0.018);}
             if(frequency==0){check(stats.nonzero==0);check(stats.rms()==0);}
             rejects(()->stats.add(new short[1],1),"limit");
         }
         ToneStats empty=new ToneStats();empty.add(new short[1],0);check(empty.zeroReads==1 && !empty.tonePresent());
-        ToneStats leading=new ToneStats();leading.add(new short[8000],8000);
-        short[] tone=new short[72000];for(int i=0;i<tone.length;i++)tone[i]=(short)(Math.sin(2*Math.PI*997*i/16000)*819);
-        leading.add(tone,tone.length);check(leading.tonePresent());check(Math.abs(leading.frequency()-997)<1);check(leading.frames==80000 && leading.nonzero<72000);
+        ToneStats leading=new ToneStats();leading.add(new short[24000],24000);
+        short[] tone=new short[216000];for(int i=0;i<tone.length;i++)tone[i]=(short)(Math.sin(2*Math.PI*997*i/ToneStats.RATE)*819);
+        leading.add(tone,tone.length);check(leading.tonePresent());check(Math.abs(leading.frequency()-997)<1);check(leading.frames==240000 && leading.nonzero<216000);
         rejects(()->empty.add(new short[1],-1),"limit");
-        short[] mono=new short[160];for(int i=0;i<mono.length;i++)mono[i]=(short)(Math.sin(i*0.17)*32767);
-        float[] whole=new dev.phosphor.mobil3.RootPcmNormalizer().convert(mono);
-        check(whole.length==mono.length*6);
-        for(int split=1;split<mono.length;split++) {
-            dev.phosphor.mobil3.RootPcmNormalizer n=new dev.phosphor.mobil3.RootPcmNormalizer();
-            float[] left=n.convert(Arrays.copyOfRange(mono,0,split));
-            float[] right=n.convert(Arrays.copyOfRange(mono,split,mono.length));
-            float[] joined=Arrays.copyOf(left,left.length+right.length);System.arraycopy(right,0,joined,left.length,right.length);
-            check(Arrays.equals(whole,joined));
-        }
-        boolean duplicated=true,bounded=true;for(int i=0;i<whole.length;i+=2){duplicated&=whole[i]==whole[i+1];bounded&=whole[i]>=-1 && whole[i]<=1;}
-        check(duplicated);check(bounded);
-        dev.phosphor.mobil3.RootPcmNormalizer continuous=new dev.phosphor.mobil3.RootPcmNormalizer();
-        int count=0;for(int i=0;i<500;i++)count+=continuous.convert(new short[160]).length/2;
-        check(count==240000);
+        short[] stereo=new short[960];for(int i=0;i<stereo.length;i++)stereo[i]=(short)(Math.sin(i*0.17)*32767);
+        float[] whole=new dev.phosphor.mobil3.RootPcmNormalizer().convert(stereo);
+        boolean exact=whole.length==stereo.length;for(int i=0;exact && i<whole.length;i++)exact=whole[i]==stereo[i]/32768f;
+        check(exact);
         float[] limits=new dev.phosphor.mobil3.RootPcmNormalizer().convert(new short[]{-32768,32767});
-        check(limits[0]==-1f && limits[1]==-1f && limits.length==12);
-        rejects(()->new dev.phosphor.mobil3.RootPcmNormalizer().convert(new short[0]),"pcm_count");
-        rejects(()->new dev.phosphor.mobil3.RootPcmNormalizer().convert(new short[161]),"pcm_count");
+        check(limits.length==2 && limits[0]==-1f && limits[1]==32767/32768f);
+        for(int bad : new int[]{0,1,3,962}) { short[] wrong=new short[bad]; rejects(()->new dev.phosphor.mobil3.RootPcmNormalizer().convert(wrong),"pcm_count"); }
         System.out.println("Protocol/tone host checks passed: "+checks);
     }
     private ProtocolToneTest() {}

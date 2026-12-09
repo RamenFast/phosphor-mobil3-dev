@@ -1,7 +1,7 @@
 package dev.phosphor.mobil3.root;
 
 public final class ToneStats {
-    public static final int RATE = 16000, LIMIT = 80000;
+    public static final int RATE = 48000, LIMIT = 240000;
     public int frames, nonzero, crossings, zeroReads;
     public double squares, peak, real, imaginary;
     private short previous;
@@ -28,5 +28,5 @@ public final class ToneStats {
     public double rms() { return frames == 0 ? 0 : Math.sqrt(squares / frames); }
     public double frequency() { return crossings < 2 || lastCrossing <= firstCrossing ? 0 : (crossings - 1) * (double) RATE / (lastCrossing - firstCrossing); }
     public double toneRatio() { return squares == 0 || frames == 0 ? 0 : Math.min(1, 2 * (real * real + imaginary * imaginary) / (frames * squares)); }
-    public boolean tonePresent() { return frames >= 64000 && nonzero > 32000 && rms() > 0.00001 && frequency() >= 975 && frequency() <= 1019 && toneRatio() >= 0.1; }
+    public boolean tonePresent() { return frames >= 192000 && nonzero > 96000 && rms() > 0.00001 && frequency() >= 975 && frequency() <= 1019 && toneRatio() >= 0.1; }
 }

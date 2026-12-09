@@ -13,8 +13,8 @@ class RootAudioProtocolTest {
         return ByteBuffer.allocate(80 + json.size).order(ByteOrder.LITTLE_ENDIAN).putInt(uid).put(build.toByteArray()).putLong(1).putInt(0).put(json).array()
     }
     private fun result() = JSONObject().put("status", "ok").put("cleanup_confirmed", true)
-        .put("frames", 80000).put("nonzero", 70000).put("frequency_hz", 997.0).put("tone_ratio", 0.9)
-        .put("rms", 0.017).put("sample_rate", 16000).put("channels", 1).put("encoding", 2).put("elapsed_ms", 5001)
+        .put("frames", 240000).put("nonzero", 210000).put("frequency_hz", 997.0).put("tone_ratio", 0.9)
+        .put("rms", 0.017).put("sample_rate", 48000).put("channels", 2).put("encoding", 2).put("elapsed_ms", 5001)
     private fun terminal() = JSONObject().put("status", "ok").put("cleanup_confirmed", true).put("killed", false).put("child_wait_status", 0)
     @Test fun exactActionOnly() {
         assertTrue(SelfTestReceiver.accepts("dev.phosphor.mobil3.ROOT_AUDIO_PROBE"))
@@ -51,7 +51,7 @@ class RootAudioProtocolTest {
         assertFalse(RootAudioProtocol.success(true, result().put("cleanup_confirmed", false), terminal(), 0, true))
     }
     @Test fun nonzeroIsNotToneProof() {
-        for ((key, value) in listOf("frequency_hz" to 440, "frames" to 1, "rms" to 0, "tone_ratio" to 0, "sample_rate" to 48000)) {
+        for ((key, value) in listOf("frequency_hz" to 440, "frames" to 1, "rms" to 0, "tone_ratio" to 0, "sample_rate" to 16000, "channels" to 1)) {
             assertFalse(key, RootAudioProtocol.success(true, result().put(key, value), terminal(), 0, true))
         }
     }

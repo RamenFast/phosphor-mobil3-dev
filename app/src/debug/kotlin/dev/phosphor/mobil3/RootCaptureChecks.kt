@@ -86,8 +86,9 @@ internal object RootCaptureChecks {
         private var first = -1L
         private var last = -1L
         fun add(pcm: ShortArray, output: Int) {
-            check(output == pcm.size * 3)
-            for (sample in pcm) {
+            check(output * 2 == pcm.size)
+            for (at in pcm.indices step 2) {
+                val sample = pcm[at] // the left channel
                 val v = sample / 32768.0
                 if (sample.toInt() != 0) nonzero++
                 squares += v * v
@@ -99,7 +100,7 @@ internal object RootCaptureChecks {
         }
         fun json() = JSONObject().put("frames", frames).put("normalized_frames", normalized).put("nonzero", nonzero)
             .put("rms", if (frames == 0L) 0.0 else sqrt(squares / frames))
-            .put("frequency_hz", if (last > first && crossings > 1) (crossings - 1) * 16000.0 / (last - first) else 0.0)
+            .put("frequency_hz", if (last > first && crossings > 1) (crossings - 1) * 48000.0 / (last - first) else 0.0)
     }
     fun run(context: Context, allowSystem: Boolean) {
         val prefs = context.getSharedPreferences(PhosphorApplication.RUNTIME_PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -154,7 +155,7 @@ internal object RootCaptureChecks {
             check(tone.head >= 64000) { "Fixture AudioTrack did not advance for four seconds" }
             val pcm = signal.json()
             if (allowSystem) {
-                check(signal.frames in 64000..80000 && pcm.getDouble("rms") > 0.00001 && pcm.getDouble("frequency_hz") in 975.0..1019.0) { "BY_SYSTEM expected 997 Hz PCM not proven: $pcm" }
+                check(signal.frames in 192000..240000 && pcm.getDouble("rms") > 0.00001 && pcm.getDouble("frequency_hz") in 975.0..1019.0) { "BY_SYSTEM expected 997 Hz PCM not proven: $pcm" }
                 check(snapshot?.optDouble("rms", 0.0)?.let { it > 0.00001 } == true && snapshot!!.getDouble("frequency_hz") in 975.0..1019.0) { "Post-JNI ring tone not proven" }
             } else {
                 check(data.getLong("read_progress") >= 4) { "Exclusion needs a progressing helper, not a dead reader" }

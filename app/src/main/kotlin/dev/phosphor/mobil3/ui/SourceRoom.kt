@@ -719,14 +719,12 @@ private fun RootDisclosure(
         }
         Prose(
             "This uses your existing KernelSU authorization, not an Android recording prompt. The app stays " +
-                "unprivileged. Only KernelSU 32525 / UAPI 2 / flags 5 with an already verified Default/inherited " +
-                "profile is supported. Grant applies that profile. Phosphor does not change it.",
+                "unprivileged. Grant applies your existing Default/inherited profile. Phosphor does not change it.",
             rp.ink, modifier = Modifier.padding(bottom = Dim.gap),
         )
         Prose(
-            "Confirm that existing profile before checking authorization. Capture stays private at 16 kHz mono, " +
-                "duplicated into the scope channels. This does not recover stereo or bypass NO_SYSTEM_CAPTURE. " +
-                "Denial requires an existing manager grant, then an explicit retry.",
+            "Confirm that profile before checking authorization. Capture is 48 kHz stereo and stays on this phone. " +
+                "It does not bypass NO_SYSTEM_CAPTURE. Denial requires an existing manager grant, then an explicit retry.",
             rp.muted, modifier = Modifier.padding(bottom = Dim.gap),
         )
         WordPlate(

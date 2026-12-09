@@ -1,25 +1,26 @@
 package dev.phosphor.mobil3.root;
 
-import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.os.Build;
-import android.os.HandlerThread;
-import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructPollfd;
 import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import org.json.JSONObject;
 
 public final class AudioPolicyMain {
     private static final int POLICY_SUCCESS = 0;
+    private static final String ADDRESS = "phosphor-root-capture";
     private static final FileInputStream INPUT = new FileInputStream(FileDescriptor.in);
     private static byte[] identity;
     private static long generation;
@@ -36,6 +37,9 @@ public final class AudioPolicyMain {
     static Object make(String name, Class<?>[] types, Object... args) throws Exception {
         return Class.forName(name).getConstructor(types).newInstance(args);
     }
+    private static void set(Class<?> owner, Object target, String field, Object value) throws Exception {
+        Field f = owner.getDeclaredField(field); f.setAccessible(true); f.set(target, value);
+    }
     static void require(boolean value, String cause) { if (!value) throw new IllegalStateException(cause); }
     static void send(int kind, JSONObject data) throws Exception {
         sendBytes(kind, Protocol.tagged(identity, data.toString()));
@@ -43,8 +47,15 @@ public final class AudioPolicyMain {
     static void sendBytes(int kind, byte[] payload) throws Exception {
         byte[] frame = Protocol.encode(kind, payload);
         // RuntimeInit redirects System.out. Write the inherited pipe explicitly.
-        for (int n = 0; n < frame.length;) {
-            int got = Os.write(FileDescriptor.out, frame, n, frame.length - n);
+        // A full pipe is waited on for half a second at most. Audio that arrives meanwhile is dropped by AudioRecord, never by the wire.
+        for (int n = 0, waited = 0; n < frame.length;) {
+            int got;
+            try { got = Os.write(FileDescriptor.out, frame, n, frame.length - n); }
+            catch (ErrnoException full) {
+                if (full.errno != OsConstants.EAGAIN || waited >= 500) throw full;
+                StructPollfd p = new StructPollfd(); p.fd = FileDescriptor.out; p.events = (short)OsConstants.POLLOUT;
+                Os.poll(new StructPollfd[]{p}, 20); waited += 20; continue;
+            }
             if (got <= 0) throw new IllegalStateException("status_write_no_progress");
             n += got;
         }
@@ -85,8 +96,8 @@ public final class AudioPolicyMain {
         return data;
     }
     public static void main(String[] args) {
-        AudioRecord record = null; Object policy = null, manager = null;
-        HandlerThread thread = null; boolean registrationAttempted = false, cleanup = true;
+        AudioRecord record = null; ArrayList<Object> mixes = null; Method register = null;
+        boolean registered = false, cleanup = true;
         String failure = null, cleanupFailure = ""; ToneStats stats = new ToneStats(); long elapsed = 0;
         evidence = new JSONObject();
         try {
@@ -105,55 +116,71 @@ public final class AudioPolicyMain {
             stage = "reflection_rule";
             Class<?> ruleClass = Class.forName("android.media.audiopolicy.AudioMixingRule");
             Object rule = make("android.media.audiopolicy.AudioMixingRule$Builder",new Class<?>[0]);
-            for (int usage : new int[]{AudioAttributes.USAGE_MEDIA,AudioAttributes.USAGE_GAME})
+            for (int usage : new int[]{AudioAttributes.USAGE_MEDIA,AudioAttributes.USAGE_GAME,AudioAttributes.USAGE_UNKNOWN})
                 invoke(rule,"addRule",new Class<?>[]{AudioAttributes.class,int.class},new AudioAttributes.Builder().setUsage(usage).build(),1);
             if (mode != 2) invoke(rule,"addMixRule",new Class<?>[]{int.class,Object.class},4,Integer.valueOf(uid));
             invoke(rule,"allowPrivilegedPlaybackCapture",new Class<?>[]{boolean.class},true);
             rule = invoke(rule,"build",new Class<?>[0]);
             stage = "reflection_mix";
-            AudioFormat format = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build();
+            // AudioMix.Builder refuses a privileged mix above 16 kHz mono, so the mix is built small and its format field set after.
+            AudioFormat small = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(16000).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build();
             Class<?> mixClass = Class.forName("android.media.audiopolicy.AudioMix");
             Object mix = make("android.media.audiopolicy.AudioMix$Builder",new Class<?>[]{ruleClass},rule);
-            invoke(mix,"setFormat",new Class<?>[]{AudioFormat.class},format);
+            invoke(mix,"setFormat",new Class<?>[]{AudioFormat.class},small);
             invoke(mix,"setRouteFlags",new Class<?>[]{int.class},3);
             mix = invoke(mix,"build",new Class<?>[0]);
-            stage = "reflection_policy";
-            thread = new HandlerThread("phosphor-root-policy"); thread.start();
-            policy = make("android.media.audiopolicy.AudioPolicy$Builder",new Class<?>[]{Context.class},(Object)null);
-            invoke(policy,"setLooper",new Class<?>[]{Looper.class},thread.getLooper());
-            invoke(policy,"addMix",new Class<?>[]{mixClass},mix);
-            policy = invoke(policy,"build",new Class<?>[0]);
-            manager = make("android.media.AudioManager",new Class<?>[0]);
+            set(mixClass,mix,"mFormat",new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Protocol.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build());
+            // audioserver finds a mix to unregister by its token. Its own binder outlives this process,
+            // so the next start can remove a mix that a killed helper left registered.
+            Object token = invoke(Class.forName("android.os.ServiceManager"),"getService",new Class<?>[]{String.class},"media.audio_policy");
+            require(token != null,"audio_policy_service_absent");
+            set(mixClass,mix,"mToken",token);
+            Method address = mixClass.getDeclaredMethod("setRegistration",String.class); address.setAccessible(true); address.invoke(mix,ADDRESS);
+            mixes = new ArrayList<>(); mixes.add(mix);
             stage = "register";
-            Class<?> policyClass = Class.forName("android.media.audiopolicy.AudioPolicy");
-            registrationAttempted = true;
-            int registration = (Integer)invoke(manager,"registerAudioPolicy",new Class<?>[]{policyClass},policy);
+            register = Class.forName("android.media.AudioSystem").getMethod("registerPolicyMixes",ArrayList.class,boolean.class);
+            int registration = (Integer)register.invoke(null,mixes,true);
+            if (registration != POLICY_SUCCESS) {
+                evidence.put("stale_mix_unregister",register.invoke(null,mixes,false));
+                registration = (Integer)register.invoke(null,mixes,true);
+            }
             evidence.put("registration",registration); require(registration == POLICY_SUCCESS,"registration_rejected_"+registration);
+            registered = true;
             stage = "create_tagged_sink";
-            record = (AudioRecord)invoke(policy,"createAudioRecordSink",new Class<?>[]{mixClass},mix);
-            require(record != null,"sink_null");
+            Object attributes = new AudioAttributes.Builder();
+            invoke(attributes,"setInternalCapturePreset",new Class<?>[]{int.class},8 /* REMOTE_SUBMIX */);
+            invoke(attributes,"addTag",new Class<?>[]{String.class},"addr="+ADDRESS);
+            invoke(attributes,"addTag",new Class<?>[]{String.class},"fixedVolume");
+            int minimum = AudioRecord.getMinBufferSize(Protocol.RATE,AudioFormat.CHANNEL_IN_STEREO,AudioFormat.ENCODING_PCM_16BIT);
+            require(minimum > 0,"min_buffer_"+minimum);
+            record = AudioRecord.class.getConstructor(AudioAttributes.class,AudioFormat.class,int.class,int.class).newInstance(
+                ((AudioAttributes.Builder)attributes).build(),
+                new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Protocol.RATE).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build(),
+                minimum*4,0 /* AUDIO_SESSION_ID_GENERATE */);
             evidence.put("sample_rate",record.getSampleRate()).put("channels",record.getChannelCount())
                 .put("encoding",record.getAudioFormat()).put("route_flags",3).put("state",record.getState());
             require(record.getState()==AudioRecord.STATE_INITIALIZED,"sink_uninitialized");
-            require(record.getSampleRate()==16000 && record.getChannelCount()==1 && record.getAudioFormat()==AudioFormat.ENCODING_PCM_16BIT,"actual_format_mismatch");
+            require(record.getSampleRate()==Protocol.RATE && record.getChannelCount()==2 && record.getAudioFormat()==AudioFormat.ENCODING_PCM_16BIT,"actual_format_mismatch");
             stage="start_recording";record.startRecording();require(record.getRecordingState()==AudioRecord.RECORDSTATE_RECORDING,"not_recording");
             stage="ready";evidence.put("stage",stage);send(11,evidence);
             while (!control(true)) { /* supervisor owns the ready deadline */ }
-            stage="read";long start=SystemClock.elapsedRealtime();short[] block=new short[160];
+            stage="read";long start=SystemClock.elapsedRealtime();short[] block=new short[Protocol.FRAMES*2], left=new short[Protocol.FRAMES];
             long sequence=0, progress=0, nextProgress=0, streamFrames=0;
             while (!stopped && ((elapsed=SystemClock.elapsedRealtime()-start)<5000 || mode==2)) {
                 control(false);
                 if (stopped) break;
                 if (mode==0 && stats.frames==ToneStats.LIMIT) { SystemClock.sleep(2); continue; }
-                if (mode==3 && streamFrames>=80000) break;
-                int count=record.read(block,0,mode==0 ? Math.min(block.length,ToneStats.LIMIT-stats.frames) : Protocol.readCount(mode,block.length,streamFrames),AudioRecord.READ_NON_BLOCKING);
-                require(count>=0,"AudioRecord.read="+count);
-                if (mode==0) stats.add(block,count);
+                if (mode==3 && streamFrames>=Protocol.FINITE) break;
+                int want=mode==0 ? Math.min(Protocol.FRAMES,ToneStats.LIMIT-stats.frames) : Protocol.readCount(mode,Protocol.FRAMES,streamFrames);
+                int count=record.read(block,0,want*2,AudioRecord.READ_NON_BLOCKING);
+                require(count>=0 && (count&1)==0,"AudioRecord.read="+count);
+                int frames=count/2;
+                if (mode==0) { for(int i=0;i<frames;i++)left[i]=block[2*i]; stats.add(left,frames); }
                 else {
-                    if (count>0) { sendBytes(15,Protocol.pcm(identity,sequence++,block,count)); streamFrames+=count; }
+                    if (frames>0) { sendBytes(15,Protocol.pcm(identity,sequence++,block,frames)); streamFrames+=frames; }
                     if (elapsed>=nextProgress) { sendBytes(16,Protocol.progress(identity,progress++)); nextProgress=elapsed+250; }
                 }
-                SystemClock.sleep(2);
+                if (frames<want) SystemClock.sleep(2);
             }
             if (mode==0 && !stopped) require(stats.tonePresent(),"controlled_997Hz_tone_not_proven");
         } catch (Throwable error) { failure=stage+": "+cause(error); }
@@ -163,10 +190,8 @@ public final class AudioPolicyMain {
                 catch(Throwable error){cleanup=false;cleanupFailure+="stop: "+cause(error);}
                 try { record.release(); }catch(Throwable error){cleanup=false;cleanupFailure+=" release: "+cause(error);}
             }
-            if (registrationAttempted) try { invoke(manager,"unregisterAudioPolicy",new Class<?>[]{Class.forName("android.media.audiopolicy.AudioPolicy")},policy); }
+            if (registered) try { int gone=(Integer)register.invoke(null,mixes,false); if(gone!=POLICY_SUCCESS){cleanup=false;cleanupFailure+=" unregister="+gone;} }
                 catch(Throwable error){cleanup=false;cleanupFailure+=" unregister: "+cause(error);}
-            if (thread != null) try { thread.quitSafely();thread.join(500);if(thread.isAlive()){cleanup=false;cleanupFailure+=" policy_thread_alive";} }
-                catch(Throwable error){cleanup=false;cleanupFailure+=" policy_thread: "+cause(error);}
             try {
                 evidence.put("stage",stage).put("status",failure==null&&cleanup?"ok":"error")
                     .put("cleanup_confirmed",cleanup).put("cleanup_error",cleanupFailure.substring(0,Math.min(700,cleanupFailure.length())))

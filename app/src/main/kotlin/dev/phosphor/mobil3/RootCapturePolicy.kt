@@ -5,7 +5,7 @@ enum class CaptureBackend { STANDARD, ROOT }
 internal object RootCapturePolicy {
     const val ENABLED = "root_capture_enabled"
     const val PROFILE_ACK = "root_capture_profile_ack"
-    const val CAPABILITY = "16 kHz mono · duplicated mono"
+    const val CAPABILITY = "48 kHz stereo"
     fun backend(enabled: Boolean, acknowledged: Boolean, explicitStandard: Boolean = false) =
         if (enabled && acknowledged && !explicitStandard) CaptureBackend.ROOT else CaptureBackend.STANDARD
     fun mayAuthorize(explicitEnable: Boolean, acknowledged: Boolean) = explicitEnable && acknowledged
@@ -20,11 +20,12 @@ internal object RootCapturePolicy {
 internal object RootHelperLease {
     private var active = false
     private var uncertain = false
-    @Synchronized fun acquire() {
-        check(!active && !uncertain) { "Root helper is active or cleanup is unconfirmed. Stop capture before retrying" }
+    /** The capture helper unregisters a mix an earlier helper left behind, so it alone may start after an unconfirmed cleanup. */
+    @Synchronized fun acquire(heals: Boolean = false) {
+        check(!active && (heals || !uncertain)) { "Root helper is active or cleanup is unconfirmed. Stop capture before retrying" }
         active = true
     }
-    @Synchronized fun release(clean: Boolean) { active = false; uncertain = uncertain || !clean }
+    @Synchronized fun release(clean: Boolean, healed: Boolean = false) { active = false; uncertain = if (clean && healed) false else uncertain || !clean }
     @Synchronized fun available() = !active && !uncertain
 }
 

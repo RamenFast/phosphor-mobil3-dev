@@ -65,10 +65,10 @@ internal object RootAudioProtocol {
             val b = tagged(payload, uid, build, generation, mode)
             require(b.remaining() >= 24) { "PCM header incomplete" }
             require(b.long == sequence && sequence < Long.MAX_VALUE) { "PCM sequence mismatch" }
-            require(b.int == 16000 && b.int == 1 && b.int == 2) { "PCM actual format mismatch" }
+            require(b.int == 48000 && b.int == 2 && b.int == 2) { "PCM actual format mismatch" }
             val count = b.int
-            require(count in 1..160 && b.remaining() == count * 2) { "PCM count or size invalid" }
-            val samples = ShortArray(count) { b.short }
+            require(count in 1..480 && b.remaining() == count * 4) { "PCM count or size invalid" }
+            val samples = ShortArray(count * 2) { b.short }
             sequence++
             return samples
         }
@@ -82,8 +82,8 @@ internal object RootAudioProtocol {
         ready && result?.optString("status") == "ok" && result.optBoolean("cleanup_confirmed") &&
             final?.optString("status") == "ok" && final.optBoolean("cleanup_confirmed") &&
             !final.optBoolean("killed", true) && final.optInt("child_wait_status", -1) == 0 && exit == 0 && fixtureClean &&
-            result.optInt("frames") in 64000..80000 && result.optInt("nonzero") > 32000 &&
+            result.optInt("frames") in 192000..240000 && result.optInt("nonzero") > 96000 &&
             result.optDouble("frequency_hz", 0.0) in 975.0..1019.0 && result.optDouble("tone_ratio", 0.0) >= 0.1 &&
-            result.optDouble("rms", 0.0) > 0.00001 && result.optInt("sample_rate") == 16000 &&
-            result.optInt("channels") == 1 && result.optInt("encoding") == 2 && result.optLong("elapsed_ms") in 5000..5600
+            result.optDouble("rms", 0.0) > 0.00001 && result.optInt("sample_rate") == 48000 &&
+            result.optInt("channels") == 2 && result.optInt("encoding") == 2 && result.optLong("elapsed_ms") in 5000..5600
 }

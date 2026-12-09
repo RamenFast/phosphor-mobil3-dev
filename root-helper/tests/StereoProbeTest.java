@@ -43,8 +43,8 @@ public final class StereoProbeTest {
             try{Protocol.pcm(id,0,new short[1],1);throw new AssertionError("probe PCM accepted");}catch(java.io.IOException expected){check(true);}
         }
         // A short prior read cannot allow the next finite-mode3 read to cross its cap.
-        for(long frames:new long[]{79841,79900,79999,80000})check(Protocol.readCount(3,160,frames)==Math.min(160,80000-frames));
-        check(Protocol.readCount(2,160,79999)==160);check(Protocol.readCount(0,137,79999)==137);
+        for(long frames:new long[]{239521,239900,239999,240000})check(Protocol.readCount(3,480,frames)==Math.min(480,240000-frames));
+        check(Protocol.readCount(2,480,239999)==480);check(Protocol.readCount(0,137,239999)==137);
         check(StereoPending.rate(48000,1000000000L,192000,4000000000L)==48000);
         rejects(()->StereoPending.rate(48000,1000000000L,48000,4000000000L));
         rejects(()->StereoPending.rate(0,1000000000L,4800,1100000000L));

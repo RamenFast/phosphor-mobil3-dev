@@ -87,9 +87,10 @@ fn send(fd: i32, kind: u32, payload: &[u8]) -> Result<(), String> {
 }
 fn receive(fd: i32, d: &mut Decoder) -> Result<(Vec<(u32, Vec<u8>)>, bool), String> {
     let mut frames = Vec::new();
-    for _ in 0..8192 {
-        let mut b = 0u8;
-        let n = unsafe { read(fd, (&mut b as *mut u8).cast(), 1) };
+    let mut chunk = [0u8; MAX_PAYLOAD + 12];
+    for _ in 0..64 {
+        // Never more than the frame in hand still needs, so a read cannot run past its end.
+        let n = unsafe { read(fd, chunk.as_mut_ptr().cast(), d.want()) };
         if n == 0 {
             d.eof().map_err(str::to_owned)?;
             return Ok((frames, true));
@@ -101,7 +102,7 @@ fn receive(fd: i32, d: &mut Decoder) -> Result<(Vec<(u32, Vec<u8>)>, bool), Stri
                 _ => return Err(os("pipe_read")),
             }
         }
-        d.push(&[b]).map_err(str::to_owned)?;
+        d.push(&chunk[..n as usize]).map_err(str::to_owned)?;
         if let Some(f) = d.next_frame().map_err(str::to_owned)? {
             frames.push(f);
             if frames.len() >= 16 {

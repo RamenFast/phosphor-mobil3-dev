@@ -21,9 +21,9 @@ class RootPlateTest {
         assertEquals("OFF", RootPlatePolicy.word(false, false, "Off · no helper is probed"))
         assertEquals("OFF", RootPlatePolicy.word(false, false, "Off · root owner is retiring"))
         assertEquals("CHECK", RootPlatePolicy.word(false, true, "Checking existing KernelSU authorization · no audio capture"))
-        assertEquals("ON", RootPlatePolicy.word(true, false, "Enabled · 16 kHz mono · duplicated mono"))
+        assertEquals("ON", RootPlatePolicy.word(true, false, "Enabled · 48 kHz stereo"))
         val refused = "Unsupported provider/profile: unsupported_provider: Info { version: 32687, flags: 5, features: 5, " +
-            "uapi_version: 5 }. This build requires KernelSU32525/UAPI2/flags5 and an existing Default/inherited profile. " +
+            "uapi_version: 5 }. This build requires KernelSU 32525/UAPI 2 or 32687/UAPI 5, flags 5, and an existing Default/inherited profile. " +
             "Use standard capture instead"
         assertEquals("REFUSED", RootPlatePolicy.word(false, false, refused))
         assertEquals("DENIED", RootPlatePolicy.word(false, false, "Authorization unavailable: ksu_grant. In the existing KernelSU manager, verify"))
@@ -52,7 +52,7 @@ class RootPlateTest {
         val disclosure = room.substringAfter("private fun RootDisclosure(")
         for (said in listOf(
             "not an Android recording prompt", "The app stays \" +\n                \"unprivileged",
-            "KernelSU 32525 / UAPI 2 / flags 5", "16 kHz mono", "bypass NO_SYSTEM_CAPTURE",
+            "existing Default/inherited profile", "48 kHz stereo", "bypass NO_SYSTEM_CAPTURE",
             "\"PROFILE CONFIRMED · CHECK AUTHORIZATION\"", "\"NOT NOW\"", "\"ROOT MANAGER\"",
         )) assertTrue(said in disclosure, said)
         assertTrue("\"Root capture, for rooted phones, \$spoken\"" in room)

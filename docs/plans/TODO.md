@@ -26,11 +26,17 @@ Ben, 12-08:
 Ben, 12-08: "Deepwork, but important work". Real stereo at low latency from any app, on a
 rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansion/section-02-root-product.md).
 
-- [ ] Feasibility on the S25 first: can the root path give two channels at the full sample
-      rate? Unproven. An old note says Android may cap that path at 16 kHz mono.
-- [ ] The helper accepts the phone's KernelSU. It reports version 32687, UAPI 5; the helper
-      accepts 32525, UAPI 2 only, so ROOT CAPTURE reads REFUSED today.
-- [ ] Left and right reach the scope as X and Y.
+- [x] Feasibility on the S25: the root path gives two channels at 48 kHz. Android's 16 kHz
+      mono cap sits in AudioService; the helper registers its mix below that.
+      Seen 12-08 with Spotify playing.
+- [x] The helper accepts the phone's KernelSU (version 32687, UAPI 5) beside 32525, UAPI 2.
+- [x] Left and right reach the scope as X and Y.
+- [x] A killed helper recovers: `Retry root capture` starts a new one, which clears the
+      old one's mix. Kill test passed 12-08.
+- [ ] Root capture coming back by itself after a phone reboot. Untested. It does come
+      back after an app restart with `Record on startup` on.
+- [ ] Debug receipts (system, none, tone) run on the stereo build. They refuse while a
+      player is active, so they have not run yet.
 - [ ] Latency measured, not guessed.
 - [ ] Smoke test: SoundCloud playing, the scope following in stereo.
 - [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go when the helper lands.

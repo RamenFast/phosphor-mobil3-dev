@@ -60,7 +60,7 @@ internal object RootCaptureSettings {
         cause.contains("ksu_fd") || cause.contains("ksu_grant") || cause.contains("uid_zero") ->
             "Authorization unavailable: $cause. In the existing KernelSU manager, verify Phosphor's grant and supported Default/inherited profile, then retry"
         cause.contains("provider") || cause.contains("namespace") ->
-            "Unsupported provider/profile: $cause. This build requires KernelSU32525/UAPI2/flags5 and an existing Default/inherited profile. Use standard capture instead"
+            "Unsupported provider/profile: $cause. This build requires KernelSU 32525/UAPI 2 or 32687/UAPI 5, flags 5, and an existing Default/inherited profile. Use standard capture instead"
         else -> "$cause. Retry root, or explicitly choose standard capture. Do not change system policy"
     }
 }

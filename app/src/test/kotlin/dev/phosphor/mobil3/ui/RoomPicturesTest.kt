@@ -150,7 +150,7 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     fun towerRoomWithRootOn() {
         show(benState().apply {
             rootCaptureEnabled = true
-            rootCaptureStatus = "Enabled · 16 kHz mono · duplicated mono · authorization checked at capture start"
+            rootCaptureStatus = "Enabled · 48 kHz stereo · authorization checked at capture start"
         })
         key("Source")
         picture("tower-root-on")
