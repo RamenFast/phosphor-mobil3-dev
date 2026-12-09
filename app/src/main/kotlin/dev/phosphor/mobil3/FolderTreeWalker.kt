@@ -70,7 +70,11 @@ internal class FolderTreeWalker(
     companion object {
         const val DIRECTORY_MIME = "vnd.android.document/directory"
         const val PAGE_SIZE = 128
-        private val AUDIO_EXTENSIONS = setOf("wav", "flac", "mp3", "ogg", "opus", "m4a", "aac", "aiff")
+        // Used when a provider names no audio type. Every entry was decoded by the deck's own reader.
+        private val AUDIO_EXTENSIONS = setOf(
+            "wav", "flac", "mp3", "ogg", "opus", "m4a", "aac", "aiff",
+            "aif", "oga", "mka", "m4b", "mp2", "caf",
+        )
         private val ORDER = compareBy<Document>({ it.name.lowercase(Locale.ROOT) }, { it.name }, { it.id })
     }
 }

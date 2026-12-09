@@ -2,6 +2,7 @@ package dev.phosphor.mobil3
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FolderTreeWalkerTest {
@@ -263,5 +264,17 @@ class FolderTreeWalkerTest {
         })
         assertEquals(listOf("leaf"), walker.walk("0").map { it.id })
         assertEquals(depth + 1, calls)
+    }
+
+    @Test
+    fun aFileWithNoAudioTypeIsKnownByItsName() {
+        fun audio(name: String) = FolderTreeWalker.Document(name, name, "application/octet-stream").isAudio
+        for (name in listOf("a.aif", "a.oga", "a.mka", "a.m4b", "a.mp2", "a.caf", "A.CAF", "a.wav", "a.m4a")) {
+            assertTrue(audio(name), name)
+        }
+        // Pictures, text and video files in a music folder stay out of the queue.
+        for (name in listOf("cover.jpg", "notes.txt", "clip.mp4", "clip.webm", "clip.mkv", "noextension")) {
+            assertFalse(audio(name), name)
+        }
     }
 }
