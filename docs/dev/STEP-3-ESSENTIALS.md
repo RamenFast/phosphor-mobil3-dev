@@ -1540,3 +1540,30 @@ figure and loud passages closed into a white blob. No setting was reset.
   (`BrightnessRetirementTest`), so in the small window the same light lands on shorter lines
   and the pink runs toward white. Near-white share of lit pixels: 1% full screen, 19 to 59%
   over four small-window frames. Open with Ben.
+
+## Later: the scope on a TV
+
+Ben, 2026-12-08: "I think the most pressing things would be casting to a tv. And then being
+able to capture things in the scope for sharing with friends, but chrome cast would be top
+tier feature".
+
+Nexus's read, from the source and one look at his phone and network, not tested:
+
+- Today the scope draws on one `SurfaceView` in `MainActivity`; the renderer feeds one window.
+- A. Second screen. When the phone already shows on a TV (the phone's own screen cast, or a
+  USB-C to HDMI cable), Android offers that TV as a second display. The app would draw the
+  scope there full screen in the TV's shape and keep the controls on the phone. No Google
+  library, no account, no new permission. Needs the renderer to feed a second window, which
+  is the same piece a clip recorder needs. Over Wi-Fi the link compresses the picture and
+  adds its own delay; the cable does neither. Unread: whether a Chromecast screen cast shows
+  up as a second display on his S25 (wireless display and the cable should).
+- B. A Chromecast app proper: the Cast library (Google Play services) in the app, a
+  registered receiver page that draws the scope on the Chromecast itself, and the sound sent
+  to it. A second renderer for a weak chip, and sound taken from another app could not be
+  sent on.
+- C. Phosphor running on the TV (an Android TV build), fed by the phone or by the TV's own
+  sound. The remote head removed on 2026-11-13 (tag `archive/pre-cleanup-2026-11-01`,
+  `docs/REMOTE.md`) is this idea in the other direction: a PC sent, the phone drew.
+- Seen 2026-12-08: the S25's wireless display feature is present and switched off; no Cast
+  device answered on his home network in a six second listen.
+- Open with Ben: which route, and what he has to test on.
