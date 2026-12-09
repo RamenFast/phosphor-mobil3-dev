@@ -84,6 +84,8 @@ internal object Doors {
     const val MOON_CLEARS = 30f
     /** Upright the rows run down to this far above the pane's foot. */
     const val UP_PAGE_FOOT = 10f
+    /** A page fitted to its rows keeps this much over, so a rounded pixel never makes it scroll. */
+    const val PAGE_FIT_SLACK = 1f
 
     const val UP_PAGE_LEFT = 16f
     /** Sideways the rows start clear of the moon. */
@@ -107,12 +109,25 @@ internal object Doors {
     }
 
     /**
-     * The glass is as tall as what it holds: the twelve at page 0, a page's whole pane at 1.
+     * The glass is as tall as what it holds: the twelve at page 0, a page's own height at 1.
      * The pane's full height stood under the twelve too, empty where the slots had been
      * (Ben, 2026-12-08: "a bunch of deadspace in the settings where the quick settings used to be").
      */
-    fun glassHeight(wide: Boolean, page: Float): Float =
-        gridHeight(wide) + (paneHeight(wide) - gridHeight(wide)) * page.coerceIn(0f, 1f)
+    fun glassHeight(wide: Boolean, page: Float, rowsDp: Float): Float =
+        gridHeight(wide) + (pageHeight(wide, rowsDp) - gridHeight(wide)) * page.coerceIn(0f, 1f)
+
+    /**
+     * A page stands as tall as its rows: the door's name, the rows, and the moon right under the
+     * last of them, up to the whole pane, where the rows scroll. A short page stood in the whole
+     * pane, with nothing between its last row and the moon (Ben, 2026-12-08: "the rooms inside
+     * settings often have deadspace there"). Sideways the pane is short already and stays whole.
+     */
+    fun pageHeight(wide: Boolean, rowsDp: Float): Float =
+        if (wide) {
+            SIDE_PANE_H
+        } else {
+            (UP_PAGE_TOP + rowsDp.coerceAtLeast(0f) + PAGE_FIT_SLACK + MOON_SKIRT + UP_MOON_R + UP_MOON_RISE).coerceAtMost(UP_PANE_H)
+        }
 
     /** Where a page writes its door's name, from the pane's top to the word's baseline. */
     const val UP_PAGE_TITLE = 34f

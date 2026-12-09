@@ -575,7 +575,7 @@ internal fun SettingsRoom(
     // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
     DisposableEffect(glass) { onDispose { glass.rest() } }
     val open = glass.open
-    // The twelve stand in a glass their own height; a door's page raises it to the whole pane.
+    // The twelve stand in a glass their own height; a door's page stands as tall as its rows.
     val page by animateFloatAsState(if (open == null) 0f else 1f, tween(if (reduced) 0 else 180), label = "glassHeight")
     // The glass is its own pane: the twelve say SETTINGS and a page says its door's name, and
     // Doors.kt's lengths start at the pane's corner as the mock's do. The pane clears while a
@@ -584,7 +584,7 @@ internal fun SettingsRoom(
         link, theme, reduced,
         live = state.sourceLabel != "no source",
         closeRequest = closeRequest,
-        contentHeight = { wide -> Doors.glassHeight(wide, page) },
+        contentHeight = { wide -> Doors.glassHeight(wide, page, glass.rowsDp) },
         minWidth = { 0f },
         onDismiss = onDismiss,
         whole = true,

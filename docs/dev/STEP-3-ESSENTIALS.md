@@ -1498,3 +1498,18 @@ motion, labels, and please remove the text at the bottom talking about these out
   one when it is drawn. Every line above about FEEL, MOTION or LABELS describes the app before
   this date.
 - `LookDoorTest` holds the rule (it replaces `RoomStyleOverrideTest`).
+
+## 2026-12-08: a page stands as tall as its rows
+
+Ben, 2026-12-08: "Even when there is deadspace/space above the back arrow that isn't covered by
+anything, the rooms inside settings often have deadspace there."
+
+- Upright, a door's page is no longer the whole 594 pane. `Doors.pageHeight(wide, rowsDp)` is
+  the door's name, the rows, and the moon right under the last of them, up to the whole pane;
+  a page longer than that scrolls as before. The moon stays where the thumb found it; the
+  glass's top comes down, and the scope shows above it.
+- `DoorPage` measures its rows (`onSizeChanged` on the column that holds them) into
+  `DoorGlassState.rowsDp`; `Doors.glassHeight(wide, page, rowsDp)` gives the host its height.
+- `PAGE_FIT_SLACK` (1 dp) keeps a rounded pixel from making a fitted page scroll.
+- Sideways the pane is 282 and stays whole.
+- `DoorsTest.aPageStandsAsTallAsItsRowsAndTheMoonSitsRightUnderTheLastOfThem` holds the rule.

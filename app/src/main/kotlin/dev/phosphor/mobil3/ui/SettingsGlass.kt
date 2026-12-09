@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -161,6 +163,9 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
 
     /** A finger holds a slider: the glass clears so the scope shows through. */
     var held by mutableStateOf(false)
+
+    /** How tall the open page's rows stand, in dp: the glass is as tall as they need (Doors.pageHeight). */
+    var rowsDp by mutableFloatStateOf(0f)
 
     var clear = 0f
         private set
@@ -451,6 +456,7 @@ internal fun DoorPage(
             List(rows.size) { row -> { on: Boolean -> state.hold(row, on); clock.nudge() } }
         }
         val dress = remember(reduced) { GlassDress(reduced) }
+        val d = LocalDensity.current.density
         Box(Modifier.fillMaxWidth().height(heightDp.dp)) {
             // A door's own scroll: the next door starts at its top.
             key(door) {
@@ -508,12 +514,15 @@ internal fun DoorPage(
                     ) {
                         val from = if (i == 0) 0 else cut
                         val until = if (i == 0) cut else rows.size
-                        for (k in from until until) {
-                            // A slider in this row tells the glass which row the finger is on. Each row
-                            // rules itself off (GlassRows.kt), as the mock rules its rows off one by one.
-                            Column(Modifier.fillMaxWidth().then(lit(k))) {
-                                CompositionLocalProvider(LocalSliderHold provides holds[k], LocalGlassDress provides dress) {
-                                    rows[k]()
+                        // The rows' own height, told to the glass: a page stands as tall as its rows.
+                        Column(Modifier.fillMaxWidth().onSizeChanged { if (page.columns.size == 1) state.rowsDp = it.height / d }) {
+                            for (k in from until until) {
+                                // A slider in this row tells the glass which row the finger is on. Each row
+                                // rules itself off (GlassRows.kt), as the mock rules its rows off one by one.
+                                Column(Modifier.fillMaxWidth().then(lit(k))) {
+                                    CompositionLocalProvider(LocalSliderHold provides holds[k], LocalGlassDress provides dress) {
+                                        rows[k]()
+                                    }
                                 }
                             }
                         }

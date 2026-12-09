@@ -14,15 +14,15 @@ class DoorsTest {
             assertEquals(Doors.grid(wide, w).height, Doors.gridHeight(wide), 0.001f, "wide=$wide w=$w")
         }
         for (wide in listOf(false, true)) {
-            assertEquals(Doors.gridHeight(wide), Doors.glassHeight(wide, 0f), 0.001f)
-            assertEquals(Doors.paneHeight(wide), Doors.glassHeight(wide, 1f), 0.001f)
+            assertEquals(Doors.gridHeight(wide), Doors.glassHeight(wide, 0f, 2000f), 0.001f)
+            assertEquals(Doors.paneHeight(wide), Doors.glassHeight(wide, 1f, 2000f), 0.001f)
             assertTrue(Doors.gridHeight(wide) < Doors.paneHeight(wide))
-            assertEquals(Doors.glassHeight(wide, 1f), Doors.glassHeight(wide, 7f), 0.001f)
+            assertEquals(Doors.glassHeight(wide, 1f, 2000f), Doors.glassHeight(wide, 7f, 2000f), 0.001f)
         }
         assertEquals(414f, Doors.gridHeight(false), 0.001f)
         assertEquals(216f, Doors.gridHeight(true), 0.001f)
         val sheets = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt").readText()
-        assertTrue("contentHeight = { wide -> Doors.glassHeight(wide, page) }" in sheets)
+        assertTrue("contentHeight = { wide -> Doors.glassHeight(wide, page, glass.rowsDp) }" in sheets)
         assertFalse("contentHeight = { wide -> Doors.paneHeight(wide) }" in sheets)
     }
 
@@ -139,6 +139,31 @@ class DoorsTest {
         }
         // Sideways the rows start clear of the moon; upright the moon sits low, over the last of the page.
         assertTrue(side.columns[0].x > side.moonR + Doors.MOON_REACH)
+    }
+
+    // Ben, 2026-12-08: "Even when there is deadspace/space above the back arrow that isn't covered
+    // by anything, the rooms inside settings often have deadspace there."
+    @Test fun aPageStandsAsTallAsItsRowsAndTheMoonSitsRightUnderTheLastOfThem() {
+        for (rows in listOf(0f, 40f, 89f, 200f, 300f)) {
+            val h = Doors.pageHeight(false, rows)
+            assertTrue(h < Doors.UP_PANE_H, "rows=$rows")
+            val page = Doors.page(false, 364f, h)
+            val column = page.columns[0]
+            // What the finger hits to go back starts where the rows end, with the slack between.
+            assertEquals(column.y + rows + Doors.PAGE_FIT_SLACK, page.back.y, 0.001f, "rows=$rows")
+            // The rows and the rest under them fill the column exactly: nothing to scroll, nothing over.
+            assertEquals(column.h, rows + Doors.PAGE_FIT_SLACK + page.footRest, 0.001f, "rows=$rows")
+            assertEquals(h, Doors.glassHeight(false, 1f, rows), 0.001f)
+        }
+        // A long page is the whole pane and scrolls, as before; less than nothing is nothing.
+        assertEquals(Doors.UP_PANE_H, Doors.pageHeight(false, 381f), 0.001f)
+        assertEquals(Doors.UP_PANE_H, Doors.pageHeight(false, 5000f), 0.001f)
+        assertEquals(Doors.pageHeight(false, 0f), Doors.pageHeight(false, -7f), 0.001f)
+        assertTrue(Doors.pageHeight(false, 0f) < Doors.gridHeight(false))
+        // Sideways the pane is short already: it stays whole.
+        for (rows in listOf(0f, 89f, 5000f)) assertEquals(Doors.SIDE_PANE_H, Doors.pageHeight(true, rows), 0.001f)
+        val glass = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/SettingsGlass.kt").readText()
+        assertTrue("onSizeChanged { if (page.columns.size == 1) state.rowsDp = it.height / d }" in glass)
     }
 
     // Ben, 2026-12-08: "it can just fade that stuff that's really close to it, and still let the
