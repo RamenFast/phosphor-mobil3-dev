@@ -1562,7 +1562,7 @@ Nexus's read, from the source and one look at his phone and network, not tested:
   to it. A second renderer for a weak chip, and sound taken from another app could not be
   sent on.
 - C. Phosphor running on the TV (an Android TV build), fed by the phone or by the TV's own
-  sound. The remote head removed on 2026-11-13 (tag `archive/pre-cleanup-2026-11-01`,
+  sound. The remote head removed on 2026-11-13 (d56d525, tag `archive/remote-streaming-2026-11-13`,
   `docs/REMOTE.md`) is this idea in the other direction: a PC sent, the phone drew.
 - Seen 2026-12-08: the S25's wireless display feature is present and switched off; no Cast
   device answered on his home network in a six second listen.
