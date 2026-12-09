@@ -784,6 +784,40 @@ class PlaybackService : MediaSessionService() {
             .also { requestPaths[i] = it }
     }
 
+    /**
+     * The deck refused [staged]: the phone's own decoders turn it into a WAV beside it.
+     * Null means skip the track; the reason has been reported unless a newer request took over.
+     */
+    private fun phoneDecoded(staged: String, title: String, isLatest: () -> Boolean, quiet: Boolean = false): String? {
+        val wav = java.io.File(stagedRoot(), "queue/${java.util.UUID.randomUUID()}.wav")
+        val current = { !destroying && !stopping && isLatest() }
+        val outcome = decodeWithPhone(java.io.File(staged), wav, stagedRoot().usableSpace, current) {
+            if (!quiet) reportLocal("Converting $title", isLatest)
+        }
+        if (outcome == PhoneDecode.Outcome.WAV && PhosphorNative.deckValidate(wav.absolutePath)) return wav.absolutePath
+        wav.delete()
+        if (!quiet) when (outcome) {
+            PhoneDecode.Outcome.CANCELLED -> Unit
+            PhoneDecode.Outcome.NO_SPACE -> reportLocal("Skipped $title: not enough free space to convert it", isLatest)
+            else -> reportLocal("Skipped $title: no decodable audio, choose another file", isLatest)
+        }
+        return null
+    }
+
+    /**
+     * The next track, staged while this one plays: converted now if the deck cannot read it, so
+     * the change of track does not wait. Returns the path to keep, or null when a newer request took over.
+     */
+    private fun convertedAhead(staged: String, index: Int, request: LocalDeckRequest.Play, isLatest: () -> Boolean): String? {
+        if (request.queueUris[index] == null || PhosphorNative.deckValidate(staged)) return staged
+        val wav = phoneDecoded(staged, request.titles[index], isLatest, quiet = true)
+        if (destroying || stopping || !isLatest()) return null
+        if (wav == null) return staged
+        java.io.File(staged).delete()
+        request.queuePaths[index] = wav
+        return wav
+    }
+
     private fun stageAndOpen(i: Int) {
         enqueueLocalPlay(i, positionMs = null)
     }
@@ -1038,17 +1072,16 @@ class PlaybackService : MediaSessionService() {
         val previous = openedLocalIndex.takeIf { openedLocalQueuePaths === request.queuePaths }
         for (index in localTrackCandidates(request.queueUris.size, request.index, previous, request.fromEof)) {
             if (destroying || stopping || !isLatest()) return
-            val path = runCatching { stagedPath(index, request.queueUris, request.queuePaths) }
+            val staged = runCatching { stagedPath(index, request.queueUris, request.queuePaths) }
                 .onFailure { reportLocal("Skipped ${request.titles[index]}: ${it.message}", isLatest) }
                 .getOrNull() ?: continue
             if (destroying || stopping || !isLatest()) return
-            if (!PhosphorNative.deckValidate(path)) {
-                reportLocal("Skipped ${request.titles[index]}: no decodable audio, choose another file", isLatest)
-                if (request.queueUris[index] != null) {
-                    java.io.File(path).delete()
-                    request.queuePaths[index] = null
-                }
-                continue
+            val path = if (PhosphorNative.deckValidate(staged)) staged else {
+                val wav = phoneDecoded(staged, request.titles[index], isLatest)
+                if (destroying || stopping || !isLatest()) return
+                if (request.queueUris[index] != null) java.io.File(staged).delete()
+                if (wav != null || request.queueUris[index] != null) request.queuePaths[index] = wav
+                wav ?: continue
             }
             if (destroying || stopping || !isLatest()) return
             val sameTarget = openedLocalPath == path && openedLocalQueuePaths === request.queuePaths &&
@@ -1123,6 +1156,7 @@ class PlaybackService : MediaSessionService() {
             if (destroying || stopping || !isLatest()) return
             val next = if (index + 1 < request.queueUris.size) {
                 runCatching { stagedPath(index + 1, request.queueUris, request.queuePaths) }.getOrNull()
+                    ?.let { convertedAhead(it, index + 1, request, isLatest) ?: return }
             } else null
             request.queuePaths.indices.forEach { j ->
                 if (j != index && request.queuePaths[j] != next) request.queuePaths[j] = null

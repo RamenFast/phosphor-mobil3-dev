@@ -269,11 +269,11 @@ class FolderTreeWalkerTest {
     @Test
     fun aFileWithNoAudioTypeIsKnownByItsName() {
         fun audio(name: String) = FolderTreeWalker.Document(name, name, "application/octet-stream").isAudio
-        for (name in listOf("a.aif", "a.oga", "a.mka", "a.m4b", "a.mp2", "a.caf", "A.CAF", "a.wav", "a.m4a")) {
+        for (name in listOf("a.aif", "a.oga", "a.mka", "a.m4b", "a.mp2", "a.caf", "A.CAF", "a.wav", "a.m4a", "a.opus", "a.amr")) {
             assertTrue(audio(name), name)
         }
         // Pictures, text and video files in a music folder stay out of the queue.
-        for (name in listOf("cover.jpg", "notes.txt", "clip.mp4", "clip.webm", "clip.mkv", "noextension")) {
+        for (name in listOf("cover.jpg", "notes.txt", "clip.mp4", "clip.webm", "clip.mkv", "clip.3gp", "noextension")) {
             assertFalse(audio(name), name)
         }
     }
