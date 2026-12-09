@@ -7,6 +7,21 @@ import java.util.Locale
 import kotlin.test.*
 
 class GridDataTest {
+    @Test fun gridDataReadsAsOnAutoOffAndAutoFollowsTheBarNotTheBand() {
+        assertFalse(GridData.AUTO_DEFAULT)
+        assertFalse(ScopeUiState().gridDataAuto)
+        assertEquals(0, GridData.mode(enabled = true, auto = false))
+        assertEquals(1, GridData.mode(enabled = true, auto = true))
+        assertEquals(2, GridData.mode(enabled = false, auto = false))
+        assertEquals(2, GridData.mode(enabled = false, auto = true))
+        for (bar in listOf(false, true)) {
+            assertTrue(GridData.shown(enabled = true, auto = false, consoleShown = bar))
+            assertEquals(bar, GridData.shown(enabled = true, auto = true, consoleShown = bar))
+            assertFalse(GridData.shown(enabled = false, auto = false, consoleShown = bar))
+            assertFalse(GridData.shown(enabled = false, auto = true, consoleShown = bar))
+        }
+    }
+
     private fun stats(left: Double, right: Double, leftDb: Any, rightDb: Any) = JSONObject()
         .put("grid_data", JSONObject().put("left", left).put("right", right)
             .put("left_dbfs", leftDb).put("right_dbfs", rightDb))
@@ -89,18 +104,29 @@ class GridDataTest {
         assertTrue(imported.contains("restoreTuning()"))
         val sheets = File(base, "ui/Sheets.kt").readText()
         // On the glass a switch is its name, a word for its state, and a block: the name stands alone.
-        assertTrue(sheets.contains("GlassSwitch(\"GRID DATA\", active = state.gridData, p = p)"))
-        assertTrue(sheets.contains("actions.setGridData(!state.gridData)"))
+        assertTrue(sheets.contains(
+            "GlassChoice(\"GRID DATA\", listOf(\"on\", \"auto\", \"off\"), GridData.mode(state.gridData, state.gridDataAuto), p)"))
+        assertTrue(sheets.contains("actions.setGridDataMode(it)"))
+        assertFalse(sheets.contains("GlassSwitch(\"GRID DATA\""))
+        val modeWrite = activity.substringAfter("override fun setGridDataMode(mode: Int)").substringBefore("override fun")
+        assertTrue(modeWrite.contains("ui.gridDataAuto = auto"))
+        assertTrue(modeWrite.contains("putBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, auto)"))
+        assertTrue(modeWrite.contains("setGridData(mode != 2)"))
+        assertTrue(activity.contains(
+            "ui.gridDataAuto = p.getBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, dev.phosphor.mobil3.ui.GridData.AUTO_DEFAULT)"))
+        assertTrue(activity.contains("putBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, ui.gridDataAuto)"))
         val screen = File(base, "ui/PhosphorScreen.kt").readText()
         assertTrue(screen.contains("override fun setGridData(on: Boolean) = actions.setGridData(on)"))
-        // The band and the fps line each answer their own setting, and either one brings the strip up.
+        // The band, the fps line and GRID DATA each answer their own setting, and any one brings the strip up.
         assertTrue(screen.contains("val bandShown = state.bandMode == 0 || (state.bandMode == 1 && consoleShown)"))
         assertTrue(screen.contains("val hudShown = state.hudMode == 0 || (state.hudMode == 1 && consoleShown)"))
-        assertTrue(screen.contains("if (bandShown || hudShown) {"))
-        assertTrue(screen.contains("StatusBand(state, p, reduced, bandVisible = bandShown, hudVisible = hudShown)"))
+        assertTrue(screen.contains("val gridShown = GridData.shown(state.gridData, state.gridDataAuto, consoleShown)"))
+        assertTrue(screen.contains("if (bandShown || hudShown || gridShown) {"))
+        assertTrue(screen.contains("StatusBand(state, p, reduced, bandVisible = bandShown, hudVisible = hudShown, gridVisible = gridShown)"))
         val band = File(base, "ui/Console.kt").readText().substringAfter("fun StatusBand(")
             .substringBefore("fun SeekRule(")
-        val grid = band.substringAfter("if (bandVisible && state.gridData)").substringBefore("if (hudVisible")
+        assertFalse(band.contains("bandVisible && state.gridData"))
+        val grid = band.substringAfter("if (gridVisible) {").substringBefore("if (hudVisible")
         assertTrue(grid.contains("GridData.line(state.gridReading, left = true)"))
         assertTrue(grid.contains("GridData.line(state.gridReading, left = false)"))
         assertFalse(grid.contains("hudVisible &&"))

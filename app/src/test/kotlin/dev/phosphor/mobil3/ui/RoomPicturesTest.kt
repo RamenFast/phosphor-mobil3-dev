@@ -368,6 +368,7 @@ internal class StillActions(
     override fun setGlowRandomRange(lo: Float, hi: Float) { state.glowRandomLo = lo; state.glowRandomHi = hi }
     override fun setGrid(on: Boolean) { state.grid = on }
     override fun setGridData(on: Boolean) { state.gridData = on }
+    override fun setGridDataMode(mode: Int) { state.gridData = mode != 2; state.gridDataAuto = mode == 1 }
     override fun setChannelMarks(on: Boolean) { state.channelMarks = on }
     override fun setGainAuto(on: Boolean) { state.autoGain = on }
     override fun setViewLock(on: Boolean) { state.viewLock = on }

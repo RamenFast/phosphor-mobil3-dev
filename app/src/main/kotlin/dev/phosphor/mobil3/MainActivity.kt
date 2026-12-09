@@ -1046,6 +1046,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putString("glow_random_range", "${ui.glowRandomLo},${ui.glowRandomHi}")
             putBoolean("grid", ui.grid)
             putBoolean(dev.phosphor.mobil3.ui.GridData.KEY, ui.gridData)
+            putBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, ui.gridDataAuto)
             putBoolean(dev.phosphor.mobil3.ui.ChannelMarks.KEY, ui.channelMarks)
             putFloat("focus", focusPref)
             putString("room", ui.room.id)
@@ -1143,6 +1144,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         refreshRootState()
         ui.grid = p.getBoolean("grid", false).also { PhosphorNative.setGrid(it) }
         ui.gridData = p.getBoolean(dev.phosphor.mobil3.ui.GridData.KEY, dev.phosphor.mobil3.ui.GridData.DEFAULT)
+        ui.gridDataAuto = p.getBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, dev.phosphor.mobil3.ui.GridData.AUTO_DEFAULT)
         ui.gridReading = null
         ui.channelMarks = p.getBoolean(dev.phosphor.mobil3.ui.ChannelMarks.KEY, dev.phosphor.mobil3.ui.ChannelMarks.DEFAULT)
         focusPref = p.getFloat("focus", 0.3f).also { PhosphorNative.setFocus(it) }
@@ -1843,6 +1845,12 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.gridData = on
         ui.gridReading = null
         prefs().edit { putBoolean(dev.phosphor.mobil3.ui.GridData.KEY, on) }
+    }
+    override fun setGridDataMode(mode: Int) {
+        val auto = mode == 1
+        ui.gridDataAuto = auto
+        prefs().edit { putBoolean(dev.phosphor.mobil3.ui.GridData.AUTO_KEY, auto) }
+        setGridData(mode != 2)
     }
     override fun setChannelMarks(on: Boolean) {
         ui.channelMarks = on

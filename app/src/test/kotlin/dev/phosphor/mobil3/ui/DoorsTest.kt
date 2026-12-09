@@ -9,6 +9,23 @@ import kotlin.test.assertTrue
 
 /** The settings glass as numbers: the twelve doors, what each holds, and where a finger finds them. */
 class DoorsTest {
+    @Test fun theGlassIsAsTallAsTheTwelveAndRisesToThePaneForAPage() {
+        for (wide in listOf(false, true)) for (w in listOf(320f, 364f, 412f, 756f, 900f)) {
+            assertEquals(Doors.grid(wide, w).height, Doors.gridHeight(wide), 0.001f, "wide=$wide w=$w")
+        }
+        for (wide in listOf(false, true)) {
+            assertEquals(Doors.gridHeight(wide), Doors.glassHeight(wide, 0f), 0.001f)
+            assertEquals(Doors.paneHeight(wide), Doors.glassHeight(wide, 1f), 0.001f)
+            assertTrue(Doors.gridHeight(wide) < Doors.paneHeight(wide))
+            assertEquals(Doors.glassHeight(wide, 1f), Doors.glassHeight(wide, 7f), 0.001f)
+        }
+        assertEquals(414f, Doors.gridHeight(false), 0.001f)
+        assertEquals(216f, Doors.gridHeight(true), 0.001f)
+        val sheets = java.io.File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt").readText()
+        assertTrue("contentHeight = { wide -> Doors.glassHeight(wide, page) }" in sheets)
+        assertFalse("contentHeight = { wide -> Doors.paneHeight(wide) }" in sheets)
+    }
+
     private val uprightWidths = listOf(336f, 360f, 388f, 428f)
     private val sidewaysWidths = listOf(560f, 640f, 756f, 812f)
 

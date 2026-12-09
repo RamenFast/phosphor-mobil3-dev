@@ -99,6 +99,21 @@ internal object Doors {
 
     fun paneHeight(wide: Boolean): Float = if (wide) SIDE_PANE_H else UP_PANE_H
 
+    /** The twelve alone, top to foot: what grid() says for any width. */
+    fun gridHeight(wide: Boolean): Float {
+        val columns = if (wide) SIDE_COLUMNS else UP_COLUMNS
+        val rows = (SettingsDoor.entries.size + columns - 1) / columns
+        return head(wide) + rows * (if (wide) SIDE_TILE_H else UP_TILE_H) + (rows - 1) * GAP + PAD
+    }
+
+    /**
+     * The glass is as tall as what it holds: the twelve at page 0, a page's whole pane at 1.
+     * The pane's full height stood under the twelve too, empty where the slots had been
+     * (Ben, 2026-12-08: "a bunch of deadspace in the settings where the quick settings used to be").
+     */
+    fun glassHeight(wide: Boolean, page: Float): Float =
+        gridHeight(wide) + (paneHeight(wide) - gridHeight(wide)) * page.coerceIn(0f, 1f)
+
     /** Where a page writes its door's name, from the pane's top to the word's baseline. */
     const val UP_PAGE_TITLE = 34f
     const val SIDE_PAGE_TITLE = 27f

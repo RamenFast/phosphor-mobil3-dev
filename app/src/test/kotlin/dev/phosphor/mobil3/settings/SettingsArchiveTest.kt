@@ -262,6 +262,10 @@ class SettingsArchiveTest {
         val exported = SettingsArchive.export(metadata[0], metadata[1], metadata[2], metadata[3],
             mapOf("grid_data" to true, "left_dbfs" to -6.0f, "raw_stereo" to "0.5,0", "open_id" to 42))
         assertEquals(listOf("grid_data"), exported.exportedKeys)
+        // Auto travels with it, or an import would quietly turn auto into on.
+        val both = mapOf("grid_data" to true, "grid_data_auto" to true)
+        val carried = SettingsArchive.export(metadata[0], metadata[1], metadata[2], metadata[3], both)
+        assertEquals(both, SettingsArchive.decode(carried.json).values)
         assertEquals(listOf("left_dbfs", "open_id", "raw_stereo"), exported.skippedKeys)
     }
 

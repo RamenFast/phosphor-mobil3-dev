@@ -83,7 +83,14 @@ fun Modifier.burnInWalk(reduced: Boolean): Modifier {
 
 // ── Status band — read-only, mono, flanking the punch-hole. Never a tap target. ──
 @Composable
-fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, bandVisible: Boolean, hudVisible: Boolean) {
+fun StatusBand(
+    state: ScopeUiState,
+    p: Palette,
+    reduced: Boolean,
+    bandVisible: Boolean,
+    hudVisible: Boolean,
+    gridVisible: Boolean,
+) {
     val landscape = LocalChromeLandscape.current
     // Each line stands under the room's glass by itself: a line the pane touches goes whole.
     val cover = LocalGlassCover.current
@@ -111,7 +118,7 @@ fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, bandVisible: B
             }
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                 if (bandVisible) Mono(left, p.ink2.copy(alpha = 0.70f), Type.dataSm, Modifier.underCover(cover))
-                if (bandVisible && state.gridData) {
+                if (gridVisible) {
                     Mono(GridData.line(state.gridReading, left = true), p.ink2, Type.dataXs, Modifier.underCover(cover))
                     Mono(GridData.line(state.gridReading, left = false), p.ink2, Type.dataXs, Modifier.underCover(cover))
                 }

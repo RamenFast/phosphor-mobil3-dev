@@ -1054,7 +1054,7 @@ brackets):
 - TRACE: FOCUS [3], BEAM [7] with its die [8], GLOW [9] with its die [10].
 - ZOOM: GAIN [4], AUTO-GAIN [5], VIEW LOCK [6].
 - BRIGHT: FIXED BRIGHTNESS [12], BRIGHTNESS [13], HDR BEAM [14], BEAM BOOST [15].
-- READOUT: GRID [21], GRID DATA [22], FPS [36] (named HUD until 2026-12-08), BAND [40].
+- READOUT: GRID [21], GRID DATA [22] (on · auto · off since 2026-12-08, by its own setting), FPS [36] (named HUD until 2026-12-08), BAND [40].
   FPS and BAND show independently: the fps line no longer needs the band.
 - SCREEN: FULLSCREEN [23], SCOPE ROTATION [24], UI PLACEMENT [25].
 - CONTROLS: CONTROLS ALWAYS VISIBLE [16], DOUBLE TAP PLAYBACK [19].

@@ -242,7 +242,9 @@ class KnownDefaultsTest {
             assertTrue(write.contains("ui.$field = on"), "$key action state")
             assertEquals(1, Regex(Regex.escape("putBoolean($storageKey, on)")).findAll(write).count(), "$key typed write")
             assertEquals(1, Regex(Regex.escape("\"$key\" to Spec(Kind.BOOLEAN)")).findAll(archive).count(), "$key archive")
-            assertEquals(1, Regex(Regex.escape("actions.$action(!state.$field)")).findAll(sheets).count(), "$key full UI")
+            // GRID DATA is three words on the glass (on · auto · off); the rest are switches.
+            val press = if (key == "grid_data") "actions.setGridDataMode(it)" else "actions.$action(!state.$field)"
+            assertEquals(1, Regex(Regex.escape(press)).findAll(sheets).count(), "$key full UI")
             assertTrue(screen.contains("override fun $action(on: Boolean) = actions.$action(on)"), "$key action adapter")
         }
         val console = source("ui/Console.kt")

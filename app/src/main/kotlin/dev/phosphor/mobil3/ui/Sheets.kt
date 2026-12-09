@@ -575,6 +575,8 @@ internal fun SettingsRoom(
     // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
     DisposableEffect(glass) { onDispose { glass.rest() } }
     val open = glass.open
+    // The twelve stand in a glass their own height; a door's page raises it to the whole pane.
+    val page by animateFloatAsState(if (open == null) 0f else 1f, tween(if (reduced) 0 else 180), label = "glassHeight")
     // The glass is its own pane: the twelve say SETTINGS and a page says its door's name, and
     // Doors.kt's lengths start at the pane's corner as the mock's do. The pane clears while a
     // finger holds a slider, so the scope shows through.
@@ -582,7 +584,7 @@ internal fun SettingsRoom(
         link, theme, reduced,
         live = state.sourceLabel != "no source",
         closeRequest = closeRequest,
-        contentHeight = { wide -> Doors.paneHeight(wide) },
+        contentHeight = { wide -> Doors.glassHeight(wide, page) },
         minWidth = { 0f },
         onDismiss = onDismiss,
         whole = true,
@@ -695,7 +697,10 @@ internal fun SettingsRoom(
         }
         val gridMarks: @Composable () -> Unit = {
             GlassSwitch("GRID", active = state.grid, p = p) { actions.setGrid(!state.grid) }
-            GlassSwitch("GRID DATA", active = state.gridData, p = p) { actions.setGridData(!state.gridData) }
+            // On, auto or off like FPS and BAND (Ben, 2026-12-08: "a on auto off toggle").
+            GlassChoice("GRID DATA", listOf("on", "auto", "off"), GridData.mode(state.gridData, state.gridDataAuto), p) {
+                actions.setGridDataMode(it)
+            }
             // Which way each channel draws, marked on the scope itself.
             GlassSwitch("LEFT · RIGHT MARKS", active = state.channelMarks, p = p) {
                 actions.setChannelMarks(!state.channelMarks)
@@ -910,6 +915,7 @@ interface SheetActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setGridDataMode(mode: Int)
     fun setChannelMarks(on: Boolean)
     fun setHudMode(mode: Int)
     fun setRoom(room: Palette)

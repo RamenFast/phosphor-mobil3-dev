@@ -175,6 +175,7 @@ interface ScopeActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setGridDataMode(mode: Int)
     fun setChannelMarks(on: Boolean)
     fun setGainAuto(on: Boolean)
     fun setViewLock(on: Boolean)
@@ -326,6 +327,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 actions.setGlowRandomRange(lo, hi)
             override fun setGrid(on: Boolean) = actions.setGrid(on)
             override fun setGridData(on: Boolean) = actions.setGridData(on)
+            override fun setGridDataMode(mode: Int) = actions.setGridDataMode(mode)
             override fun setChannelMarks(on: Boolean) = actions.setChannelMarks(on)
             override fun setHudMode(mode: Int) = actions.setHudMode(mode)
             override fun setFullscreen(on: Boolean) = actions.setFullscreen(on)
@@ -544,10 +546,12 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             // (Ben, 2026-12-08: "Should be able to toggle those independently and have them appear").
             val bandShown = state.bandMode == 0 || (state.bandMode == 1 && consoleShown)
             val hudShown = state.hudMode == 0 || (state.hudMode == 1 && consoleShown)
-            if (bandShown || hudShown) {
+            // GRID DATA answers its own setting too, not the band's.
+            val gridShown = GridData.shown(state.gridData, state.gridDataAuto, consoleShown)
+            if (bandShown || hudShown || gridShown) {
                 // A room's glass hides each line it touches, until it clears (the band reads
                 // LocalGlassCover line by line).
-                StatusBand(state, p, reduced, bandVisible = bandShown, hudVisible = hudShown)
+                StatusBand(state, p, reduced, bandVisible = bandShown, hudVisible = hudShown, gridVisible = gridShown)
             }
 
             // The service-bench POST rides the warm-up (Annotated rooms only).

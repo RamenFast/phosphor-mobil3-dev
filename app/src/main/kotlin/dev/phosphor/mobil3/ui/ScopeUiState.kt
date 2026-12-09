@@ -47,6 +47,7 @@ class ScopeUiState {
     var glow by mutableFloatStateOf(0.7f)
     var grid by mutableStateOf(false)
     var gridData by mutableStateOf(GridData.DEFAULT)
+    var gridDataAuto by mutableStateOf(GridData.AUTO_DEFAULT)
     var gridReading by mutableStateOf<GridData.Reading?>(null)
     var channelMarks by mutableStateOf(ChannelMarks.DEFAULT)
     var beamRandomArmed by mutableStateOf(false)
@@ -128,7 +129,16 @@ object GridData {
     const val DEFAULT = false
     data class Reading(val left: Double, val right: Double, val leftDbfs: Double?, val rightDbfs: Double?)
 
+    const val AUTO_KEY = "grid_data_auto"
+    const val AUTO_DEFAULT = false
+
     fun needsStats(hudMode: Int, enabled: Boolean) = hudMode != 2 || enabled
+
+    /** The three words FPS and BAND print: 0 on · 1 auto · 2 off. */
+    fun mode(enabled: Boolean, auto: Boolean) = if (!enabled) 2 else if (auto) 1 else 0
+
+    /** On stays up; auto comes and goes with the bar. Neither asks the band's setting. */
+    fun shown(enabled: Boolean, auto: Boolean, consoleShown: Boolean) = enabled && (!auto || consoleShown)
 
     fun read(stats: org.json.JSONObject?): Reading? {
         val data = stats?.optJSONObject(KEY) ?: return null
