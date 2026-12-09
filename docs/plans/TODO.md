@@ -61,10 +61,12 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] A settings page stands as tall as its rows. `39dd3db`.
 - [x] "Open with" offers Phosphor for an audio file, and the file plays like a picked one.
       `215c433`. Not yet seen on the S25.
-- [ ] More file types. The deck reads WAV, FLAC, MP3, MP2, Vorbis, AAC, ALAC, AIFF and CAF
-      (measured, 23 of 34 test files). It does not read Opus, AMR, AC-3, WMA, AU, TTA or
-      WavPack. Two roads for those, neither built: STEP-3-ESSENTIALS, "2026-12-08: Open
-      with, and what the deck reads".
+- [x] More file types: Opus, AMR, and AC-3 inside MP4 or Matroska. The deck reads WAV, FLAC,
+      MP3, MP2, Vorbis, AAC, ALAC, AIFF and CAF itself (measured, 23 of 34 test files); the
+      phone's own decoder converts the others to WAV first. `ccbc13c`. The converter ran on
+      the S25 on nine sample files; such a file opened in the app on the S25's screen is not
+      yet seen. A bare `.ac3`, WMA, AU, TTA and WavPack still do not play.
+      STEP-3-ESSENTIALS, "2026-12-08: Open with, and what the deck reads".
 - [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
 - [ ] In picture-in-picture the beam's light does not follow the window: the pink runs toward
       white. Changing it changes the rule that a resize keeps a segment's energy

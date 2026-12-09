@@ -1577,21 +1577,49 @@ two-second files made with ffmpeg:
 The folder scan knows a file by its name when the provider gives no audio type. Its
 list gained the six endings above that it did not have: `aif`, `oga`, `mka`, `m4b`,
 `mp2`, `caf`. Video endings stay out of it. `opus` has been on the list since before
-this pass, and such a file is queued and then refused on play.
+this pass; such a file was queued and then refused on play until the phone's decoder
+took it (below).
 
-**Opus and the rest: two roads, neither built.**
+**Opus, AMR and AC-3: the phone converts them** (`ccbc13c`). When the deck refuses a
+staged file, Android's own decoders (MediaExtractor + MediaCodec) write it out as a
+16-bit WAV beside it and the deck plays that. `PhoneDecode.kt` holds it: the size rules and
+the sample conversion are plain functions with JVM tests, the decode loop is
+`decodeWithPhone`. The file's rate is kept, mono stays mono, more than two channels
+keep the first two, float becomes 16-bit.
 
-- In the app: when the deck refuses a staged file, Android's own decoders
-  (MediaExtractor + MediaCodec) write it out as WAV beside it and the deck plays
-  that. Brings every type the phone decodes (Opus and AMR at least). Costs a wait
-  before the first sound and about 11.5 MB of staging per minute of 48 kHz stereo.
-  Touches this repository only.
-- In the engine: an Opus decoder registered where `phosphor-audio` builds its
-  codec list (`playback.rs`, `symphonia::default::get_codecs()`). No wait, seek and
-  gapless as for any file, and the desktop gains it too. Brings Opus only, and it
-  moves the pinned sibling engine and its lockfile. `symphonia-adapter-libopus`
-  0.2.9 is the last release for symphonia 0.5 and builds libopus from C;
-  `opus-decoder` 0.1.1 is pure Rust and young. Neither was built here.
+- Bound: the WAV may take the staging area's free space less 256 MB, and never more
+  than 2,000,000,000 bytes. A file whose length says it will not fit is refused before
+  any decoding ("not enough free space to convert it"), and the writing checks again.
+  48 kHz stereo costs 11.5 MB a minute.
+- Wait: the conversion runs before the first sound. After two seconds a toast says
+  "Converting <title>"; that toast is the only new text on the screen. While a track
+  plays, the next one in the queue is converted ahead, quietly. A newer request
+  cancels a conversion and removes its file.
+- Measured on a Galaxy S25 (SM-S931U, Android 16): the eleven files the deck refuses
+  and three more made for this, run through `decodeWithPhone` from a small
+  `app_process` program beside the app.
+  - Converts (9): Opus in `.opus`, `.ogg`, `.mka`, `.webm`; AMR in `.amr`, `.3gp`;
+    AC-3 in `.mp4` and `.mka`; E-AC-3 in `.mp4`. 50 to 115 ms each for two seconds of
+    audio. All nine WAVs pass the deck's check on the host, and each is within 0.07 s
+    of its source's length. Opus comes out at the source's level. The AC-3 and
+    E-AC-3 tone comes out clean and about 17 dB louder: the phone's Dolby decoder
+    sets its own level, probably from the dialogue-level field ffmpeg wrote; a real
+    film or broadcast file was not tried.
+  - Still fails (5): a bare `.ac3`, AU, TTA and WavPack (the phone cannot open the
+    file at all), and WMA (the track is found; `createDecoderByType` answers
+    NAME_NOT_FOUND, although the vendor's codec list names a WMA decoder).
+- Not yet seen: an Opus file opened inside the app on the phone's screen, seeking in
+  one, and the wait for a full-length file (only two-second files were timed).
+- The folder scan's name list gained `amr`. `.3gp` and `.webm` stay out of it as
+  video endings; such a file still plays when its provider names an audio type or it
+  is picked or opened directly.
+
+The other road, not taken: an Opus decoder in the engine, registered where
+`phosphor-audio` builds its codec list (`playback.rs`,
+`symphonia::default::get_codecs()`). No wait, and the desktop gains it too. Brings
+Opus only, and it moves the pinned sibling engine and its lockfile.
+`symphonia-adapter-libopus` 0.2.9 is the last release for symphonia 0.5 and builds
+libopus from C; `opus-decoder` 0.1.1 is pure Rust and young. Neither was built here.
 
 ## Later: the scope on a TV
 
