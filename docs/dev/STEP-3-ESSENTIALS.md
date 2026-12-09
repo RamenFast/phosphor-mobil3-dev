@@ -1466,3 +1466,17 @@ surface parked for step 4 is the nearest existing door. The Play build holds no 
 permission; how a shared view would work without one is unread.
 
 Nothing here is built.
+
+## 2026-12-08: the scope stays where it is
+
+Ben, 12-08: "I don't want the scope to move, even when changing the colors or swapping sources,
+the transparant ui i think is enough to make a descision and moving the scope just doesn't feel
+right for an instrument."
+
+- The step-aside from 713e053 is taken out whole: `ScopeAside.kt` and its test, the chrome's
+  `setScopeRect`, the JNI entry, the renderer's `SetScopeRect` order and `scope_viewport`.
+  Every line above that says the scope steps aside describes the app before this date.
+- The renderer draws on the whole surface again and is never resized by a room, so a room
+  opening no longer restarts the trail.
+- `ScopeStaysTest` holds the rule.
+- Seen on the S25 12-08 16:29: SOURCE open, the figure centred on the whole glass behind it.

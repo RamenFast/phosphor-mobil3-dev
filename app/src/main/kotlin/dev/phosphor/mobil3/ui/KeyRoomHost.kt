@@ -125,7 +125,7 @@ internal object KeyRoomPolicy {
 
     /**
      * Nothing blurs a surface that is not ours to read, so the pane is this dark while the scope
-     * runs under it: as it rises and leaves, and on a glass too small for the scope to step aside.
+     * runs under it.
      * It was 0.86 until Ben asked for it "a little lighter, maybe .7" (2026-12-05).
      */
     const val TINT_OVER_SCOPE = 0.7f
@@ -139,7 +139,7 @@ internal object KeyRoomPolicy {
     fun uprightWidth(glassW: Float, minW: Float): Float =
         (glassW - 2f * SIDE_MARGIN).coerceIn(minW, maxOf(minW, UPRIGHT_MAX_W))
 
-    /** Sideways the scope keeps a whole square of the glass and the room takes what is left. */
+    /** Sideways the room leaves a whole square of the glass clear and takes what is left. */
     fun wideWidth(glassW: Float, glassH: Float, minW: Float): Float =
         (glassW - glassH - 2f * WIDE_MARGIN).coerceIn(minW, maxOf(minW, WIDE_MAX_W))
 
@@ -202,7 +202,7 @@ internal fun KeyRoomHost(
     minWidth: (wide: Boolean) -> Float,
     onDismiss: () -> Unit,
     // The settings glass: as wide as the place it stands in, and over the scope, which keeps
-    // the whole glass under it. A key's room is narrower and sends the scope aside.
+    // the whole glass under it. A key's room is narrower. The scope keeps the whole glass under both.
     whole: Boolean = false,
     // How much of itself the pane keeps, read where it is drawn. The room's keys are not
     // touched by it: the settings glass clears under a held slider and that slider stays.
@@ -254,7 +254,6 @@ internal fun KeyRoomHost(
         frame.live = live
         frame.beam = beam
     }
-    val scopeStep = if (whole) null else rememberScopeStep(openState.targetState, wide)
     // What a room stands over is hidden by it, as the mock's blurred glass hides it: the settings
     // glass always, and the tower's room when it has grown up into the readout's lines.
     val cover = LocalGlassCover.current
@@ -270,7 +269,6 @@ internal fun KeyRoomHost(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .then(scopeStep?.chrome ?: Modifier)
             // A tap outside closes. The stage's own gestures rest under this while a room stands.
             .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
     ) {
@@ -304,8 +302,6 @@ internal fun KeyRoomHost(
             }
             AnimatedVisibility(
                 visibleState = openState,
-                // Where the pane settles, outside its slide: the scope steps aside for it at once.
-                modifier = scopeStep?.pane ?: Modifier,
                 enter = if (reduced) fadeIn() else if (style.motion == MotionFeel.Springy)
                     slideInVertically(
                         spring(dampingRatio = 0.72f, stiffness = 380f,

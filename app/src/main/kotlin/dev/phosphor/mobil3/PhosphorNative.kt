@@ -43,11 +43,6 @@ object PhosphorNative {
     external fun setBeamEnergy(energy: Float)
     /** Beam-to-gravity quadrant (0..3) — UI-locked mode rotates the figure, not the chrome. */
     external fun setViewRotation(quadrant: Int)
-    /**
-     * Where the scope stands on its surface, in surface pixels, while a room is open beside it.
-     * No width or no height gives it the whole surface back. The trail starts over on a change.
-     */
-    external fun setScopeRect(x: Int, y: Int, width: Int, height: Int)
     /** Graticule on/off (desktop grid_enabled). */
     external fun setGrid(on: Boolean)
     /** HDR beam: the float surface when the driver offers it, beam lifted to `boost` × white. */

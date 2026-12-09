@@ -76,16 +76,6 @@ pub enum Cmd {
         on: bool,
         boost: f32,
     },
-    /// Where the scope stands on the surface, in surface pixels, while a room is open
-    /// beside it. No width or no height gives it the whole surface back. A change
-    /// reallocates the energy buffers and the trail starts over, so the chrome sends
-    /// this when a room opens and when it closes, never along a drag.
-    SetScopeRect {
-        x: u32,
-        y: u32,
-        width: u32,
-        height: u32,
-    },
 }
 
 pub const MODE_COUNT: u8 = 11;
@@ -264,9 +254,6 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
     let mut hdr_boost = crate::hdr::BOOST_MIN;
     let mut renderer_format: Option<wgpu::TextureFormat> = None;
 
-    // The rectangle an open room leaves the scope; None is the whole surface.
-    let mut scope_rect: Option<[u32; 4]> = None;
-
     // Motion envelopes.
     let mut reduced_motion = false;
     let mut warmup: Option<std::time::Instant> = None;
@@ -322,9 +309,7 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                             if renderer.is_some() && renderer_format == Some(a.config.format) {
                                 // Same format: the renderer and its decay survive.
                                 if let Some(r) = renderer.as_mut() {
-                                    let (_, _, vw, vh) =
-                                        crate::engine::scope_viewport(scope_rect, width, height);
-                                    if let Err(e) = r.resize(vw, vh) {
+                                    if let Err(e) = r.resize(width, height) {
                                         log::error!("renderer resize: {e}");
                                     }
                                 }
@@ -369,26 +354,9 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                         a.config.height = height.max(1);
                         a.surface.configure(&g.device, &a.config);
                         if let Some(r) = renderer.as_mut() {
-                            let (_, _, vw, vh) =
-                                crate::engine::scope_viewport(scope_rect, width, height);
-                            if let Err(e) = r.resize(vw, vh) {
+                            if let Err(e) = r.resize(width, height) {
                                 log::error!("renderer resize: {e}");
                             }
-                        }
-                    }
-                }
-                Cmd::SetScopeRect {
-                    x,
-                    y,
-                    width,
-                    height,
-                } => {
-                    let next = (width > 0 && height > 0).then_some([x, y, width, height]);
-                    if next != scope_rect {
-                        scope_rect = next;
-                        match scope_rect {
-                            Some([x, y, w, h]) => log::info!("scope rect: {x},{y} {w}x{h}"),
-                            None => log::info!("scope rect: whole"),
                         }
                     }
                 }
@@ -614,16 +582,8 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
         };
         NO_SIGNAL.store(resting && source_active, Ordering::Relaxed);
 
-        // The scope's own rectangle on the surface: all of it, or what an open room
-        // leaves. The energy buffers are as large as that rectangle, so a new one
-        // reallocates them here (and only then) and the trail starts over.
-        let (vx, vy, vw, vh) =
-            crate::engine::scope_viewport(scope_rect, a.config.width, a.config.height);
-        if let Err(e) = r.resize(vw, vh) {
-            log::error!("renderer resize: {e}");
-        }
-        let (w, h) = r.size();
-        let (w, h) = (w as f32, h as f32);
+        let w = a.config.width as f32;
+        let h = a.config.height as f32;
 
         // Envelope factors for this frame.
         let now = std::time::Instant::now();
@@ -799,7 +759,7 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
         r.composite_into(
             &mut encoder,
             &view,
-            (vx as f32, vy as f32, w, h),
+            (0.0, 0.0, w, h),
             Some(wgpu::Color::BLACK),
         );
         g.queue.submit([encoder.finish()]);

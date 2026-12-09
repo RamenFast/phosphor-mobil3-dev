@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.phosphor.mobil3.PhosphorNative
@@ -156,8 +155,6 @@ interface ScopeActions {
      * ear answers [BarSignal.UNHEARD], and the bar is then simply lit while sound flows.
      */
     fun barLevel(): Float = BarSignal.UNHEARD
-    /** Where the scope stands on the glass, in px; no width or no height is the whole glass. */
-    fun setScopeRect(x: Int, y: Int, width: Int, height: Int) {}
     fun seekTo(ms: Long)
     fun setMode(index: Int)
     fun setBeam(index: Int)
@@ -274,19 +271,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     SideEffect { ribbon.tapAnswerMs = tapAnswerMs }
     val stageGeometry = remember { StageGeometry() }
     val currentActions by rememberUpdatedState(actions)
-    // The scope steps aside for a key's room and takes the whole glass back as the room leaves.
-    // Each change starts the trail over, so the step back goes at once and a pane is followed
-    // only once it has held still: briefly as a room opens, longer while the scope stands aside.
-    val scopeAside = remember(stageGeometry) { ScopeAsideState(stageGeometry) }
-    val scopeSeat = scopeAside.seat
-    var scopeRect by remember { mutableStateOf<IntRect?>(null) }
-    LaunchedEffect(scopeSeat) {
-        if (scopeSeat != null) delay(if (scopeRect != null) ScopeAside.SETTLE_MS else ScopeAside.OPEN_MS)
-        currentActions.setScopeRect(
-            scopeSeat?.left ?: 0, scopeSeat?.top ?: 0, scopeSeat?.width ?: 0, scopeSeat?.height ?: 0,
-        )
-        scopeRect = scopeSeat
-    }
     val revealScope = rememberCoroutineScope()
     val settingsReveal = remember(revealScope) { PullRevealState(revealScope) }
     val currentStyle = rememberUpdatedState(style)
@@ -425,7 +409,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         LocalUiPlacementLocked provides uiLocked,
         LocalUiUpright provides state.uprightQuadrant,
         LocalStageGeometry provides stageGeometry,
-        LocalScopeAside provides scopeAside,
         LocalGlassCover provides glassCover,
     ) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { stageGeometry.root = it }) {
@@ -437,7 +420,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             if (state.pip) return@Box
 
             // Layer 0¼: the LEFT · RIGHT marks, in the scope's own space like the scope itself.
-            ChannelMarksOverlay(state, p, Modifier.inScopeRect(scopeRect))
+            ChannelMarksOverlay(state, p)
 
           // The chrome overlay — band, console, sheets, ribbon, stage — as one
           // unit. In the NEW mode it rotates to gravity around the pinned scope; the

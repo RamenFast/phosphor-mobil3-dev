@@ -199,8 +199,7 @@ class ChannelMarksTest {
 
     @Test fun theMarksAreDrawnInTheScopesOwnSpaceUnderTheChromeAndNotInPictureInPicture() {
         val screen = phase8Source("ui/PhosphorScreen.kt")
-        // The scope's own space is its rectangle: the whole glass, or its seat beside a key's room.
-        val overlay = screen.indexOf("ChannelMarksOverlay(state, p, Modifier.inScopeRect(scopeRect))")
+        val overlay = screen.indexOf("ChannelMarksOverlay(state, p)")
         assertTrue(overlay > screen.indexOf("if (state.pip) return@Box"))
         assertTrue(overlay < screen.indexOf(".uprightRotate(chromeQuadrant)"))
         assertEquals(1, Regex("ChannelMarksOverlay\\(").findAll(screen).count())

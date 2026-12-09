@@ -141,31 +141,6 @@ impl LevelHold {
     }
 }
 
-/// A side shorter than this, in surface pixels, is no place for a scope.
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub(crate) const SCOPE_RECT_MIN: u32 = 48;
-
-/// Where the scope draws on a surface of `sw` by `sh` pixels, as (x, y, width, height):
-/// the rectangle an open room leaves it, cut to the surface, or the whole surface. A
-/// rectangle that is empty, off the surface or thinner than [`SCOPE_RECT_MIN`] on a side
-/// gives the whole surface, so a stale rectangle after a turn never hides the scope.
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub(crate) fn scope_viewport(rect: Option<[u32; 4]>, sw: u32, sh: u32) -> (u32, u32, u32, u32) {
-    let whole = (0, 0, sw.max(1), sh.max(1));
-    let Some([x, y, w, h]) = rect else {
-        return whole;
-    };
-    if x >= sw || y >= sh {
-        return whole;
-    }
-    let w = w.min(sw - x);
-    let h = h.min(sh - y);
-    if w < SCOPE_RECT_MIN || h < SCOPE_RECT_MIN {
-        return whole;
-    }
-    (x, y, w, h)
-}
-
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(crate) fn grid_angle(mode: Mode) -> f32 {
     if mode == Mode::Xy45 {
@@ -807,72 +782,6 @@ mod tests {
             .unwrap()
             .trim_end_matches(',');
         assert_eq!(arguments, "computer.mode");
-    }
-
-    #[test]
-    fn the_scope_stands_in_the_rectangle_a_room_leaves_it() {
-        let whole = (0, 0, 1080, 2340);
-        assert_eq!(super::scope_viewport(None, 1080, 2340), whole);
-        // Upright, a room below: the strip above it.
-        assert_eq!(
-            super::scope_viewport(Some([0, 0, 1080, 700]), 1080, 2340),
-            (0, 0, 1080, 700)
-        );
-        // Sideways, a room on the right: the square on the left.
-        assert_eq!(
-            super::scope_viewport(Some([0, 0, 1080, 1080]), 2340, 1080),
-            (0, 0, 1080, 1080)
-        );
-        // No width or no height is how the caller gives the whole surface back.
-        assert_eq!(super::scope_viewport(Some([0, 0, 0, 0]), 1080, 2340), whole);
-        assert_eq!(
-            super::scope_viewport(Some([10, 10, 500, 0]), 1080, 2340),
-            whole
-        );
-        // A rectangle from before a turn is cut to the surface it meets now...
-        assert_eq!(
-            super::scope_viewport(Some([0, 0, 1080, 700]), 2340, 1080),
-            (0, 0, 1080, 700)
-        );
-        assert_eq!(
-            super::scope_viewport(Some([600, 900, 1080, 700]), 1080, 2340),
-            (600, 900, 480, 700)
-        );
-        // ...and one that falls off it, or leaves a sliver, gives the whole surface.
-        assert_eq!(
-            super::scope_viewport(Some([1080, 0, 500, 500]), 1080, 2340),
-            whole
-        );
-        assert_eq!(
-            super::scope_viewport(Some([0, 2340, 500, 500]), 1080, 2340),
-            whole
-        );
-        assert_eq!(
-            super::scope_viewport(Some([1040, 0, 500, 500]), 1080, 2340),
-            whole
-        );
-        assert_eq!(
-            super::scope_viewport(Some([0, 0, 47, 500]), 1080, 2340),
-            whole
-        );
-        assert_eq!(
-            super::scope_viewport(Some([0, 0, 48, 48]), 1080, 2340),
-            (0, 0, 48, 48)
-        );
-        // A surface with no size still gives the renderer one pixel to hold.
-        assert_eq!(super::scope_viewport(None, 0, 0), (0, 0, 1, 1));
-
-        // The renderer asks this once a frame and draws where it says.
-        let compact =
-            |source: &str| -> String { source.chars().filter(|ch| !ch.is_whitespace()).collect() };
-        let render = compact(include_str!("render.rs"));
-        assert!(
-            render.contains(
-                "crate::engine::scope_viewport(scope_rect,a.config.width,a.config.height)"
-            )
-        );
-        assert!(render.contains("(vxasf32,vyasf32,w,h),Some(wgpu::Color::BLACK)"));
-        assert!(include_str!("jni_glue.rs").contains("crate::render::Cmd::SetScopeRect"));
     }
 
     #[test]
