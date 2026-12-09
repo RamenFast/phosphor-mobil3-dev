@@ -31,6 +31,11 @@ class ManifestBoundary {
         "androidx.lifecycle.ProcessLifecycleInitializer",
         "androidx.profileinstaller.ProfileInstallerInitializer"
     );
+    // The one document door: another app may hand MainActivity an audio document to play.
+    static final String DOCUMENT_OWNER = APP + ".MainActivity";
+    static final String VIEW = "android.intent.action.VIEW";
+    static final String DEFAULT = "android.intent.category.DEFAULT";
+    static final Set<String> DOCUMENT_TYPES = Set.of("audio/*", "application/ogg", "application/x-ogg");
     record Component(String tag, boolean exported, String permission, String fgs,
                      Set<String> actions, Set<String> categories) {}
     static Component component(String tag, boolean exported, String permission, String fgs, String... actions) {
@@ -213,24 +218,32 @@ class ManifestBoundary {
         var actions = new HashSet<String>();
         var categories = new HashSet<String>();
         int subtypes = 0;
+        int documentDoors = 0;
         for (var child : children(node)) {
             switch (child.getTagName()) {
                 case "intent-filter" -> {
                     var filterActions = new HashSet<String>();
                     var filterCategories = new HashSet<String>();
+                    var filterTypes = new HashSet<String>();
                     for (var intent : children(child)) {
                         switch (intent.getTagName()) {
-                            case "action" -> {
-                                require(actions.add(attr(intent, "name")), "Duplicate action: " + name);
-                                filterActions.add(attr(intent, "name"));
-                            }
-                            case "category" -> {
-                                require(categories.add(attr(intent, "name")), "Duplicate category: " + name);
-                                filterCategories.add(attr(intent, "name"));
-                            }
+                            case "action" -> require(filterActions.add(attr(intent, "name")), "Duplicate action: " + name);
+                            case "category" -> require(filterCategories.add(attr(intent, "name")), "Duplicate category: " + name);
+                            // A type and nothing else: no scheme, host or path may widen the door.
+                            case "data" -> require(intent.getAttributes().getLength() == 1
+                                && intent.hasAttributeNS(ANDROID, "mimeType")
+                                && filterTypes.add(attr(intent, "mimeType")), "Unapproved intent routing: " + name);
                             default -> throw new IllegalArgumentException("Unapproved intent routing: " + name);
                         }
                     }
+                    if (filterActions.contains(VIEW) || !filterTypes.isEmpty()) {
+                        require(name.equals(DOCUMENT_OWNER) && ++documentDoors == 1
+                            && filterActions.equals(Set.of(VIEW)) && filterCategories.equals(Set.of(DEFAULT))
+                            && filterTypes.equals(DOCUMENT_TYPES), "Wrong document door: " + name);
+                        continue;
+                    }
+                    for (var action : filterActions) require(actions.add(action), "Duplicate action: " + name);
+                    for (var category : filterCategories) require(categories.add(category), "Duplicate category: " + name);
                     require(!filterActions.isEmpty() && policy.actions.containsAll(filterActions)
                         && filterCategories.equals(policy.categories), "Wrong intent exposure: " + name);
                 }
@@ -245,6 +258,7 @@ class ManifestBoundary {
             }
         }
         require(actions.equals(policy.actions) && categories.equals(policy.categories), "Wrong intent exposure: " + name);
+        require(documentDoors == (name.equals(DOCUMENT_OWNER) ? 1 : 0), "Wrong document door: " + name);
         require(!policy.fgs.equals("specialUse") || subtypes == 1, "specialUse needs a declared purpose: " + name);
         if (policy.tag.equals("provider")) {
             require(attr(node, "authorities").equals(APP + ".androidx-startup"), "Wrong startup authority");

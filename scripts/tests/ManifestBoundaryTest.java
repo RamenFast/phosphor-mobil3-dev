@@ -151,13 +151,31 @@ class ManifestBoundaryTest {
         test("profile installer protected", manifest("", "", profile), null);
         test("profile installer unprotected", manifest("", "", profile.replace("a:permission='android.permission.DUMP'", "")), "IPC permission");
         test("profile extra action", manifest("", "", profile.replace("</receiver>", "<intent-filter><action a:name='dev.phosphor.CONTROL'/></intent-filter></receiver>")), "intent exposure");
-        String activity = "<activity a:name='.MainActivity' a:exported='true'><intent-filter>"
-            + "<action a:name='android.intent.action.MAIN'/><category a:name='android.intent.category.LAUNCHER'/>"
-            + "</intent-filter></activity>";
-        test("launcher routing", manifest("", "", activity), null);
-        test("split launcher filter", manifest("", "", activity.replace("<category", "</intent-filter><intent-filter><category")), "intent exposure");
-        test("launcher data routing", manifest("", "", activity.replace("</intent-filter>", "<data a:scheme='phosphor'/></intent-filter>")), "intent routing");
-        test("launcher extra category", manifest("", "", activity.replace("</intent-filter>", "<category a:name='android.intent.category.BROWSABLE'/></intent-filter>")), "intent exposure");
+        String entry = "<activity a:name='.MainActivity' a:exported='true'>";
+        String launcher = "<intent-filter><action a:name='android.intent.action.MAIN'/>"
+            + "<category a:name='android.intent.category.LAUNCHER'/></intent-filter>";
+        String door = "<intent-filter><action a:name='android.intent.action.VIEW'/>"
+            + "<category a:name='android.intent.category.DEFAULT'/><data a:mimeType='audio/*'/>"
+            + "<data a:mimeType='application/ogg'/><data a:mimeType='application/x-ogg'/></intent-filter>";
+        test("launcher routing", manifest("", "", entry + launcher + door + "</activity>"), null);
+        test("split launcher filter", manifest("", "", entry + launcher.replace("<category", "</intent-filter><intent-filter><category") + door + "</activity>"), "intent exposure");
+        test("launcher data routing", manifest("", "", entry + launcher.replace("</intent-filter>", "<data a:scheme='phosphor'/></intent-filter>") + door + "</activity>"), "intent routing");
+        test("launcher extra category", manifest("", "", entry + launcher.replace("</intent-filter>", "<category a:name='android.intent.category.BROWSABLE'/></intent-filter>") + door + "</activity>"), "intent exposure");
+        // The document door is one exact filter: audio types only, on the main activity only.
+        test("document door order", manifest("", "", entry + door + launcher + "</activity>"), null);
+        test("document door missing", manifest("", "", entry + launcher + "</activity>"), "document door");
+        test("document door twice", manifest("", "", entry + launcher + door + door + "</activity>"), "document door");
+        test("document door without types", manifest("", "", entry + launcher + door.replaceAll("<data [^>]*/>", "") + "</activity>"), "document door");
+        test("document door missing type", manifest("", "", entry + launcher + door.replace("<data a:mimeType='application/x-ogg'/>", "") + "</activity>"), "document door");
+        test("document door any file", manifest("", "", entry + launcher + door.replace("audio/*", "*/*") + "</activity>"), "document door");
+        test("document door video", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<data a:mimeType='video/*'/></intent-filter>") + "</activity>"), "document door");
+        test("document door web scheme", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<data a:scheme='https'/></intent-filter>") + "</activity>"), "intent routing");
+        test("document door host", manifest("", "", entry + launcher + door.replace("<data a:mimeType='audio/*'/>", "<data a:mimeType='audio/*' a:host='example.com'/>") + "</activity>"), "intent routing");
+        test("document door browsable", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<category a:name='android.intent.category.BROWSABLE'/></intent-filter>") + "</activity>"), "document door");
+        test("document door send", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<action a:name='android.intent.action.SEND'/></intent-filter>") + "</activity>"), "document door");
+        test("document door in the launcher filter", manifest("", "", entry + launcher.replace("</intent-filter>", "<data a:mimeType='audio/*'/></intent-filter>") + door + "</activity>"), "document door");
+        test("document door on a service", manifest(permission("FOREGROUND_SERVICE") + permission("FOREGROUND_SERVICE_MEDIA_PLAYBACK"), "",
+            service("PlaybackService", "mediaPlayback", true, "<intent-filter><action a:name='androidx.media3.session.MediaSessionService'/></intent-filter>" + door)), "document door");
         test("internal DTD", "<!DOCTYPE manifest [<!ENTITY name 'dev.phosphor.mobil3'>]>" + manifest("", "", ""), "DOCTYPE is disallowed");
         test("external DTD", "<!DOCTYPE manifest SYSTEM 'http://127.0.0.1:1/not-read'>" + manifest("", "", ""), "DOCTYPE is disallowed");
         test("external entity", "<!DOCTYPE manifest [<!ENTITY value SYSTEM 'file:///unreadable'>]>" + manifest("", "", ""), "DOCTYPE is disallowed");

@@ -387,7 +387,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         setContent { PhosphorScreen(ui, this, reduced) }
         // Post after layout so picture-in-picture receives a valid source rectangle.
         window.decorView.post { updatePictureInPictureParams() }
-        handleIntent(intent)
+        handleIntent(intent, replay = savedInstanceState != null)
     }
 
     override fun onResume() {
@@ -654,9 +654,14 @@ class MainActivity : ComponentActivity(), ScopeActions {
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent) {
+    private fun handleIntent(intent: Intent, replay: Boolean = false) {
         intent.getStringExtra("open")?.let { openDeck(it) }
         if (intent.getBooleanExtra("capture", false)) startCapture()
+        // "Open with": the document another app handed over plays like a picked file.
+        val document = intent.data
+        if (document != null && OpenWithPolicy.accepts(intent.action, document.scheme, intent.flags, replay)) {
+            loadUri(document)
+        }
     }
 
     // Direct documents use the same serial staging and validation path as tree entries.
