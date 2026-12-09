@@ -1521,3 +1521,22 @@ right there". The README's two stills were the interface before the glass. Now t
 his S25 the same evening: `scope.png` (the scope alone, bar asleep), `settings-doors.png`,
 `source-room.png`. `source-picker.png` and `settings-sheet.png` are out; `mode-sheet.png` is
 still the old interface and is used nowhere.
+
+## 2026-12-08: a small window is the whole picture made small
+
+Ben, 2026-12-08: "When entering PIP (picture in picture) mode, the scope looks different than
+the settings inside the app have it set to". Cause, measured on his S25: the beam's width is
+set in pixels (focus x supersample x display scale), and the picture-in-picture surface was
+334 x 594 px against 1080 wide, so the same beam sat about 3.2 times fatter against the
+figure and loud passages closed into a white blob. No setting was reset.
+
+- `engine::window_scale(w, h, full_short)`: the window's short side over the largest short
+  side this run has seen, held to 0.2..1. `render.rs` multiplies the screen density by it
+  each frame, so the beam's width follows the window.
+- Rust test `a_small_window_is_the_whole_picture_made_small` holds the rule.
+- Seen on his S25 the same evening, window at 334 x 594: the lines are thin again. Ben:
+  "The pip beam looks right :) all the fine details are there to my eyes".
+- Not changed: the beam's light. A resize still keeps each segment's energy
+  (`BrightnessRetirementTest`), so in the small window the same light lands on shorter lines
+  and the pink runs toward white. Near-white share of lit pixels: 1% full screen, 19 to 59%
+  over four small-window frames. Open with Ben.
