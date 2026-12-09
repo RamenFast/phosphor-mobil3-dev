@@ -54,8 +54,6 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [ ] The "grant…" box and the "?" panel's CONTINUE / NOT NOW / CLOSE keys, still in the old
       style. Open question to Ben: one TRACK NAMES bar instead?
 - [ ] Blossom Light is a chip that does nothing. It needs a design.
-- [ ] Six QUICK slots, parked by Ben 12-05: "a way to turn on or add a specific setting or
-      toggle to that space would make sense. Maybe a long hold on something."
 - [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
 - [ ] The scope mirrored on a bar. An idea, not designed.
 - [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in

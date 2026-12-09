@@ -200,9 +200,12 @@ class CaptureMirrorPolicyTest {
             assertTrue(uiState.contains("var $capability by mutableStateOf(false)"))
         }
         val console = File(base, "ui/Console.kt").readText()
-        assertTrue(console.contains("if (!capture || state.captureCanPlay)"))
-        assertTrue(console.contains("if (hasTransport && (!capture || state.captureCanNext))"))
-        assertTrue(console.contains("if (hasTransport && (!capture || state.captureCanPrevious))"))
+        // A stone the mirrored player cannot serve stays in its seat, dim and unanswering. It never leaves.
+        assertTrue(console.contains("enabled = !capture || state.captureCanPlay,"))
+        assertTrue(console.contains("enabled = hasTransport && (!capture || state.captureCanNext),"))
+        assertTrue(console.contains("enabled = hasTransport && (!capture || state.captureCanPrevious),"))
+        assertFalse(console.contains("if (hasTransport"))
+        assertFalse(console.contains("if (!capture || state.captureCanPlay)"))
         assertTrue(console.contains("Modifier.layoutId(BarSlot.Tower), designator = \"J1\", open = towerOpen,\n            ) { Haptics.light(view); onSrc() }"))
     }
 

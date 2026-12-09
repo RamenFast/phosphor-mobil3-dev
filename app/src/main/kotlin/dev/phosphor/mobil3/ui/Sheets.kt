@@ -758,7 +758,7 @@ internal fun SettingsRoom(
             )
         }
         val hudBand: @Composable () -> Unit = {
-            GlassChoice("HUD", listOf("on", "auto", "off"), state.hudMode.coerceIn(0, 2), p) { actions.setHudMode(it) }
+            GlassChoice("FPS", listOf("on", "auto", "off"), state.hudMode.coerceIn(0, 2), p) { actions.setHudMode(it) }
             // The status band can stay visible, follow the console timer, or remain hidden.
             GlassChoice("BAND", listOf("on", "auto", "off"), state.bandMode.coerceIn(0, 2), p) { state.bandMode = it }
             if (state.hudControlStatus.isNotBlank()) {

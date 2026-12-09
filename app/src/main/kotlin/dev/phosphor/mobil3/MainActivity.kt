@@ -1392,7 +1392,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             ui.hudMode = safeMode
             ui.hudControlStatus = ""
         } else {
-            ui.hudControlStatus = "HUD change could not be saved · retry after storage is available"
+            ui.hudControlStatus = "FPS change could not be saved · retry after storage is available"
         }
     }
 

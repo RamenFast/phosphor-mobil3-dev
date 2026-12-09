@@ -53,36 +53,32 @@ class DoorsTest {
             val g = Doors.grid(false, w)
             assertEquals(4, g.columns)
             assertEquals(3, g.tiles.map { it.y }.distinct().size, "upright $w rows")
-            assertEquals(2, g.quick.map { it.y }.distinct().size, "upright $w quick rows")
         }
         for (w in sidewaysWidths) {
             val g = Doors.grid(true, w)
             assertEquals(6, g.columns)
             assertEquals(2, g.tiles.map { it.y }.distinct().size, "sideways $w rows")
-            assertEquals(1, g.quick.map { it.y }.distinct().size, "sideways $w quick rows")
         }
     }
 
-    @Test fun everyDoorAndSlotIsAFingerWideAndNoTwoShareGlass() {
+    @Test fun everyDoorIsAFingerWideAndNoTwoShareGlass() {
         val plans = uprightWidths.map { Doors.grid(false, it) } + sidewaysWidths.map { Doors.grid(true, it) }
         for (g in plans) {
             val name = "${if (g.wide) "sideways" else "upright"} ${g.width}"
             assertEquals(12, g.tiles.size)
-            assertEquals(6, g.quick.size)
-            val boxes = g.tiles + g.quick
+            val boxes = g.tiles
             for ((i, a) in boxes.withIndex()) {
                 assertTrue(a.w >= BarLayout.MIN_TOUCH && a.h >= BarLayout.MIN_TOUCH, "$name box $i is ${a.w} by ${a.h}")
                 assertTrue(a.x >= Doors.PAD - 0.001f && a.right <= g.width - Doors.PAD + 0.001f, "$name box $i hangs off the glass")
                 assertTrue(a.y >= 0f && a.bottom <= g.height, "$name box $i y")
                 for (b in boxes.drop(i + 1)) assertFalse(a.overlaps(b), "$name boxes share glass")
             }
-            // The slots stand under every door.
-            assertTrue(g.quick.minOf { it.y } > g.tiles.maxOf { it.bottom })
+            // The doors are the whole glass: it ends one pad under the last row, with no empty slots below.
+            assertEquals(g.tiles.maxOf { it.bottom } + Doors.PAD, g.height, 0.001f)
             for (d in SettingsDoor.entries) {
                 val t = g.tile(d)
                 assertSame(d, g.doorAt(t.cx, t.cy))
             }
-            assertNull(g.doorAt(g.quick[0].cx, g.quick[0].cy), "a quick slot is not a door")
             assertNull(g.doorAt(1f, 1f))
         }
         // The mock's own numbers at its two drawing widths.
@@ -90,11 +86,9 @@ class DoorsTest {
         assertEquals(81.5f, up.tile(SettingsDoor.TRACE).w, 0.001f)
         assertEquals(118f, up.tile(SettingsDoor.TRACE).h)
         assertEquals(38f, up.tile(SettingsDoor.TRACE).y)
-        assertEquals(38f + 3 * 124f + 26f, up.quick[0].y, 0.001f)
         val side = Doors.grid(true, 756f)
         assertEquals(86f, side.tile(SettingsDoor.HELP).h)
         assertEquals(28f + 92f, side.tile(SettingsDoor.HELP).y, 0.001f)
-        assertEquals(28f + 2 * 92f + 14f, side.quick[5].y, 0.001f)
     }
 
     @Test fun theGridFitsTheGlassItWasDrawnFor() {

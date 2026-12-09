@@ -79,7 +79,7 @@ fun Modifier.burnInWalk(reduced: Boolean): Modifier {
 
 // ── Status band — read-only, mono, flanking the punch-hole. Never a tap target. ──
 @Composable
-fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Boolean) {
+fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, bandVisible: Boolean, hudVisible: Boolean) {
     val landscape = LocalChromeLandscape.current
     // Each line stands under the room's glass by itself: a line the pane touches goes whole.
     val cover = LocalGlassCover.current
@@ -106,8 +106,8 @@ fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Bo
                 if (state.noSignal) append("   ·   no signal")
             }
             androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                Mono(left, p.ink2.copy(alpha = 0.70f), Type.dataSm, Modifier.underCover(cover))
-                if (state.gridData) {
+                if (bandVisible) Mono(left, p.ink2.copy(alpha = 0.70f), Type.dataSm, Modifier.underCover(cover))
+                if (bandVisible && state.gridData) {
                     Mono(GridData.line(state.gridReading, left = true), p.ink2, Type.dataXs, Modifier.underCover(cover))
                     Mono(GridData.line(state.gridReading, left = false), p.ink2, Type.dataXs, Modifier.underCover(cover))
                 }
@@ -119,7 +119,7 @@ fun StatusBand(state: ScopeUiState, p: Palette, reduced: Boolean, hudVisible: Bo
             val gainTag = "×" + String.format(Locale.ROOT, "%.2f", state.gain) +
                 if (state.localAutoGain) "·a" else ""
             val right = "${state.modeTag}$rolledMark · $gainTag"
-            Mono(
+            if (bandVisible) Mono(
                 right, p.ink2.copy(alpha = 0.70f), Type.dataSm,
                 Modifier.padding(start = Dim.gapLg).widthIn(max = 280.dp).underCover(cover),
             )
@@ -354,36 +354,35 @@ internal fun Console(
             } else if (scrubReadout != null) {
                 SideEffect { scrubReadout = null }
             }
-            if (hasTransport && (!capture || state.captureCanPrevious)) {
-                GlassStoneKey(
-                    StoneKind.Prev, BarSeat.Prev, bar, clock, p, reduced, "Previous track",
-                    Modifier.layoutId(BarSlot.Prev),
-                ) { Haptics.light(view); onPrev() }
+            // The three stones never leave the plate. One the source cannot serve is drawn grey and
+            // does not answer (Ben, 2026-12-08: "When no audio is playing the bar looks blank right there").
+            GlassStoneKey(
+                StoneKind.Prev, BarSeat.Prev, bar, clock, p, reduced, "Previous track",
+                Modifier.layoutId(BarSlot.Prev),
+                enabled = hasTransport && (!capture || state.captureCanPrevious),
+            ) { Haptics.light(view); onPrev() }
+            val drawnPlaying = state.playing
+            // One line of evidence each time the mirrored glyph changes, not one a frame.
+            val traced = remember { arrayOfNulls<Boolean>(1) }
+            GlassStoneKey(if (drawnPlaying) StoneKind.Pause else StoneKind.Play,
+                BarSeat.Play, bar, clock, p, reduced, if (drawnPlaying) "Pause" else "Play",
+                modifier = Modifier.layoutId(BarSlot.Play).drawWithContent {
+                    drawContent()
+                    if (capture && traced[0] != drawnPlaying) {
+                        traced[0] = drawnPlaying
+                        AcceptanceTrace.record("capture_glyph_draw") { "playing=$drawnPlaying" }
+                    }
+                },
+                designator = "S1",
+                enabled = !capture || state.captureCanPlay,
+            ) {
+                Haptics.light(view); onPlay()
             }
-            if (!capture || state.captureCanPlay) {
-                val drawnPlaying = state.playing
-                // One line of evidence each time the mirrored glyph changes, not one a frame.
-                val traced = remember { arrayOfNulls<Boolean>(1) }
-                GlassStoneKey(if (drawnPlaying) StoneKind.Pause else StoneKind.Play,
-                    BarSeat.Play, bar, clock, p, reduced, if (drawnPlaying) "Pause" else "Play",
-                    modifier = Modifier.layoutId(BarSlot.Play).drawWithContent {
-                        drawContent()
-                        if (capture && traced[0] != drawnPlaying) {
-                            traced[0] = drawnPlaying
-                            AcceptanceTrace.record("capture_glyph_draw") { "playing=$drawnPlaying" }
-                        }
-                    },
-                    designator = "S1",
-                ) {
-                    Haptics.light(view); onPlay()
-                }
-            }
-            if (hasTransport && (!capture || state.captureCanNext)) {
-                GlassStoneKey(
-                    StoneKind.Next, BarSeat.Next, bar, clock, p, reduced, "Next track",
-                    Modifier.layoutId(BarSlot.Next),
-                ) { Haptics.light(view); onNext() }
-            }
+            GlassStoneKey(
+                StoneKind.Next, BarSeat.Next, bar, clock, p, reduced, "Next track",
+                Modifier.layoutId(BarSlot.Next),
+                enabled = hasTransport && (!capture || state.captureCanNext),
+            ) { Haptics.light(view); onNext() }
             // Reference-designator conventions, honestly applied: V = the tube
             // (the mode IS the displayed figure), J = input jack, S = switch.
             DoorKey(

@@ -540,14 +540,14 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             // Layer 1a: read-only status band.
             // Band visibility: on is persistent, auto follows the console timer, and off hides it.
-            if (state.bandMode == 0 || (state.bandMode == 1 && consoleShown)) {
+            // The fps line is its own setting: it shows with the band off, and the band with it off
+            // (Ben, 2026-12-08: "Should be able to toggle those independently and have them appear").
+            val bandShown = state.bandMode == 0 || (state.bandMode == 1 && consoleShown)
+            val hudShown = state.hudMode == 0 || (state.hudMode == 1 && consoleShown)
+            if (bandShown || hudShown) {
                 // A room's glass hides each line it touches, until it clears (the band reads
                 // LocalGlassCover line by line).
-                StatusBand(
-                    state, p, reduced,
-                    hudVisible = state.hudMode == 0 ||
-                        (state.hudMode == 1 && consoleShown),
-                )
+                StatusBand(state, p, reduced, bandVisible = bandShown, hudVisible = hudShown)
             }
 
             // The service-bench POST rides the warm-up (Annotated rooms only).

@@ -13,7 +13,7 @@ class GlassOfDoorsTest {
         assertEquals(1f, GlassOfDoors.flash(0f, GlassOfDoors.TILE_FLASH_S), 1e-6f)
         assertEquals(1f, GlassOfDoors.flash(-1f, GlassOfDoors.TILE_FLASH_S), 1e-6f, "a clock that stepped back shows a fresh tap, not a blaze")
         assertTrue(GlassOfDoors.flash(GlassOfDoors.TILE_FLASH_S, GlassOfDoors.TILE_FLASH_S) < 0.37f)
-        assertTrue(GlassOfDoors.flash(0f - GlassOfDoors.NEVER, GlassOfDoors.QUICK_FLASH_S) < 1e-9f, "nothing tapped, nothing lit")
+        assertTrue(GlassOfDoors.flash(0f - GlassOfDoors.NEVER, GlassOfDoors.TILE_FLASH_S) < 1e-9f, "nothing tapped, nothing lit")
     }
 
     @Test fun theDoorsAndAPageArriveInAThirdOfASecond() {
@@ -58,8 +58,6 @@ class GlassOfDoorsTest {
                 assertTrue(baseline - 10f >= cy + half, "${door.title}'s name stands in its icon at $width")
                 assertTrue(baseline < q.bottom)
             }
-            val quickLabel = plan.quick.first().y - GlassOfDoors.quickLabelRise(wide)
-            assertTrue(quickLabel - 10f > plan.tiles.last().bottom, "QUICK is written over the last row of doors at $width")
             assertTrue(GlassOfDoors.titleY(wide) < plan.tiles.first().y)
         }
     }
@@ -139,23 +137,18 @@ class GlassOfDoorsTest {
         assertTrue(!s.held, "a page that is gone holds no slider")
         s.snap()
         assertEquals(0f, s.clear)
-        s.touchQuick(4, 5f)
-        s.touchQuick(9, 5f)
-        assertEquals(5f, s.quickFlashAt[4])
         assertSame(SettingsDoor.LOOK, DoorGlassState(Doors.reopens(SettingsDoor.LOOK)).open, "the faders key brings back the page he left")
     }
 
     @Test fun theGlassComingDownKeepsTheDoorAndLetsEveryStampGo() {
         val s = DoorGlassState()
         s.enter(SettingsDoor.HELP, 41f)
-        s.touchQuick(2, 40f)
         s.held = true
         s.step(1f / 60f)
         s.rest()
         assertSame(SettingsDoor.HELP, s.open, "closing the glass keeps the door")
         assertEquals(GlassOfDoors.NEVER, s.openedAt)
         assertEquals(GlassOfDoors.NEVER, s.tileFlashAt[SettingsDoor.HELP.ordinal])
-        assertEquals(GlassOfDoors.NEVER, s.quickFlashAt[2])
         assertEquals(0f, s.clear)
         // A clock that starts over at nothing finds the page already arrived, not waiting on an old stamp.
         assertEquals(1f, GlassOfDoors.arrive(0f - s.openedAt, reduced = false), 1e-6f)

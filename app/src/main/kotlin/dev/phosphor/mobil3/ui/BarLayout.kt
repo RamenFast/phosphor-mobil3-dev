@@ -122,12 +122,12 @@ internal object BarLayout {
     const val BEVEL = 3.6f
 
     // The title and the wire are the same sizes in both profiles.
-    const val TITLE_H = 14f
+    const val TITLE_H = 16f
     const val TITLE_SP = 11f
     const val TITLE_TOP = 4f
     const val TITLE_SKIRT = 3f
-    const val WIRE_DROP = 24f
-    const val STRIP_H = 34f
+    const val WIRE_DROP = 28f
+    const val STRIP_H = 38f
     const val STRIP_TOUCH = 44f
     const val STRIP_INSET = 14f
 
@@ -154,14 +154,19 @@ internal object BarLayout {
     const val UP_DOOR_SCALE = 1.2f
     const val QUIET_W = 38f
     const val QUIET_MIN_W = 16f
+    /** The glass kept clear between the swipe-up mark's place and the key on either side of it. */
+    const val QUIET_GAP = 7f
+
+    /** How much of a transport stone shows while its source gives it nothing to do. */
+    const val IDLE_STONE_ALPHA = 0.3f
 
     /** A wide chrome too narrow for two shoulders and a middle wears the upright bar. */
     fun profileFor(landscape: Boolean, widthDp: Float): BarProfile =
         if (landscape && widthDp >= SIDE_MIN_W) BarProfile.Sideways else BarProfile.Upright
 
     /**
-     * The bar for a plate [widthDp] wide. The three doors are always there; a transport key
-     * the source cannot serve leaves its place empty, and no other key moves to fill it.
+     * The bar for a plate [widthDp] wide. The three doors are always there. So are the three
+     * transport stones: one the source cannot serve is drawn dim in its own seat.
      */
     fun plan(
         profile: BarProfile,
@@ -249,10 +254,13 @@ internal object BarLayout {
         seat(BarSeat.Play, play, 159f * k, KEY * k, 157f * k, 207f * k)
         seat(BarSeat.Next, next, 209f * k, KEY * k, 207f * k, 257f * k)
         seat(BarSeat.Faders, true, fadersX, KEY * k, fadersTouch, w)
-        val room = fadersX - 9f - (nextRight + 5f)
+        // The swipe-up mark stands midway between the Next key and the faders' key. The two keys
+        // are one width and each picture is centred in its key, so that is midway between the
+        // pictures (Ben, 2026-12-08: "isn't in the center of the next button and the settings icon").
+        val room = fadersX - QUIET_GAP - (nextRight + QUIET_GAP)
         val quiet = if (room < QUIET_MIN_W) null else {
             val qw = min(QUIET_W, room)
-            BarBox(nextRight + 5f + (room - qw) / 2f, top + 3f, qw, 40f)
+            BarBox(nextRight + QUIET_GAP + (room - qw) / 2f, top + 3f, qw, 40f)
         }
         val x0 = STRIP_INSET
         val x1 = w - STRIP_INSET

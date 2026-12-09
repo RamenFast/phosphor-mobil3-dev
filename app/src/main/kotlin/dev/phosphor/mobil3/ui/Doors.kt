@@ -2,7 +2,7 @@ package dev.phosphor.mobil3.ui
 
 // The settings glass, as numbers (Ben's sketch of 2026-12-04, his calls on the fifth mock):
 // twelve doors on a glass over the scope, three rows of four upright and two rows of six
-// sideways, six empty QUICK slots under them. A tap opens a door's page full width; the
+// sideways. A tap opens a door's page full width; the
 // tapped icon waits in a half-moon on the left edge and is the way back. Nothing here
 // draws. Lengths are dp, measured from the glass's own top left corner.
 
@@ -30,13 +30,12 @@ internal enum class SettingsDoor(
     HELP("HELP", "the manual, and the sticker", listOf(51, 52)),
 }
 
-/** The glass of doors laid out for one width: every door's tile, and the six quick slots. */
+/** The glass of doors laid out for one width: every door's tile. */
 internal class DoorGridPlan(
     val wide: Boolean,
     val width: Float,
     val columns: Int,
     val tiles: List<BarBox>,
-    val quick: List<BarBox>,
     val height: Float,
 ) {
     fun tile(door: SettingsDoor): BarBox = tiles[door.ordinal]
@@ -71,14 +70,6 @@ internal object Doors {
     const val SIDE_TILE_H = 86f
     const val UP_HEAD = 38f
     const val SIDE_HEAD = 28f
-
-    const val QUICK_SLOTS = 6
-    const val UP_QUICK_COLUMNS = 3
-    const val SIDE_QUICK_COLUMNS = 6
-    const val UP_QUICK_H = 58f
-    const val SIDE_QUICK_H = 44f
-    const val UP_QUICK_DROP = 26f
-    const val SIDE_QUICK_DROP = 14f
 
     const val UP_MOON_R = 56f
     const val SIDE_MOON_R = 54f
@@ -119,8 +110,6 @@ internal object Doors {
 
     fun grid(wide: Boolean, widthDp: Float): DoorGridPlan {
         val columns = if (wide) SIDE_COLUMNS else UP_COLUMNS
-        val count = SettingsDoor.entries.size
-        val rows = (count + columns - 1) / columns
         val tileW = (widthDp - 2f * PAD - (columns - 1) * GAP) / columns
         val tileH = if (wide) SIDE_TILE_H else UP_TILE_H
         val top = if (wide) SIDE_HEAD else UP_HEAD
@@ -128,14 +117,9 @@ internal object Doors {
             val i = it.ordinal
             BarBox(PAD + (i % columns) * (tileW + GAP), top + (i / columns) * (tileH + GAP), tileW, tileH)
         }
-        val quickColumns = if (wide) SIDE_QUICK_COLUMNS else UP_QUICK_COLUMNS
-        val quickW = (widthDp - 2f * PAD - (quickColumns - 1) * GAP) / quickColumns
-        val quickH = if (wide) SIDE_QUICK_H else UP_QUICK_H
-        val quickTop = top + rows * (tileH + GAP) + (if (wide) SIDE_QUICK_DROP else UP_QUICK_DROP)
-        val quick = List(QUICK_SLOTS) { i ->
-            BarBox(PAD + (i % quickColumns) * (quickW + GAP), quickTop + (i / quickColumns) * (quickH + GAP), quickW, quickH)
-        }
-        return DoorGridPlan(wide, widthDp, columns, tiles, quick, quick.last().bottom + PAD)
+        // The doors are the whole glass. Six empty slots stood under them until 2026-12-08
+        // (Ben: "everything is pretty intuitive/easy to get to on it's own").
+        return DoorGridPlan(wide, widthDp, columns, tiles, tiles.last().bottom + PAD)
     }
 
     fun page(wide: Boolean, widthDp: Float, heightDp: Float): DoorPagePlan {

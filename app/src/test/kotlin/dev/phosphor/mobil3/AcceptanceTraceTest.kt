@@ -22,7 +22,7 @@ class AcceptanceTraceTest {
 
     @Test fun glyphObservationUsesTheSameSnapshotAsTheDrawnLabel() {
         val console = File("src/main/kotlin/dev/phosphor/mobil3/ui/Console.kt").readText()
-        val key = console.substringAfter("val drawnPlaying = state.playing").substringBefore("if (hasTransport && (!capture || state.captureCanNext))")
+        val key = console.substringAfter("val drawnPlaying = state.playing").substringBefore("StoneKind.Next, BarSeat.Next")
         assertTrue(key.contains("StoneKey(if (drawnPlaying)"))
         assertTrue(key.contains("playing=\$drawnPlaying"))
         assertTrue(key.indexOf("drawContent()") < key.indexOf("capture_glyph_draw"))

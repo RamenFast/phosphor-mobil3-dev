@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -360,11 +361,16 @@ internal fun GlassStoneKey(
     label: String,
     modifier: Modifier = Modifier,
     designator: String? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val touch = bar.touches[seat.ordinal]
     val shown by rememberUpdatedState(kind)
+    // A stone with nothing to do stays in its seat, dim.
+    val presence by animateFloatAsState(
+        if (enabled) 1f else BarLayout.IDLE_STONE_ALPHA, motionSpec(reduced, Motion.settle), label = "stone",
+    )
     val scratch = remember { StoneScratch() }
     val upright = LocalUiUpright.current
     val style = LocalRoomStyle.current
@@ -381,7 +387,8 @@ internal fun GlassStoneKey(
     Box(
         modifier
             .semantics { contentDescription = label }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+            .graphicsLayer { alpha = presence }
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
                 touch.click(clock.now(), shown)
                 bar.pulse(seat, clock.now())
                 clock.nudge()

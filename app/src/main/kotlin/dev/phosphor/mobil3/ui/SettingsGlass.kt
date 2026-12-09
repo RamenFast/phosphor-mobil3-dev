@@ -2,7 +2,6 @@ package dev.phosphor.mobil3.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +42,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,8 +59,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 // The settings glass, drawn (Ben's sketch of 2026-12-04, design mock 5): twelve doors, each
-// one big moving icon over its name, and under them six slots that wait for what he changes
-// most. A tap opens a door's page; the tapped icon then waits in a half-moon on the left
+// one big moving icon over its name. A tap opens a door's page; the tapped icon then waits in a half-moon on the left
 // edge with an arrow under it, and a tap there goes back to the twelve.
 //
 // Doors.kt lays the glass out, DoorIcons.kt writes the icons; this file is the glass's own
@@ -76,7 +73,6 @@ internal object GlassOfDoors {
     /** How long the doors, or a page, take to arrive. */
     const val ARRIVE_S = 0.3f
     const val TILE_FLASH_S = 0.22f
-    const val QUICK_FLASH_S = 0.3f
     const val BACK_FLASH_S = 0.25f
 
     /** Each door's icon runs this much later than the one before, so the twelve never move as one. */
@@ -92,8 +88,6 @@ internal object GlassOfDoors {
     const val SIDE_NAME_RISE = 10f
     const val UP_TITLE_Y = 26f
     const val SIDE_TITLE_Y = 20f
-    const val UP_QUICK_LABEL_RISE = 9f
-    const val SIDE_QUICK_LABEL_RISE = 5f
     const val LABEL_INSET = 2f
 
     const val MOON_ICON = 30f
@@ -138,7 +132,6 @@ internal object GlassOfDoors {
     fun iconDrop(wide: Boolean): Float = if (wide) SIDE_ICON_DROP else UP_ICON_DROP
     fun nameRise(wide: Boolean): Float = if (wide) SIDE_NAME_RISE else UP_NAME_RISE
     fun titleY(wide: Boolean): Float = if (wide) SIDE_TITLE_Y else UP_TITLE_Y
-    fun quickLabelRise(wide: Boolean): Float = if (wide) SIDE_QUICK_LABEL_RISE else UP_QUICK_LABEL_RISE
 
     /** The moon's glow swelling and settling, 0..1. */
     fun moonPulse(t: Float): Float = 0.5f + 0.5f * sin(t * 2.1f)
@@ -182,7 +175,6 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
     var backFlashAt = GlassOfDoors.NEVER
         private set
     val tileFlashAt = FloatArray(SettingsDoor.entries.size) { GlassOfDoors.NEVER }
-    val quickFlashAt = FloatArray(Doors.QUICK_SLOTS) { GlassOfDoors.NEVER }
 
     /** Once a frame, before anything draws. */
     fun step(dt: Float) {
@@ -221,10 +213,6 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
         open = Doors.afterMoon()
     }
 
-    fun touchQuick(slot: Int, t: Float) {
-        if (slot in quickFlashAt.indices) quickFlashAt[slot] = t
-    }
-
     /** The glass comes down. The door stays; every stamp goes, because the next clock starts from nothing. */
     fun rest() {
         held = false
@@ -234,7 +222,6 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
         backAt = GlassOfDoors.NEVER
         backFlashAt = GlassOfDoors.NEVER
         tileFlashAt.fill(GlassOfDoors.NEVER)
-        quickFlashAt.fill(GlassOfDoors.NEVER)
     }
 
     companion object {
@@ -246,12 +233,10 @@ internal class DoorGlassState(start: SettingsDoor? = null) {
 private class DoorWords(
     val names: List<TextLayoutResult>,
     val settings: TextLayoutResult,
-    val quick: TextLayoutResult,
-    val later: TextLayoutResult,
 )
 
 /**
- * The twelve doors and the six waiting slots, as tall as Doors.grid says for the width it
+ * The twelve doors, as tall as Doors.grid says for the width it
  * is given. [clock] is the glass's frame clock; its owner steps [state] each frame.
  */
 @Composable
@@ -270,27 +255,13 @@ internal fun DoorsGrid(
                 DoorWords(
                     SettingsDoor.entries.map { measurer.measure(it.title, style(if (wide) 10f else 10.5f)) },
                     measurer.measure("SETTINGS", style(10f)),
-                    measurer.measure("QUICK", style(10f)),
-                    measurer.measure("later", style(9.5f)),
                 )
             }
         }
         val brush = remember { DoorIconBrush() }
-        val pens = remember(density) {
-            val d = density.density
-            Pair(Stroke(d), Stroke(d, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))))
-        }
+        val pen = remember(density) { Stroke(density.density) }
         Canvas(
-            Modifier.fillMaxWidth().height(plan.height.dp).pointerInput(plan) {
-                detectTapGestures { at ->
-                    val d = 1.dp.toPx()
-                    val slot = plan.quick.indexOfFirst { it.contains(at.x / d, at.y / d) }
-                    if (slot >= 0) {
-                        state.touchQuick(slot, clock.now())
-                        clock.nudge()
-                    }
-                }
-            },
+            Modifier.fillMaxWidth().height(plan.height.dp),
         ) {
             val d = 1.dp.toPx()
             val now = clock.read()
@@ -308,7 +279,7 @@ internal fun DoorsGrid(
                 drawRect(cream.copy(alpha = (0.035f + 0.1f * fl) * ink), Offset(q.x * d, q.y * d), Size(q.w * d, q.h * d))
                 drawRect(
                     cream.copy(alpha = (0.2f + 0.5f * fl) * ink),
-                    Offset((q.x + 0.5f) * d, (q.y + 0.5f) * d), Size((q.w - 1f) * d, (q.h - 1f) * d), style = pens.first,
+                    Offset((q.x + 0.5f) * d, (q.y + 0.5f) * d), Size((q.w - 1f) * d, (q.h - 1f) * d), style = pen,
                 )
                 brush.draw(
                     this, door, Offset(q.cx * d, (q.y + GlassOfDoors.iconDrop(wide)) * d), GlassOfDoors.iconSize(wide) * d,
@@ -319,23 +290,6 @@ internal fun DoorsGrid(
                     name, cream.copy(alpha = 0.9f * ink),
                     Offset(q.cx * d - name.size.width / 2f, (q.bottom - GlassOfDoors.nameRise(wide)) * d - name.firstBaseline),
                 )
-            }
-            val quickTop = plan.quick.first().y - GlassOfDoors.quickLabelRise(wide)
-            drawText(words.quick, cream.copy(alpha = 0.6f * ink), Offset(inset, quickTop * d - words.quick.firstBaseline))
-            drawText(
-                words.later, cream.copy(alpha = 0.34f * ink),
-                Offset(size.width - inset - words.later.size.width, quickTop * d - words.later.firstBaseline),
-            )
-            for ((i, q) in plan.quick.withIndex()) {
-                val fl = GlassOfDoors.flash(now - state.quickFlashAt[i], GlassOfDoors.QUICK_FLASH_S)
-                drawRect(
-                    cream.copy(alpha = (0.2f + 0.4f * fl) * ink),
-                    Offset((q.x + 0.5f) * d, (q.y + 0.5f) * d), Size((q.w - 1f) * d, (q.h - 1f) * d), style = pens.second,
-                )
-                val plus = cream.copy(alpha = (0.22f + 0.5f * fl) * ink)
-                val mid = Offset(q.cx * d, q.cy * d)
-                drawLine(plus, Offset(mid.x - 5f * d, mid.y), Offset(mid.x + 5f * d, mid.y), d)
-                drawLine(plus, Offset(mid.x, mid.y - 5f * d), Offset(mid.x, mid.y + 5f * d), d)
             }
         }
         // A door is drawn above, and it is a key here: a screen reader finds it by its name and

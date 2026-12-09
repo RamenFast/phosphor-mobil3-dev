@@ -76,8 +76,14 @@ class BarLayoutTest {
         // it than the TV's from the left edge (Ben, 2026-12-07: "move the settings a bit closer to match").
         assertEquals(1.8f, BarLayout.UP_TRAIL)
         assertTrue(kotlin.math.abs(xs[5] - 316.2f) < 0.001f, "faders at ${xs[5]}")
-        assertTrue(kotlin.math.abs(mock.quiet!!.x - 264.6f) < 0.001f, "quiet at ${mock.quiet!!.x}")
+        assertTrue(kotlin.math.abs(mock.quiet!!.x - 266.6f) < 0.001f, "quiet at ${mock.quiet!!.x}")
         assertEquals(38f, mock.quiet!!.w)
+        // The swipe-up mark is midway between the Next key and the faders' key at every width that has it.
+        for (w in listOf(336f, 348f, 360f, 364f, 400f)) {
+            val plan = BarLayout.plan(BarProfile.Upright, w, true, true, true, true)
+            val middle = (plan.key(BarSeat.Next)!!.right + plan.key(BarSeat.Faders)!!.x) / 2f
+            assertTrue(kotlin.math.abs(plan.quiet!!.cx - middle) < 0.001f, "$w: mark at ${plan.quiet!!.cx}, middle $middle")
+        }
     }
 
     @Test fun theSidewaysPlateIsTheMocksAtTheMocksWidthAndKeepsItsShouldersOnANarrowerPhone() {

@@ -1039,7 +1039,8 @@ in Ben's Thorium on 12-04 at 17:55. It is a mock: nothing here is in the app.
    drawing with one moving part in the beam's colour. A tap opens that door's controls, full
    width from the top, nothing nested. The tapped icon waits in a half-moon on the left edge with
    a glow in the beam's colour and an arrow under it; a tap on the moon or the arrow goes back.
-   Six empty QUICK slots sit at the foot of the doors.
+   Six empty QUICK slots sat at the foot of the doors until 2026-12-08, when Ben had them
+   removed ("everything is pretty intuitive/easy to get to on it's own I feel").
 - CAMERA is a door holding RECORD A CLIP and CAST TO A SCREEN, dashed, not wired.
 - Nexus's own addition: while a finger holds a slider the glass clears and the scope shows
    through. In the mock FOCUS, BEAM, GLOW, GAIN, GRID and HUD act on the scope; every other
@@ -1053,7 +1054,8 @@ brackets):
 - TRACE: FOCUS [3], BEAM [7] with its die [8], GLOW [9] with its die [10].
 - ZOOM: GAIN [4], AUTO-GAIN [5], VIEW LOCK [6].
 - BRIGHT: FIXED BRIGHTNESS [12], BRIGHTNESS [13], HDR BEAM [14], BEAM BOOST [15].
-- READOUT: GRID [21], GRID DATA [22], HUD [36], BAND [40].
+- READOUT: GRID [21], GRID DATA [22], FPS [36] (named HUD until 2026-12-08), BAND [40].
+  FPS and BAND show independently: the fps line no longer needs the band.
 - SCREEN: FULLSCREEN [23], SCOPE ROTATION [24], UI PLACEMENT [25].
 - CONTROLS: CONTROLS ALWAYS VISIBLE [16], DOUBLE TAP PLAYBACK [19].
 - AWAY: AUTO PiP [17], ENTER PiP [18], BACKGROUND LINGER [20].
@@ -1081,7 +1083,7 @@ offers, not his words.
 - The app's ⚄ RANGE rows became a die at the end of the BEAM and GLOW tracks.
 - What a full-screen glass with its own back costs in the app is unread; today's settings is a
    bottom sheet.
-- The QUICK slots wait for the devbuild counter of which settings he changes most.
+- The QUICK slots are gone (2026-12-08). The last tree that drew them is c88d3bd.
 
 **Calls waiting on the page:** K1 the three keys (right, the TV again, the tower again, size or
 spacing again), S1 the doors (right, regroup, fewer and bigger), S2 the way back (as sketched,
@@ -1211,8 +1213,8 @@ layout and drawing. They do not show the native scope, touch, or anything that n
 
 **Not built:**
 
-- QUICK: the six slots flash and hold nothing. Ben, 2026-12-05: leave it for now; a way to
-  add a setting to that space would make sense, "maybe a long hold on something".
+- QUICK: removed 2026-12-08 on Ben's word. His 12-05 thought stays on record should pinning
+  come back: a way to add a setting to that space, "maybe a long hold on something".
 - The plate mirroring the scope. The native surface lies under the bar, and in the glass
   theme the plate is about half clear (its fill is 0.86 × 0.62 opaque at the foot, a little
   less under the top edge), so a mirrored, shortened copy drawn by the renderer under the
