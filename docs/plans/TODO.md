@@ -33,8 +33,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] Left and right reach the scope as X and Y.
 - [x] A killed helper recovers: `Retry root capture` starts a new one, which clears the
       old one's mix. Kill test passed 12-08.
-- [ ] Root capture coming back by itself after a phone reboot. Untested. It does come
-      back after an app restart with `Record on startup` on.
+- [x] Root capture coming back by itself after a phone reboot. The app process born
+      before KernelSU has a closed root door, so the launcher reports `root_door_blocked`
+      and the app restarts once per boot. Measured 2026-12-08 on the S25: reboot, one open,
+      one restart, helper up, no crash report, and no second restart on the next open.
 - [ ] Debug receipts (system, none, tone) run on the stereo build. They refuse while a
       player is active, so they have not run yet.
 - [ ] Latency measured, not guessed.

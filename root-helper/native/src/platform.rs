@@ -41,6 +41,10 @@ const HASH: &str = match option_env!("ROOT_HELPER_SHA256") {
     Some(v) => v,
     None => "host-test-not-packaged",
 };
+static DOOR_TRAPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+extern "C" fn door_trapped(_: c_int) {
+    DOOR_TRAPPED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
 fn os(stage: &str) -> String {
     format!("{stage}: {}", std::io::Error::last_os_error())
 }
@@ -343,7 +347,11 @@ fn setup() -> Result<(File, File, u32, String, Selection), String> {
     let before = evidence()?;
     let before_ns = ns()?;
     let mut fd = -1i32;
+    // An app process born before the root provider this boot keeps the stock seccomp filter,
+    // which traps this call with SIGSYS. Catching it turns a crash into a cause the app can
+    // act on: a process born later has the door open.
     unsafe {
+        signal(31, door_trapped as *const () as usize);
         syscall(
             ARM64_SYS_REBOOT as c_long,
             0xdeadbeefu64,
@@ -351,6 +359,10 @@ fn setup() -> Result<(File, File, u32, String, Selection), String> {
             0u64,
             &mut fd,
         );
+        signal(31, 0);
+    }
+    if DOOR_TRAPPED.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(DOOR_BLOCKED.into());
     }
     if fd < 0 {
         return Err(os("ksu_fd_unavailable"));

@@ -6,6 +6,8 @@ internal object RootCapturePolicy {
     const val ENABLED = "root_capture_enabled"
     const val PROFILE_ACK = "root_capture_profile_ack"
     const val CAPABILITY = "48 kHz stereo"
+    /** The launcher's word for a root door closed to this process. `DOOR_BLOCKED` in the launcher's lib.rs. */
+    const val DOOR_BLOCKED = "root_door_blocked"
     fun backend(enabled: Boolean, acknowledged: Boolean, explicitStandard: Boolean = false) =
         if (enabled && acknowledged && !explicitStandard) CaptureBackend.ROOT else CaptureBackend.STANDARD
     fun mayAuthorize(explicitEnable: Boolean, acknowledged: Boolean) = explicitEnable && acknowledged

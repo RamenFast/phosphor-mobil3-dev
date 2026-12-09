@@ -10,6 +10,8 @@ import java.security.KeyStore
 class PhosphorApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // The restart process only ends the main one and reopens the app: it owns no state.
+        if (getProcessName().endsWith(":restart")) return
         android.util.Log.i(
             "Phosphor",
             "build ${BuildConfig.VERSION_NAME} ${BuildConfig.BUILD_COMMIT}",

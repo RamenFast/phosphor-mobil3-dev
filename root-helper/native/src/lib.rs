@@ -7,6 +7,8 @@ pub const GET_INFO: u64 = 0x80104b02;
 pub const GRANT_ROOT: u64 = 0x4b01;
 pub const UID_GRANTED_ROOT: u64 = 0xc0004b08;
 pub const ARM64_SYS_REBOOT: i64 = 142;
+/// The app restarts itself on this cause. `RootCapturePolicy.DOOR_BLOCKED` is the same word.
+pub const DOOR_BLOCKED: &str = "root_door_blocked";
 pub const PACKAGE: &str = match option_env!("ROOT_HELPER_PACKAGE") {
     Some(v) => v,
     None => "dev.phosphor.mobil3.debug",

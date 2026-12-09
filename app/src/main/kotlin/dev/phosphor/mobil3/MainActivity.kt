@@ -397,7 +397,9 @@ class MainActivity : ComponentActivity(), ScopeActions {
         // Resume only passive live sources once per process. Files remain explicit choices.
         if (taskIsCurrent() && !lastSourceReopened) {
             lastSourceReopened = true
-            when (CaptureStartupPolicy.atOpen(
+            val afterRestart = RootRestart.takeAfter(this)
+            if (afterRestart == RootRestart.ENABLE) setRootCapture(true)
+            when (if (afterRestart == RootRestart.CAPTURE) CaptureStartupPolicy.Open.CAPTURE else CaptureStartupPolicy.atOpen(
                 idle = !ui.live && ui.sourceLabel == "no source",
                 captureOnStartup = ui.captureOnStartup,
                 lastSource = runtimePrefs().getString("last_source", "none"),
@@ -913,7 +915,18 @@ class MainActivity : ComponentActivity(), ScopeActions {
         }
     }
 
+    private var rootDoorShown = false
+
+    /** A closed root door restarts the app once per boot by itself, and again when a press meets it. */
+    private fun rootDoorBlocked(cause: String, after: String): Boolean {
+        if (!cause.contains(RootCapturePolicy.DOOR_BLOCKED)) return false
+        if (RootRestart.attempt(this, cause, rootDoorShown, after)) return true
+        rootDoorShown = true
+        return false
+    }
+
     private fun refreshRootState() {
+        if (RootCaptureSettings.takeDoorBlocked() && rootDoorBlocked(RootCapturePolicy.DOOR_BLOCKED, RootRestart.ENABLE)) return
         ui.rootCaptureEnabled = RootCaptureSettings.enabled(this)
         ui.rootCaptureBusy = RootCaptureSettings.busy
         val status = CaptureService.currentStatus()
@@ -949,6 +962,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             observeMicCaptureStatus(status)
             return
         }
+        if (status.state == CaptureService.STATE_ERROR && rootDoorBlocked(status.fix, RootRestart.CAPTURE)) return
         val wasCapture = ui.sourceLabel.startsWith("capture")
         ui.captureRoot = status.backend == CaptureBackend.ROOT
         ui.captureStatus = status.message

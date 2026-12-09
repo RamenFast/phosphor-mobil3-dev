@@ -14,6 +14,9 @@ internal object RootCaptureSettings {
         private set
     @Volatile var message = "Off · no helper is probed"
         private set
+    @Volatile private var doorBlocked = false
+    /** True once after the opt-in check met a closed root door. */
+    fun takeDoorBlocked() = doorBlocked.also { doorBlocked = false }
     private fun prefs(context: Context) = context.getSharedPreferences(PhosphorApplication.RUNTIME_PREFERENCES_NAME, Context.MODE_PRIVATE)
     fun enabled(context: Context): Boolean = prefs(context).let {
         RootCapturePolicy.backend(it.getBoolean(RootCapturePolicy.ENABLED, false), it.getBoolean(RootCapturePolicy.PROFILE_ACK, false)) == CaptureBackend.ROOT
@@ -36,6 +39,7 @@ internal object RootCaptureSettings {
                     val accepted = result?.authorized == true && result.cleanup
                     prefs(app).edit { putBoolean(RootCapturePolicy.ENABLED, accepted) }
                     message = if (accepted) "Enabled · ${RootCapturePolicy.CAPABILITY}" else fix(result?.error)
+                    doorBlocked = result?.error?.contains(RootCapturePolicy.DOOR_BLOCKED) == true
                     authorization = null
                     busy = false
                 }
@@ -57,6 +61,8 @@ internal object RootCaptureSettings {
     }
     fun fix(cause: String?): String = when {
         cause == null -> "Retry root capture, or explicitly choose standard capture"
+        cause.contains(RootCapturePolicy.DOOR_BLOCKED) ->
+            "Root is closed to Phosphor this boot: $cause. Check the root manager, then retry"
         cause.contains("ksu_fd") || cause.contains("ksu_grant") || cause.contains("uid_zero") ->
             "Authorization unavailable: $cause. In the existing KernelSU manager, verify Phosphor's grant and supported Default/inherited profile, then retry"
         cause.contains("provider") || cause.contains("namespace") ->

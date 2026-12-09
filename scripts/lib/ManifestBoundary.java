@@ -39,6 +39,7 @@ class ManifestBoundary {
     static final Map<String, Component> COMPONENTS = Map.ofEntries(
         Map.entry(APP + ".MainActivity", new Component("activity", true, "", "",
             Set.of("android.intent.action.MAIN"), Set.of("android.intent.category.LAUNCHER"))),
+        Map.entry(APP + ".RestartActivity", component("activity", false, "", "")),
         Map.entry(APP + ".PlaybackService", component("service", true, "", "mediaPlayback",
             "androidx.media3.session.MediaSessionService")),
         Map.entry(APP + ".CaptureService", component("service", false, "", "mediaProjection")),

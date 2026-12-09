@@ -62,6 +62,7 @@ Merged AndroidX output may add the production package's signature-only `DYNAMIC_
 | Component | Exposure | Required role |
 |---|---|---|
 | `MainActivity` | Exported | MAIN/LAUNCHER only |
+| `RestartActivity` | Private, optional expansion | No intent filter. Runs in its own `:restart` process, ends the main process and reopens the app when the root door was closed to it |
 | `PlaybackService` | Exported | MediaSessionService action and mediaPlayback FGS |
 | `CaptureService` | Private | mediaProjection FGS |
 | `CaptureNotificationListenerService` | Private | NotificationListenerService action and BIND_NOTIFICATION_LISTENER_SERVICE |
