@@ -571,7 +571,7 @@ internal fun SettingsRoom(
             line = roomCream(0.3f), lineStrong = roomCream(0.5f), accent = beam,
         )
     }
-    val clock = rememberBarClock(reduced) { dt, _ -> if (reduced) glass.snap() else glass.step(dt) }
+    val clock = rememberBarClock(reduced, calm = { true }) { dt, _ -> if (reduced) glass.snap() else glass.step(dt) }
     // The clock starts over each time the glass goes up, so the last one's stamps are let go with it.
     DisposableEffect(glass) { onDispose { glass.rest() } }
     val open = glass.open

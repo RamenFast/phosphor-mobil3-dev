@@ -296,4 +296,48 @@ class BarLayoutTest {
         assertEquals(0f, FrameStep.delta(2_000_000_000L, 1_000_000_000L))
         assertTrue(FrameStep.WAKE_S > 0.46f + 0.35f) // a press swaps its glyph at .46 s and its flash lasts .35
     }
+
+    @Test fun theBurnInWalkStaysWithinTwoPixelsAndClosesItsOrbit() {
+        var moves = 0
+        for (s in 0 until BurnIn.PERIOD_S) {
+            val here = BurnIn.at(s)
+            assertTrue(abs(here.x) <= 2 && abs(here.y) <= 2, "second $s")
+            if (BurnIn.at(s + 1) != here) moves++
+        }
+        assertEquals(BurnIn.at(0), BurnIn.at(BurnIn.PERIOD_S))
+        // It moves, and far less often than once a second: nothing has to ask it every frame.
+        assertTrue(moves in 1..BurnIn.PERIOD_S / 2, "moves $moves")
+    }
+
+    @Test fun aCalmClockDrawsEveryOtherFrameOfA120HzScreenUntilATouch() {
+        val frame = 8_333_333L
+        val at = 1_000_000_000L
+        assertEquals(false, FrameStep.due(at, at + frame))
+        assertTrue(FrameStep.due(at, at + 2 * frame))
+        assertTrue(FrameStep.due(at, at + 11_111_111L)) // a 90 Hz screen keeps every frame
+        assertTrue(FrameStep.due(at, at + 16_666_667L)) // and a 60 Hz one
+        assertTrue(FrameStep.due(at, at)) // the frame another clock has just drawn
+
+        val clock = BarClock()
+        var now = 50_000_000_000L
+        fun drawn(frames: Int, calm: Boolean): Int {
+            var n = 0
+            repeat(frames) {
+                now += frame
+                clock.step(now, calm)
+                if (clock.shownAt == now) n++
+            }
+            return n
+        }
+        clock.step(now, true)
+        assertEquals(120, drawn(120, true)) // born busy: the room's arrival has every frame
+        drawn(60, true)
+        assertEquals(60, drawn(120, true)) // at rest under a room
+        assertEquals(120, drawn(120, false)) // no room: every frame, as before
+        drawn(2, true)
+        clock.nudge()
+        assertEquals(120, drawn(120, true)) // a touch brings every frame back
+        // time itself never skips: 542 frames of a 120th
+        assertEquals((120 + 60 + 120 + 120 + 2 + 120) / 120f, clock.now(), 0.01f)
+    }
 }

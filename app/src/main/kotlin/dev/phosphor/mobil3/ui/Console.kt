@@ -1,12 +1,6 @@
 package dev.phosphor.mobil3.ui
 
-import androidx.compose.animation.core.InfiniteRepeatableSpec
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,22 +54,31 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 // ── Burn-in walk: persistent chrome drifts ±1 px on a slow orbit (60 s period) ──
+internal object BurnIn {
+    const val PERIOD_S = 60
+
+    /** Where the walk stands [seconds] into its orbit, in whole pixels. */
+    fun at(seconds: Int): IntOffset {
+        val a = (seconds % PERIOD_S) / PERIOD_S.toDouble() * 2.0 * Math.PI
+        return IntOffset((Math.sin(a) * 1.5).roundToInt(), (Math.cos(a * 0.7) * 1.5).roundToInt())
+    }
+}
+
 @Composable
 fun Modifier.burnInWalk(reduced: Boolean): Modifier {
     if (reduced) return this
-    val t = rememberInfiniteTransition(label = "burnin")
-    val phase by t.animateFloat(
-        0f, 1f,
-        InfiniteRepeatableSpec(tween(60_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "phase",
-    )
-    val a = phase * 2f * Math.PI.toFloat()
-    return this.offset {
-        IntOffset(
-            (Math.sin(a.toDouble()) * 1.5).roundToInt(),
-            (Math.cos(a.toDouble() * 0.7) * 1.5).roundToInt(),
-        )
+    // The walk moves a pixel every few seconds, so it is asked once a second and never once a
+    // frame; and it is read where the chrome is placed, so a step moves the chrome without
+    // building it again.
+    val step = produceState(BurnIn.at(0)) {
+        var seconds = 0
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            seconds++
+            value = BurnIn.at(seconds)
+        }
     }
+    return this.offset { step.value }
 }
 
 // ── Status band — read-only, mono, flanking the punch-hole. Never a tap target. ──
@@ -225,7 +229,8 @@ internal fun Console(
     )
     // Read on every frame, the first one after a rest included: that read empties what piled
     // up while the bar was away. With motion reduced nothing listens.
-    val clock = rememberBarClock(reduced) { dt, t ->
+    // Under an open room the bar is at the edge of the eye: it rests to the calm pace there.
+    val clock = rememberBarClock(reduced, calm = { tvOpen || towerOpen || fadersOpen }) { dt, t ->
         bar.signal.step(dt, t, flowing, if (reduced) BarSignal.UNHEARD else level())
     }
     LaunchedEffect(reduced, flowing) {
