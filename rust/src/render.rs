@@ -246,6 +246,9 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
     let mut glow_persistence = defaults.persistence;
     let mut focus_px = defaults.beam_focus;
     let mut display_density = 1.0_f32;
+    // The short side of the largest surface seen: the whole screen. A smaller window is
+    // drawn as that picture made small (engine::window_scale).
+    let mut full_short = 0.0_f32;
     let mut last_present = std::time::Instant::now();
 
     // HDR beam. The composite pipeline is built for one surface format, so the renderer
@@ -584,6 +587,9 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
 
         let w = a.config.width as f32;
         let h = a.config.height as f32;
+        full_short = full_short.max(w.min(h));
+        let window = crate::engine::window_scale(w, h, full_short);
+        r.display_scale = display_density * window;
 
         // Envelope factors for this frame.
         let now = std::time::Instant::now();

@@ -295,6 +295,25 @@ pub(crate) fn map_deposit_segment(
     ]
 }
 
+/// A window smaller than the whole screen (picture-in-picture, a split screen) shows the whole
+/// picture made small: 1.0 on the full surface, the ratio of the short sides below it. The beam's
+/// width is multiplied by this; a segment's energy is left as it is (BrightnessRetirementTest).
+/// Without it the beam kept its width in
+/// pixels while the figure shrank, and the scope in picture-in-picture went thick and white
+/// (Ben, 2026-12-08: "the scope looks different than the settings inside the app have it set to").
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn window_scale(width: f32, height: f32, full_short: f32) -> f32 {
+    let short = width.min(height);
+    if full_short <= 0.0 || short <= 0.0 {
+        1.0
+    } else {
+        (short / full_short).clamp(WINDOW_SCALE_FLOOR, 1.0)
+    }
+}
+
+/// Below this the beam would be thinner than the buffer can hold.
+pub(crate) const WINDOW_SCALE_FLOOR: f32 = 0.2;
+
 impl Feeder {
     pub fn new() -> Feeder {
         Feeder {
@@ -339,6 +358,21 @@ impl Default for Feeder {
 mod tests {
     use phosphor_audio::SampleRing;
     use phosphor_dsp::{Computer, Mode};
+
+    #[test]
+    fn a_small_window_is_the_whole_picture_made_small() {
+        use super::{WINDOW_SCALE_FLOOR, window_scale};
+        // The whole screen, upright or sideways, is 1.
+        assert_eq!(window_scale(1080.0, 2340.0, 1080.0), 1.0);
+        assert_eq!(window_scale(2340.0, 1080.0, 1080.0), 1.0);
+        // Picture-in-picture on a 1080 screen: the short sides' ratio.
+        assert!((window_scale(334.0, 594.0, 1080.0) - 334.0 / 1080.0).abs() < 1e-6);
+        // Never above 1, never under the floor, and 1 before any surface was seen.
+        assert_eq!(window_scale(1440.0, 3120.0, 1080.0), 1.0);
+        assert_eq!(window_scale(40.0, 70.0, 1080.0), WINDOW_SCALE_FLOOR);
+        assert_eq!(window_scale(334.0, 594.0, 0.0), 1.0);
+        assert_eq!(window_scale(0.0, 0.0, 1080.0), 1.0);
+    }
 
     #[test]
     fn render_deposit_energy_stays_exact_across_geometry_and_surface_sizes() {
