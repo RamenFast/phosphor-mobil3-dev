@@ -361,7 +361,7 @@ open class CaptureService : Service() {
                 main.post {
                     if (owner === this && !cleanedUp && rootSession === session) {
                         val result = session.completion.getNow(null)
-                        finishCapture("root session ended", if (check != null && result?.error == null) CaptureStatus.idle() else
+                        finishCapture("root session ended" + (result?.error?.let { " · $it" } ?: ""), if (check != null && result?.error == null) CaptureStatus.idle() else
                             CaptureStatus.error("root capture ended", RootCaptureSettings.fix(result?.error)))
                     }
                 }

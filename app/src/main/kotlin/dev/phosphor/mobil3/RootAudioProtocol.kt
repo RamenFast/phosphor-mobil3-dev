@@ -23,16 +23,22 @@ internal object RootAudioProtocol {
     class Decoder {
         private val bytes = ByteArray(MAX + 12)
         private var count = 0
+        private var kind = 0
+        private var whole = 0
         fun byte(value: Int): Pair<Int, ByteArray>? {
             require(value in 0..255 && count < bytes.size) { "Frame overflow or invalid byte" }
             bytes[count++] = value.toByte()
             if (count < 12) return null
-            val h = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            require(h.int == MAGIC) { "Frame magic mismatch" }
-            val kind = h.int
-            val length = h.int
-            require(length in 0..MAX) { "Frame length invalid" }
-            if (count < length + 12) return null
+            // The header is read once, when its last byte lands: PCM is 192 kB a second through here.
+            if (count == 12) {
+                val h = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+                require(h.int == MAGIC) { "Frame magic mismatch" }
+                kind = h.int
+                val length = h.int
+                require(length in 0..MAX) { "Frame length invalid" }
+                whole = length + 12
+            }
+            if (count < whole) return null
             val payload = bytes.copyOfRange(12, count)
             count = 0
             return kind to payload

@@ -50,59 +50,68 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
         fun control(kind: Int) {
             child?.outputStream?.apply { write(RootAudioProtocol.control(kind, generation)); flush() }
         }
+        val chunk = ByteArray(16384)
         fun consume() {
             val p = child ?: return
             var bytes = 0
-            while (p.inputStream.available() > 0 && bytes++ < 65536) {
-                val frame = decoder.byte(p.inputStream.read()) ?: continue
-                when (frame.first) {
-                    11 -> {
-                        check(mode != 1 && !gotReady && helper == null && final == null) { "Duplicate or stale root READY" }
-                        val data = RootAudioProtocol.helper(frame.second, Process.myUid(), BuildConfig.ROOT_AUDIO_BUILD, generation, mode)
-                        check(data.getString("stage") == "ready" && data.getInt("sample_rate") == 48000 && data.getInt("channels") == 2 && data.getInt("encoding") == 2 && data.getInt("route_flags") == 3) { "Root actual format or render route mismatch" }
-                        gotReady = true
-                        lastProgress = SystemClock.elapsedRealtime()
-                        if (!stopRequested) { live = true; ready(); control(if (stopRequested) 3 else 2) } else control(3)
-                    }
-                    12 -> {
-                        check(helper == null && final == null && mode != 1) { "Duplicate root RESULT" }
-                        helper = RootAudioProtocol.helper(frame.second, Process.myUid(), BuildConfig.ROOT_AUDIO_BUILD, generation, mode)
-                        live = false
-                    }
-                    13 -> {
-                        check(!evidence && final == null) { "Duplicate root evidence" }
-                        val data = JSONObject(frame.second.toString(Charsets.UTF_8))
-                        check(data.getLong("generation") == generation) { "Native generation mismatch" }
-                        evidence = true
-                    }
-                    14 -> {
-                        check(final == null) { "Duplicate root FINAL" }
-                        val data = JSONObject(frame.second.toString(Charsets.UTF_8))
-                        // Before SELECT/setup succeeds, native can only report an error, never authorization.
-                        check(data.optLong("generation", generation) == generation &&
-                            (data.has("generation") || data.optString("status") == "error")) { "Native final generation mismatch" }
-                        final = data
-                        live = false
-                    }
-                    15 -> {
-                        check(gotReady && helper == null && final == null && mode in 2..3) { "PCM outside root session" }
-                        val pcm = stream.pcm(frame.second)
-                        lastProgress = SystemClock.elapsedRealtime()
-                        if (!stopRequested) {
-                            val normalized = normalizer.convert(pcm)
-                            samples(pcm, normalized)
-                            frames += pcm.size / 2
-                            lastPcmAt = lastProgress
-                            idleShown = false
+            // Whole blocks per call: one byte per call fell behind the music and filled the pipe.
+            while (bytes < 262144) {
+                val ready = p.inputStream.available()
+                if (ready <= 0) break
+                val got = p.inputStream.read(chunk, 0, minOf(ready, chunk.size))
+                if (got <= 0) break
+                bytes += got
+                for (at in 0 until got) {
+                    val frame = decoder.byte(chunk[at].toInt() and 0xff) ?: continue
+                    when (frame.first) {
+                        11 -> {
+                            check(mode != 1 && !gotReady && helper == null && final == null) { "Duplicate or stale root READY" }
+                            val data = RootAudioProtocol.helper(frame.second, Process.myUid(), BuildConfig.ROOT_AUDIO_BUILD, generation, mode)
+                            check(data.getString("stage") == "ready" && data.getInt("sample_rate") == 48000 && data.getInt("channels") == 2 && data.getInt("encoding") == 2 && data.getInt("route_flags") == 3) { "Root actual format or render route mismatch" }
+                            gotReady = true
+                            lastProgress = SystemClock.elapsedRealtime()
+                            if (!stopRequested) { live = true; ready(); control(if (stopRequested) 3 else 2) } else control(3)
                         }
+                        12 -> {
+                            check(helper == null && final == null && mode != 1) { "Duplicate root RESULT" }
+                            helper = RootAudioProtocol.helper(frame.second, Process.myUid(), BuildConfig.ROOT_AUDIO_BUILD, generation, mode)
+                            live = false
+                        }
+                        13 -> {
+                            check(!evidence && final == null) { "Duplicate root evidence" }
+                            val data = JSONObject(frame.second.toString(Charsets.UTF_8))
+                            check(data.getLong("generation") == generation) { "Native generation mismatch" }
+                            evidence = true
+                        }
+                        14 -> {
+                            check(final == null) { "Duplicate root FINAL" }
+                            val data = JSONObject(frame.second.toString(Charsets.UTF_8))
+                            // Before SELECT/setup succeeds, native can only report an error, never authorization.
+                            check(data.optLong("generation", generation) == generation &&
+                                (data.has("generation") || data.optString("status") == "error")) { "Native final generation mismatch" }
+                            final = data
+                            live = false
+                        }
+                        15 -> {
+                            check(gotReady && helper == null && final == null && mode in 2..3) { "PCM outside root session" }
+                            val pcm = stream.pcm(frame.second)
+                            lastProgress = SystemClock.elapsedRealtime()
+                            if (!stopRequested) {
+                                val normalized = normalizer.convert(pcm)
+                                samples(pcm, normalized)
+                                frames += pcm.size / 2
+                                lastPcmAt = lastProgress
+                                idleShown = false
+                            }
+                        }
+                        16 -> {
+                            check(gotReady && helper == null && final == null && mode in 2..3) { "Progress outside root session" }
+                            stream.progress(frame.second)
+                            lastProgress = SystemClock.elapsedRealtime()
+                            if (!stopRequested && lastProgress - lastPcmAt > 1000 && !idleShown) { idleShown = true; idle() }
+                        }
+                        else -> error("Unknown root pipe frame")
                     }
-                    16 -> {
-                        check(gotReady && helper == null && final == null && mode in 2..3) { "Progress outside root session" }
-                        stream.progress(frame.second)
-                        lastProgress = SystemClock.elapsedRealtime()
-                        if (!stopRequested && lastProgress - lastPcmAt > 1000 && !idleShown) { idleShown = true; idle() }
-                    }
-                    else -> error("Unknown root pipe frame")
                 }
             }
             var errors = 0
@@ -157,7 +166,9 @@ internal class RootCaptureSession(private val context: Context, val mode: Int = 
             val cleanup = child == null || (!protocolFailed && reaped &&
                 (final?.optBoolean("child_started", true) == false || helper?.optBoolean("cleanup_confirmed") == true))
             val authorized = mode == 1 && cleanup && evidence && exit == 0 && final?.optBoolean("authorized") == true && final?.optString("status") == "ok"
-            if (failure == null && final?.optString("status") != "ok") failure = final?.optString("error")?.takeIf { it.isNotBlank() } ?: "Root helper ended without a confirmed result"
+            // The root side's own reason leads. A broken pipe on this side is only how its hang-up arrives.
+            if (final?.optString("status") != "ok") failure = listOfNotNull(final?.optString("error")?.takeIf { it.isNotBlank() }, failure)
+                .joinToString(" · ").ifEmpty { "Root helper ended without a confirmed result" }
             if (failure == null && helper?.optString("status") == "error") failure = helper?.optString("error")
             if (lease) RootHelperLease.release(cleanup, healed = gotReady)
             completion.complete(Result(failure, cleanup, authorized, stream.progressSequence))
