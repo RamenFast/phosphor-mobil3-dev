@@ -60,7 +60,8 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] LOOK holds the theme and the beam colour, nothing else. `5053ac5`.
 - [x] A settings page stands as tall as its rows. `39dd3db`.
 - [x] "Open with" offers Phosphor for an audio file, and the file plays like a picked one.
-      `215c433`. Not yet seen on the S25.
+      `215c433`. Seen on the S25 from Files by Google, into the running app; a cold start
+      from the list is not yet seen.
 - [x] More file types: Opus, AMR, and AC-3 inside MP4 or Matroska. The deck reads WAV, FLAC,
       MP3, MP2, Vorbis, AAC, ALAC, AIFF and CAF itself (measured, 23 of 34 test files); the
       phone's own decoder converts the others to WAV first. `ccbc13c`. The converter ran on

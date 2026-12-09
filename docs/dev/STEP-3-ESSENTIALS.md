@@ -1559,8 +1559,10 @@ the three types; `ManifestBoundaryTest` holds 13 cases for the door and for wide
 shapes of it (any file, video, a web scheme, a host, BROWSABLE, SEND, a second door,
 the door on a service). A wider door is a change to that policy, made on purpose.
 
-Not yet seen on a phone: the list entry itself, a cold start from it, and a second
-file opened while the app runs.
+Seen on the S25, 2026-12-08: Files by Google offered Phosphor for an MP3, the VIEW
+(`audio/mpeg`, a `content` address) reached the app while it was running, the deck
+opened the staged file 0.3 s later and it played to its end. Not yet seen: a cold
+start from the list, and a second file opened over one that is playing.
 
 **What the deck reads.** Measured on the host with the deck's own check
 (`phosphor_audio::playback::validate_track`, the engine at `7729990`), on 34
