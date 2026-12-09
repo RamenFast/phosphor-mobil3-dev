@@ -1541,6 +1541,58 @@ figure and loud passages closed into a white blob. No setting was reset.
   and the pink runs toward white. Near-white share of lit pixels: 1% full screen, 19 to 59%
   over four small-window frames. Open with Ben.
 
+## 2026-12-08: Open with, and what the deck reads
+
+**Open with.** Another app's "Open with" list now offers Phosphor for an audio file
+(`215c433`). The main activity has one more intent filter: VIEW + DEFAULT, types
+`audio/*`, `application/ogg`, `application/x-ogg`, and no scheme, host or path. A new
+VIEW of a `content` document goes through `loadUri`, the same path as a file picked
+with OPEN FILE, so it selects the local source and is staged and checked like any
+other document. `OpenWithPolicy` refuses every other scheme and a replayed launch
+(the activity rebuilt from saved state, or reopened from recents): that is not a new
+request, and the read grant of a VIEW cannot be kept.
+
+The Play boundary used to allow the main activity the launcher filter and nothing
+else. It now allows, and requires, exactly this one document door.
+`scripts/lib/ManifestBoundary.java` names the owner, the action, the category and
+the three types; `ManifestBoundaryTest` holds 13 cases for the door and for wider
+shapes of it (any file, video, a web scheme, a host, BROWSABLE, SEND, a second door,
+the door on a service). A wider door is a change to that policy, made on purpose.
+
+Not yet seen on a phone: the list entry itself, a cold start from it, and a second
+file opened while the app runs.
+
+**What the deck reads.** Measured on the host with the deck's own check
+(`phosphor_audio::playback::validate_track`, the engine at `7729990`), on 34
+two-second files made with ffmpeg:
+
+- Reads (23): WAV (16-bit, 24-bit, float, ADPCM), FLAC (also at 96 kHz, in Ogg, in
+  Matroska), MP3 (stereo and mono), MP2, Vorbis (`.ogg`, `.oga`, `.mka`, `.webm`),
+  AAC (`.m4a`, `.m4b`, `.mp4`, `.aac`), ALAC, AIFF (`.aiff`, `.aif`), CAF.
+- Does not read (11): Opus in any container (`.opus`, `.ogg`, `.mka`, `.webm`:
+  "unsupported codec"), AMR (`.amr`, `.3gp`), AC-3, WMA, AU, TTA, WavPack.
+- The file's name does not matter: all 34 gave the same answer with the extension
+  removed, so a provider that hands over a bare number is fine.
+
+The folder scan knows a file by its name when the provider gives no audio type. Its
+list gained the six endings above that it did not have: `aif`, `oga`, `mka`, `m4b`,
+`mp2`, `caf`. Video endings stay out of it. `opus` has been on the list since before
+this pass, and such a file is queued and then refused on play.
+
+**Opus and the rest: two roads, neither built.**
+
+- In the app: when the deck refuses a staged file, Android's own decoders
+  (MediaExtractor + MediaCodec) write it out as WAV beside it and the deck plays
+  that. Brings every type the phone decodes (Opus and AMR at least). Costs a wait
+  before the first sound and about 11.5 MB of staging per minute of 48 kHz stereo.
+  Touches this repository only.
+- In the engine: an Opus decoder registered where `phosphor-audio` builds its
+  codec list (`playback.rs`, `symphonia::default::get_codecs()`). No wait, seek and
+  gapless as for any file, and the desktop gains it too. Brings Opus only, and it
+  moves the pinned sibling engine and its lockfile. `symphonia-adapter-libopus`
+  0.2.9 is the last release for symphonia 0.5 and builds libopus from C;
+  `opus-decoder` 0.1.1 is pure Rust and young. Neither was built here.
+
 ## Later: the scope on a TV
 
 Ben, 2026-12-08: "I think the most pressing things would be casting to a tv. And then being
