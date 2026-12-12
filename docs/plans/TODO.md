@@ -81,6 +81,19 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       `PhosphorScreen.kt`, and `SheetHost()` in `Sheets.kt`. Three tests read its source; take
       it out together with their pins.
 
+Ben, 12-11, for the cleanup pass that follows the bug fixes: "Yes, the honest meter, maybe not
+popping up halfway though a song, or something like the grid you can turn on, auto, or off,
+data on the scope. Especially when picking microphone as an audio source."
+
+- [ ] A reading on the scope of how far left and right agree, with the three levels GRID DATA
+      has (on, auto, off). Not designed. Unread: what the engine measures between the channels.
+- [ ] A brief Android notice when the source is mono. Ben's draft: "Mic is mono, :( scope".
+- [ ] A colour box beside each piece of information the scope can show, to choose the colour
+      of its text. Ben: "Rather than it just being white on black."
+- [ ] A face for one voice: the desktop's "3D · attractor", which draws a signal against its
+      own past (`phosphor-dsp/src/modes/takens.rs`), so a lone voice makes loops and not a
+      diagonal line. The phone ships five faces and not this one. Unread: why it was left out.
+
 ## 4. The money call: undecided
 
 Ben, 12-08: "I don't expect to make much from this at all, tempted to make it free but we'll
@@ -131,6 +144,14 @@ STEP-3-ESSENTIALS, "Later: four ideas for the scope".
       files, not a change to the scope.
 - [ ] A shelf of moments worth coming back to, found from the sound's own numbers and
       reached from the command line.
+
+Ben, 12-11: "I would like this as a screensaver. Or a lockscreen widget. Some low power scope."
+
+- [ ] A scope clock: with nothing playing, the beam draws the time. A screensaver or a
+      lock-screen widget, and a piece of LOOK. Ben: "Maybe showing the last 3 played tracks
+      under it when the scope is idle/waiting."
+- [ ] A tuning room: the note from the microphone against a reference note, shown as its
+      shape, so a string is tuned by eye until the figure stands still.
 
 ## Open with Ben
 
