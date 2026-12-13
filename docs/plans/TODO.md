@@ -99,8 +99,8 @@ data on the scope. Especially when picking microphone as an audio source."
 
 ## 3a. Next: Ben's feedback pass, 2026-12-13
 
-Ben's notes from his S25, in his order. Work paused the same day with all of this open. A box
-closes with its commit and a look on the phone. Where each one starts in the code:
+Ben's notes from his S25, in his order. Work paused the same day and picked up that afternoon.
+A box closes with its commit and a look on the phone. Where each one starts in the code:
 STEP-3-ESSENTIALS, "2026-12-13: Ben's feedback pass, and where the work paused".
 
 Fixes:
@@ -110,8 +110,8 @@ Fixes:
 - [ ] The bottom bar loses its place after an app switch. Ben: "it's a [bug] that sometimes pops
       up when switching apps, like the swiping up to get the multitask, back, and home android
       controls. it like resets the position of the bottom". Two screenshots of 2026-12-11.
-- [ ] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
-      SOURCE.
+- [x] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
+      SOURCE. `3448080`, filmed on the S25 at 120 frames a second.
 - [ ] Sideways, the keys on the right sit too close to the right edge, and the media keys on the
       left could move a little to the right. Upright they look fine.
 - [ ] Sideways, SOURCE feels off. Ben: "The open file and open folder buttons are below the

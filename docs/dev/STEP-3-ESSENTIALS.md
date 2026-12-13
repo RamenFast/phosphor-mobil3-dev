@@ -1690,20 +1690,29 @@ declared when its list in TODO.md, section 2, is closed.
 
 ## 2026-12-13: Ben's feedback pass, and where the work paused
 
-Ben's notes are TODO.md, section 3a, in his order and words. Work paused the same day, with no
-code changed for any of them. What a cold start needs to begin each one:
+Ben's notes are TODO.md, section 3a, in his order and words. Work paused the same day and picked
+up that afternoon. What a cold start needs to begin each one, and what each one turned out to be:
 
 - L and R on the XY scope: the letters are drawn in `ui/ChannelMarks.kt` (near line 154) and
-  named in `ui/ScopeUiState.kt` (near line 155). Unread: which corner each letter gets, and
-  whether the scope's X is the left channel. Play a left-only and a right-only file before any edit.
-- The bottom bar after an app switch: Ben's two screenshots of 2026-12-11, not yet opened,
+  named in `ui/ScopeUiState.kt` (near line 155). Read on 2026-12-13: the marks follow the engine.
+  `phosphor-dsp/src/modes/xy.rs` 63-70 draws xy45 across as (L-R)/sqrt 2 and up as (L+R)/sqrt 2,
+  so a left-only signal leans up and right, where `ChannelMarks.kt` puts L. Studio goniometers put
+  L up and left, which is what Ben's eye expects. Waiting on Ben: turn xy45 in the engine, so the
+  desktop turns too, or on the phone only.
+- The bottom bar after an app switch: Ben's two screenshots of 2026-12-11,
   `~/Documents/📮 Nexus Drop/2026-12-11 154438 Screenshot_20261211_154411_Phosphor.png` and
-  `~/Documents/📮 Nexus Drop/2026-12-11 154439 Screenshot_20261211_154359_Phosphor.png`.
+  `~/Documents/📮 Nexus Drop/2026-12-11 154439 Screenshot_20261211_154359_Phosphor.png`. Read on
+  2026-12-13: the bad one is 1080 x 2102, Android's status and three-button navigation bars are
+  showing, and the bar kept its fullscreen place with its keys cut. `MainActivity.applyImmersive()`
+  near line 1443; the chrome's insets in `ui/Insets.kt`. A swipe up, an app switch and a relaunch
+  did not bring it back. Asked Ben whether it stays cut or mends itself after a few seconds.
 - The KernelSU text under ROOT CAPTURE: `ui/SourceRoom.kt` near line 721. The failure words
   (`RootCaptureSettings.kt` 31, 67, 69; the toast in `MainActivity.kt` 919) are other text;
   which two paragraphs Ben means is read on the glass.
-- The OPEN FILE / OPEN FOLDER flicker: the labels shorten to FILE and FOLDER when the row is
-  short (grep `"OPEN FILE"`). Unread whether the flicker is that switch on first measure.
+- The OPEN FILE / OPEN FOLDER flicker, done in `3448080`: not the FILE / OPEN FILE label switch.
+  Filmed at 120 frames a second, the plates came in, the rows under them were pushed off the
+  room's foot, and three frames later the room grew. The room told its host about the plates' row
+  from a `LaunchedEffect`. The host now holds the choice and reads `SourceLayout.roomHeight`.
 - Random colour: grep `"Random color"`, then compare how CUSTOM moves between colours.
 - The stutter at 60: `c58d632` set the calm pace under an open room. Measured then, 2026-12-08:
   interface 118.9 to 60.3 frames a second, RenderThread 75-78% to 37-44% of a core. Unread:
