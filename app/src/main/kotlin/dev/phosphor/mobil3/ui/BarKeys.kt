@@ -544,7 +544,25 @@ internal fun Modifier.seekWire(
     val pulse = if (env > BarSignal.DARK * 2f) BarMotion.pulse(beatAge) else 0f
     val pulseX = head - BarMotion.PULSE_DP_S * beatAge * d
 
-    drawLine(ink.copy(alpha = 0.42f), Offset(head, y), Offset(x1, y), d)
+    // How far the wave lifts the wire at x: nothing at the left post, most near the head,
+    // and a bump upward where the beat's pulse is passing.
+    fun lift(x: Float): Float {
+        val back = (head - x) / d
+        val wave = sin(back * 0.21f - sig * 8f) * 3f * env * (0.3f + 0.7f * exp(-back / 70f))
+        val bump = 4f * env * pulse * BarMotion.bell((x - pulseX) / (8f * d))
+        return min(1f, (x - x0) / (14f * d)) * (wave - bump) * d
+    }
+    // The rest of the wire is the same string: it leaves the head where the wave holds it and
+    // settles flat within a thumb, so the two never meet as a step (the 2 px stair).
+    if (head < x1) {
+        val settle = min(12f * d, x1 - head)
+        val held = y + lift(head)
+        scratch.rewind()
+        scratch.moveTo(head, held)
+        scratch.cubicTo(head + settle * 0.5f, held, head + settle * 0.5f, y, head + settle, y)
+        scratch.lineTo(x1, y)
+        drawPath(scratch, ink.copy(alpha = 0.42f), style = Stroke(d))
+    }
     for (i in 0..10) {
         val x = x0 + (x1 - x0) * i / 10f
         val major = i % 5 == 0
@@ -553,14 +571,6 @@ internal fun Modifier.seekWire(
             if (lit > 0.06f) beam.copy(alpha = 0.35f + 0.65f * lit) else ink.copy(alpha = if (major) 0.62f else 0.26f),
             Offset(x, y + 3.5f * d), Offset(x, y + (if (major) 7f else 5.5f) * d), d,
         )
-    }
-    // How far the wave lifts the wire at x: nothing at the left post, most near the head,
-    // and a bump upward where the beat's pulse is passing.
-    fun lift(x: Float): Float {
-        val back = (head - x) / d
-        val wave = sin(back * 0.21f - sig * 8f) * 3f * env * (0.3f + 0.7f * exp(-back / 70f))
-        val bump = 4f * env * pulse * BarMotion.bell((x - pulseX) / (8f * d))
-        return min(1f, (x - x0) / (14f * d)) * (wave - bump) * d
     }
     if (head > x0) {
         val steps = max(2, ((head - x0) / (2.5f * d)).roundToInt())

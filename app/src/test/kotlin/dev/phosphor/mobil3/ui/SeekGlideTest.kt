@@ -99,4 +99,17 @@ class SeekGlideTest {
         assertTrue("val head = geometry.xAt(fraction(now))" in wire)
         assertTrue("playing = state.playing," in phase8Source("ui/Console.kt").substringAfter("internal fun Console("))
     }
+
+    @Test fun theRestOfTheWireLeavesTheHeadWhereTheWaveHoldsItNotAStepBelow() {
+        // Seen on the S25, 2026-12-13: the head rode the wave while the grey wire stayed flat, so on a
+        // loud beat the two stood apart (the 2 px stair). The grey wire now starts at the held head.
+        val wire = phase8Source("ui/BarKeys.kt").substringAfter("internal fun Modifier.seekWire(")
+            .substringBefore("internal val TitleCapRoom")
+        assertFalse("Offset(head, y), Offset(x1, y)" in wire)
+        assertTrue("val held = y + lift(head)" in wire)
+        assertTrue("scratch.moveTo(head, held)" in wire)
+        assertTrue("scratch.lineTo(x1, y)" in wire)
+        assertTrue(wire.indexOf("fun lift(") < wire.indexOf("val held = y + lift(head)"))
+        assertTrue("val at = Offset(head, y + lift(head))" in wire)
+    }
 }
