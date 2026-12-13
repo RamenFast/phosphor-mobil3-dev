@@ -143,6 +143,15 @@ class SourceLayoutTest {
         assertTrue(Regex("""1 -> \{\s+onFilesPicked\(false\)\s+if \(!on\) startCapture\(\)""").containsMatchIn(room))
     }
 
+    @Test fun theRoomTowersWavesLeaveToTheLeftAsTheKeysDo() {
+        // Ben, 2026-12-13: "the wave signals off the top should match the direction the UI says it is in
+        // the bottom". The key's waves leave at half a turn, to the left; the room's, up and to the left.
+        assertTrue("val waveAim: Float = GlassMath.TAU / 2f," in phase9Source("ui/DoorKeyArt.kt"))
+        val room = phase9Source("ui/SourceRoom.kt")
+        assertTrue("waveAim = -0.8f * PI.toFloat()" in room)
+        assertFalse("waveAim = -0.2f * PI.toFloat()" in room)
+    }
+
     @Test fun theFilePlatesStandWhereTheLicenceBeganAndTheLicenceARowLower() {
         val up = SourceLayout.plan(356f, false, files = true)
         assertBox("File0", up.cell(SourceKey.File, 0).box, 14f, 296f, 161f, 30f)

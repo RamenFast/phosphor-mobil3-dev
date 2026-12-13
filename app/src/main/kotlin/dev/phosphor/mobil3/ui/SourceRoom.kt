@@ -147,8 +147,9 @@ internal fun SourceRoom(
                 ph = ph, rxAt = frame.waveLeftAt(), beatAt = frame.beatAt(), lit = s.lit,
                 press = 0f, open = 0f,
                 turn = 0.6f * (if (reduced) 1f else BarMotion.swing(BarSeat.Tower, s.t)),
-                // Up and out, away from the cards.
-                waveAim = -0.2f * PI.toFloat(), waveHalf = 0.62f, waveReach = 6.6f,
+                // Up and out to the left, as the tower key's waves go in the bar (Ben, 2026-12-13: "the
+                // wave signals off the top should match the direction the UI says it is in the bottom").
+                waveAim = -0.8f * PI.toFloat(), waveHalf = 0.62f, waveReach = 6.6f,
                 lamp = if (reduced) 1f else TowerLamp.glow(s.t),
             )
             val anchors = drawDoorKey(StoneKind.Tower, Offset(spot.cx * d, spot.cy * d), spot.scale, door, stone)
