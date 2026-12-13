@@ -132,10 +132,10 @@ and declare it. How the three facts stand since `07dd813`:
 
 - The switch is visible in every install. It was shown only after the manual's tube had been
   tapped five times; it is now a ROOT CAPTURE plate in the SOURCE room, marked "rooted phones",
-  and pressing it opens its disclosure before anything is checked. A reviewer following the
-  listing can reach it and read what it does.
+  and pressing it opens a box with TURN ON before anything is checked. A reviewer following the
+  listing can reach it; since `e29f2bb` the app no longer says in words what it does.
 - A reviewer's device is not rooted, so the service still cannot be started there. Pressing
-  PROFILE CONFIRMED · CHECK AUTHORIZATION on such a phone runs the authorization check, which
+  TURN ON on such a phone runs the authorization check, which
   fails closed; since `91f918b` the plate then reads DENIED, REFUSED or FAILED in place of OFF
   (`RootPlatePolicy`). Read in the code, not yet seen on an unrooted phone.
 - Reviewer note to send with the declaration: "ROOT CAPTURE is in the SOURCE room (the tower
@@ -182,8 +182,10 @@ Box: TODO section 4, last line.
 - Notification access: the room says why before it sends the user to Android's settings:
   "Track names and cover art need NOTIFICATION ACCESS ... Sound capture works without it."
   (`SourceRoom.kt:445-447`).
-- Root capture: the ROOT CAPTURE plate opens its own disclosure, and only the plate PROFILE
-  CONFIRMED · CHECK AUTHORIZATION under it asks for the check (`SourceRoom.kt`, `RootDisclosure`).
+- Root capture: the ROOT CAPTURE plate opens its own box, and only the plate TURN ON in it asks
+  for the check (`SourceRoom.kt`, `RootDisclosure`). Since `e29f2bb` the box holds no paragraphs,
+  only the turtle and three plates: words a declaration may need are written once root capture
+  works and is declared (Ben, 2026-12-06).
 
 ## 6. Listing text
 

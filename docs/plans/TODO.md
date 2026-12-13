@@ -52,8 +52,9 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       went from one byte a call to whole blocks: six root runs then read 315 ms after the
       write, against 325 before and 312 for standard, so most of the 13 ms was that reader.
 - [ ] Smoke test: SoundCloud playing, the scope following in stereo.
-- [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go. The helper has landed, and Ben
-      said yes on 2026-12-13.
+- [x] The two KernelSU paragraphs on the ROOT CAPTURE bar go. The helper has landed, and Ben
+      said yes on 2026-12-13. `e29f2bb`: the box keeps the turtle, its first plate reads TURN
+      ON, seen on the S25.
 - [ ] Declared to Play only once it works. If Google says no, it stays in the dev build.
 
 ## 3. Finish the interface

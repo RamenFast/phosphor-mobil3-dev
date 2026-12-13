@@ -1706,9 +1706,13 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   showing, and the bar kept its fullscreen place with its keys cut. `MainActivity.applyImmersive()`
   near line 1443; the chrome's insets in `ui/Insets.kt`. A swipe up, an app switch and a relaunch
   did not bring it back. Asked Ben whether it stays cut or mends itself after a few seconds.
-- The KernelSU text under ROOT CAPTURE: `ui/SourceRoom.kt` near line 721. The failure words
-  (`RootCaptureSettings.kt` 31, 67, 69; the toast in `MainActivity.kt` 919) are other text;
-  which two paragraphs Ben means is read on the glass.
+- The KernelSU text under ROOT CAPTURE, done in `e29f2bb`: the two paragraphs of the box that
+  opens when the plate is pressed while off (`RootDisclosure` in `ui/SourceRoom.kt`). The box keeps
+  the turtle and "this is fine"; its confirming plate is TURN ON, since PROFILE CONFIRMED · CHECK
+  AUTHORIZATION pointed at the paragraphs. The failure words (`RootCaptureSettings.kt` 31, 67, 69;
+  the toast in `MainActivity.kt` 919) stay. Seen on the S25: root capture turned off, the box
+  opened, TURN ON turned it back on and capture went live again. With the box open, ROOT MANAGER
+  shows twice, in the box and beside STANDARD CAPTURE under it.
 - The OPEN FILE / OPEN FOLDER flicker, done in `3448080`: not the FILE / OPEN FILE label switch.
   Filmed at 120 frames a second, the plates came in, the rows under them were pushed off the
   room's foot, and three frames later the room grew. The room told its host about the plates' row
