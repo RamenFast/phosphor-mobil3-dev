@@ -53,6 +53,13 @@ class RootPlateTest {
         for (said in listOf("drawTurtle(", "“this is fine”", "\"TURN ON\"", "\"NOT NOW\"", "\"ROOT MANAGER\"")) {
             assertTrue(said in disclosure, said)
         }
+        // Ben, 2026-12-13: with the box open ROOT MANAGER stood twice. The box keeps its own only while the
+        // row under it (root capture running, not live) shows none, so a failed check still leaves a door.
+        assertTrue("manager = !(state.captureRoot && !state.live)" in detail)
+        assertTrue("if (manager) WordPlate(\"ROOT MANAGER\"" in disclosure)
+        // The condition mirrors the row's: it stands for rootOn || captureRoot and holds its manager while not live.
+        assertTrue("if (rootOn || state.captureRoot) {" in detail)
+        assertTrue(Regex("""if \(!state\.live\) \{[^}]*"RETRY ROOT"[\s\S]*?"ROOT MANAGER"""").containsMatchIn(detail))
         // Ben's 👍 on 2026-12-13: the KernelSU paragraphs go, under the no-text-bloat rule above. If the Play
         // declaration, made once root capture works, needs words in the app, they are written then.
         for (gone in listOf("Prose(", "KernelSU", "Default/inherited profile", "NO_SYSTEM_CAPTURE", "PROFILE CONFIRMED")) {

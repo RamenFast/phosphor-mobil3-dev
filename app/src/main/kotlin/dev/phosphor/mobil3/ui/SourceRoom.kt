@@ -481,6 +481,9 @@ private fun SourceDetail(
             if (rootAsk && !rootOn && !rootBusy) {
                 RootDisclosure(
                     frame, rp,
+                    // ROOT MANAGER stands once: the box holds its own only while the row under it has none, so a
+                    // phone whose check failed still has a way to its manager.
+                    manager = !(state.captureRoot && !state.live),
                     onConfirm = {
                         rootAsk = false
                         actions.setRootCapture(true)
@@ -696,6 +699,7 @@ private fun RootPlate(
 private fun RootDisclosure(
     frame: RoomFrame,
     rp: Palette,
+    manager: Boolean,
     onConfirm: () -> Unit,
     onManager: () -> Unit,
     onClose: () -> Unit,
@@ -726,7 +730,7 @@ private fun RootDisclosure(
         }
         WordPlate("TURN ON", "Turn root capture on", true, frame, rp.accent, Modifier.fillMaxWidth(), onConfirm)
         Row(horizontalArrangement = Arrangement.spacedBy(FILE_PLATE_GAP.dp)) {
-            WordPlate("ROOT MANAGER", "Open the root manager", false, frame, rp.accent, Modifier.weight(1f), onManager)
+            if (manager) WordPlate("ROOT MANAGER", "Open the root manager", false, frame, rp.accent, Modifier.weight(1f), onManager)
             WordPlate("NOT NOW", "Not now", false, frame, rp.accent, Modifier.weight(1f), onClose)
         }
     }
