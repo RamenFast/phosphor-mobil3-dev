@@ -1,6 +1,7 @@
 package dev.phosphor.mobil3.ui
 
 import org.junit.Test
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -25,10 +26,31 @@ class LightDieTest {
         assertTrue("ui.lightRandomArmed = !ui.lightRandomArmed" in tap)
         assertTrue("if (ui.lightRandomArmed) rollLight()" in tap)
         val roll = activity.substringAfter("private fun rollLight() {").substringBefore("override fun tapLightRandom()")
-        // Its own colours leave the beam first, then a preset other than the one on glass is worn.
+        // A preset other than the one on glass fades in over one leg (Ben, 2026-12-13: "the transitions
+        // are abrupt rather than smooth like with custom colors"). The fade is sent before the beam's own
+        // colours leave, so it starts from the colour on the glass.
         assertTrue("val presetOnGlass = if (ui.customCount == 0) ui.beamIndex else -1" in roll)
-        assertTrue(roll.indexOf("applyCustomBeam(ui.customColors, 0)") < roll.indexOf("applyBeam(dev.phosphor.mobil3.ui.rollBeamExcluding(presetOnGlass))"))
-        assertTrue(roll.indexOf("applyCustomBeam(ui.customColors, 0)") >= 0)
+        assertTrue("val index = dev.phosphor.mobil3.ui.rollBeamExcluding(presetOnGlass)" in roll)
+        assertTrue(roll.indexOf("PhosphorNative.fadeBeamColor(index)") in 0 until roll.indexOf("applyCustomBeam(ui.customColors, 0)"))
+        assertFalse("applyBeam(" in roll)
+    }
+
+    @Test fun theRendererFadesARolledPresetInOverOneLegAndAHandPickCutsAtOnce() {
+        // Source evidence of the native path, not native execution: the S25 shows the fade.
+        fun repo(path: String) = listOf(File(path), File("../$path")).first { it.isFile }.readText()
+        assertTrue("Java_dev_phosphor_mobil3_PhosphorNative_fadeBeamColor" in repo("rust/src/jni_glue.rs"))
+        assertTrue("external fun fadeBeamColor(index: Int)" in phase9Source("PhosphorNative.kt"))
+        val render = repo("rust/src/render.rs")
+        val fade = render.substringAfter("Cmd::FadeBeamColor(i) => {").substringBefore("Cmd::SetTargetFps")
+        assertTrue("Some((shown, std::time::Instant::now()))" in fade)
+        assertTrue("if reduced_motion {" in fade)
+        val pick = render.substringAfter("Cmd::SetBeamColor(i) => {").substringBefore("Cmd::FadeBeamColor")
+        assertTrue("preset_fade = None;" in pick)
+        val preset = render.substringAfter("// A preset, or the colour die's fade into one.").substringBefore("// The graticule follows")
+        assertTrue("let t = t0.elapsed().as_secs_f32() / cycle_secs;" in preset)
+        assertTrue("fade_theme(from, to, smoothstep(t))" in preset)
+        assertTrue("shown = theme;" in preset)
+        assertTrue("BEAM_RGB.store(pack_rgb(theme.beam_color), Ordering::Relaxed);" in preset)
     }
 
     @Test fun aColourChosenByHandDisarmsTheDieAndARollDoesNot() {

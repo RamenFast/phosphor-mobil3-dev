@@ -31,6 +31,9 @@ pub enum Cmd {
     Paused(bool),
     SetMode(u8),
     SetBeamColor(u8),
+    /// The colour die's roll: the beam fades from what is on the glass to this preset over one
+    /// cycle leg, as a custom light moves between its colours. A hand pick stays SetBeamColor.
+    FadeBeamColor(u8),
     /// -1 = unlimited (Immediate present, may exceed the panel), 0 = panel vsync (Fifo),
     /// N > 0 = cap to N fps (Immediate present + frame limiter; N above the panel rate is
     /// honored — it just tears past the display's refresh).
@@ -204,6 +207,19 @@ fn smoothstep(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
+/// One theme part of the way to another, every colour of it (`s` 0..1).
+fn fade_theme(a: phosphor_beam::Theme, b: phosphor_beam::Theme, s: f32) -> phosphor_beam::Theme {
+    let mix = |x: [f32; 3], y: [f32; 3]| {
+        [x[0] + (y[0] - x[0]) * s, x[1] + (y[1] - x[1]) * s, x[2] + (y[2] - x[2]) * s]
+    };
+    phosphor_beam::Theme {
+        beam_color: mix(a.beam_color, b.beam_color),
+        flash_color: mix(a.flash_color, b.flash_color),
+        grid_color: mix(a.grid_color, b.grid_color),
+        background_color: mix(a.background_color, b.background_color),
+    }
+}
+
 /// Fifo for panel-vsync (target 0). Anything else wants Immediate (uncapped or
 /// higher-than-panel with a software limiter); Mailbox is the fallback, Fifo the last.
 fn present_mode_for(target_fps: i32, caps: &[wgpu::PresentMode]) -> wgpu::PresentMode {
@@ -273,6 +289,9 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
     let mut cycle_per_track = false;
     let mut cycle_t0 = std::time::Instant::now();
     let mut cycle_leg: usize = 0;
+    // The colour die's preset fades in from what was last drawn (`shown`) over one leg.
+    let mut shown: phosphor_beam::Theme = phosphor_beam::THEME_PRESETS[0].1;
+    let mut preset_fade: Option<(phosphor_beam::Theme, std::time::Instant)> = None;
 
     loop {
         // Idle (no surface, or paused): block on the channel. Active: drain ALL pending
@@ -388,10 +407,20 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                 }
                 Cmd::SetBeamColor(i) => {
                     beam_color = (i as usize) % phosphor_beam::THEME_PRESETS.len();
+                    preset_fade = None;
                     if let Some(r) = renderer.as_mut() {
                         r.theme = phosphor_beam::THEME_PRESETS[beam_color].1;
                     }
                     log::info!("beam color: {}", phosphor_beam::THEME_PRESETS[beam_color].0);
+                }
+                Cmd::FadeBeamColor(i) => {
+                    beam_color = (i as usize) % phosphor_beam::THEME_PRESETS.len();
+                    preset_fade = if reduced_motion {
+                        None
+                    } else {
+                        Some((shown, std::time::Instant::now()))
+                    };
+                    log::info!("beam color, fading: {}", phosphor_beam::THEME_PRESETS[beam_color].0);
                 }
                 Cmd::SetTargetFps(fps) => {
                     if fps != target_fps {
@@ -659,6 +688,7 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                     ]
                 };
             let theme = phosphor_beam::Theme::custom(cur, custom_grid);
+            shown = theme;
             r.theme = if hdr_live {
                 crate::hdr::boosted(theme, hdr_boost)
             } else {
@@ -666,14 +696,27 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
             };
             BEAM_RGB.store(pack_rgb(cur), Ordering::Relaxed);
         } else {
-            if hdr_live {
-                r.theme =
-                    crate::hdr::boosted(phosphor_beam::THEME_PRESETS[beam_color].1, hdr_boost);
-            }
-            BEAM_RGB.store(
-                pack_rgb(phosphor_beam::THEME_PRESETS[beam_color].1.beam_color),
-                Ordering::Relaxed,
-            );
+            // A preset, or the colour die's fade into one.
+            let to = phosphor_beam::THEME_PRESETS[beam_color].1;
+            let theme = match preset_fade {
+                Some((from, t0)) => {
+                    let t = t0.elapsed().as_secs_f32() / cycle_secs;
+                    if t >= 1.0 {
+                        preset_fade = None;
+                        to
+                    } else {
+                        fade_theme(from, to, smoothstep(t))
+                    }
+                }
+                None => to,
+            };
+            shown = theme;
+            r.theme = if hdr_live {
+                crate::hdr::boosted(theme, hdr_boost)
+            } else {
+                theme
+            };
+            BEAM_RGB.store(pack_rgb(theme.beam_color), Ordering::Relaxed);
         }
 
         // The graticule follows effective gain so a pinch zooms the scene instead of only

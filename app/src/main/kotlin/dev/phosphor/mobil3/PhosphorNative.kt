@@ -29,6 +29,8 @@ object PhosphorNative {
     external fun setMode(index: Int)
     external fun currentMode(): Int
     external fun setBeamColor(index: Int)
+    /** The colour die: fades to the preset over one cycle leg. A colour picked by hand is setBeamColor. */
+    external fun fadeBeamColor(index: Int)
     /** -1 unlimited · 0 panel vsync · N cap to N fps (N above the panel tears, honored). */
     external fun setTargetFps(fps: Int)
     /** DSP reconstruction: 1×=48 kHz, 2×=96 kHz, 4×=192 kHz; one display deposit/frame. */

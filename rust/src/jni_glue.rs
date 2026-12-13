@@ -268,6 +268,15 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setBeamColor(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_fadeBeamColor(
+    _env: JNIEnv,
+    _class: JClass,
+    index: jni::sys::jint,
+) {
+    let _ = crate::render::sender().send(crate::render::Cmd::FadeBeamColor(index.max(0) as u8));
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_setTargetFps(
     _env: JNIEnv,
     _class: JClass,

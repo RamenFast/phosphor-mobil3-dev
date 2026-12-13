@@ -1343,11 +1343,15 @@ class MainActivity : ComponentActivity(), ScopeActions {
         applyBeam(index)
     }
     // The colour die rolls among the presets, so a beam wearing its own colours goes back
-    // to the presets first.
+    // to the presets first. The roll fades in over one leg from what is on the glass, as the
+    // custom colours move (Ben, 2026-12-13: "the transitions are abrupt rather than smooth like
+    // with custom colors. Please make them smooth transitions.").
     private fun rollLight() {
         val presetOnGlass = if (ui.customCount == 0) ui.beamIndex else -1
+        val index = dev.phosphor.mobil3.ui.rollBeamExcluding(presetOnGlass)
+        // The fade first: it starts from the custom colour still on the glass.
+        PhosphorNative.fadeBeamColor(index); ui.beamIndex = index
         if (ui.customCount != 0) applyCustomBeam(ui.customColors, 0)
-        applyBeam(dev.phosphor.mobil3.ui.rollBeamExcluding(presetOnGlass))
     }
     // A true toggle, like the other dice: arm = roll now; disarm = the last roll stays.
     override fun tapLightRandom() {
