@@ -92,15 +92,17 @@ internal fun SourceRoom(
     width: Float,
     reduced: Boolean,
     actions: ScopeActions,
+    // LOCAL FILES only chooses: its two plates come up over the licence while it is the source, or was
+    // just chosen here, and go when another source is (Ben, 2026-12-06: "should intelligently pop up when
+    // local files direct is selected, and disappear when it's not"). The host holds the choice, so the
+    // room grows in the same frame the plates come up.
+    filesPicked: Boolean,
+    filesOpen: Boolean,
+    onFilesPicked: (Boolean) -> Unit,
     onDetailHeight: (Float) -> Unit,
 ) {
     val view = LocalView.current
     val d = LocalDensity.current.density
-    // LOCAL FILES only chooses: its two plates come up over the licence while it is the source, or was
-    // just chosen here, and go when another source is (Ben, 2026-12-06: "should intelligently pop up when
-    // local files direct is selected, and disappear when it's not").
-    var filesPicked by remember { mutableStateOf(false) }
-    val filesOpen = state.sourceLabel == "deck" || filesPicked
     val plan = remember(width, wide, filesOpen) { SourceLayout.plan(width, wide, filesOpen) }
     var panel by remember { mutableStateOf(SourcePanel.NONE) }
     // A room is dark glass in every theme, so the plain controls under it take cream inks.
@@ -124,7 +126,7 @@ internal fun SourceRoom(
     }
     // Capture that must ask Android first shows why, then asks.
     val startCapture = {
-        filesPicked = false
+        onFilesPicked(false)
         if (actions.captureConsentNeeded()) panel = SourcePanel.CONSENT else actions.startCapture()
     }
 
@@ -174,12 +176,16 @@ internal fun SourceRoom(
                     // A card already carrying sound is not asked again: Android's question stays down.
                     when (row) {
                         0 -> {
-                            filesPicked = false
+                            onFilesPicked(false)
                             if (!on) actions.startMic()
                         }
-                        1 -> if (!on) startCapture()
+                        // Already carrying, it still puts the file plates away: it is the one chosen.
+                        1 -> {
+                            onFilesPicked(false)
+                            if (!on) startCapture()
+                        }
                         // No picker from the card itself: it brings its two plates up.
-                        else -> filesPicked = true
+                        else -> onFilesPicked(true)
                     }
                 },
             ) { box, s, flash -> drawSourceCard(box, row, carries(row), s, flash, cardScratch) }
@@ -353,13 +359,12 @@ internal fun SourceRoom(
 
     // Upright the root plate stands as close under RECORD ON STARTUP as that stands under the licence.
     val lift = if (plan.wide) 0f else SourceLayout.PAD - 6f
-    // The pane is as tall as the room without its file plates, and what is told here on top of it: the
-    // glass under the drawing, and the row the file plates add while they are up. Without the row the pane
-    // came 36 dp short and cut the root plate off (Ben, 2026-12-07: "when they show the Ui doesn't give
-    // them room and it cuts off the root indicator/toggle").
+    // The pane is as tall as the room with its file plates' row while they are up, which the host adds
+    // itself (SourceLayout.roomHeight), and what is told here on top of it: the glass under the drawing.
+    // Without the row the pane came 36 dp short and cut the root plate off (Ben, 2026-12-07: "when they
+    // show the Ui doesn't give them room and it cuts off the root indicator/toggle").
     var detailPx by remember { mutableIntStateOf(0) }
-    val grown = plan.height - (if (plan.wide) SourceLayout.WIDE_HEIGHT else SourceLayout.UPRIGHT_HEIGHT)
-    LaunchedEffect(detailPx, grown, lift, d) { onDetailHeight(detailPx / d - lift + grown) }
+    LaunchedEffect(detailPx, lift, d) { onDetailHeight(detailPx / d - lift) }
     SourceDetail(
         state, frame, rp, beam, capturing, reduced, actions,
         modifier = Modifier

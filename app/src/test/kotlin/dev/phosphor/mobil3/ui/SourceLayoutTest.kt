@@ -127,6 +127,22 @@ class SourceLayoutTest {
         near(SourceLayout.WIDE_HEIGHT, side.cell(SourceKey.Live).box.bottom + SourceLayout.PAD, "sideways height")
     }
 
+    @Test fun theHostGrowsTheRoomInTheSameFrameThePlatesComeUp() {
+        // Ben, 2026-12-13: "Flicker when "Open file" and "open folder" pops in on local files direct source
+        // selection". The room told its host of the plates' row from a LaunchedEffect, so for three frames
+        // (seen at 120 fps) the plan stood a row lower in a room a row short. The host reads it itself now.
+        for (files in listOf(false, true)) {
+            for (w in uprightWidths) near(SourceLayout.plan(w, false, files).height, SourceLayout.roomHeight(false, files), "upright $w $files")
+            for (w in sidewaysWidths) near(SourceLayout.plan(w, true, files).height, SourceLayout.roomHeight(true, files), "sideways $w $files")
+        }
+        assertTrue("contentHeight = { wide -> SourceLayout.roomHeight(wide, filesOpen) + detailHeight }" in phase9Source("ui/PhosphorScreen.kt"))
+        val room = phase9Source("ui/SourceRoom.kt")
+        assertFalse("var filesPicked by remember" in room)
+        assertTrue("LaunchedEffect(detailPx, lift, d) { onDetailHeight(detailPx / d - lift) }" in room)
+        // EVERYTHING PLAYING already carrying still puts the plates away, as MICROPHONE does.
+        assertTrue(Regex("""1 -> \{\s+onFilesPicked\(false\)\s+if \(!on\) startCapture\(\)""").containsMatchIn(room))
+    }
+
     @Test fun theFilePlatesStandWhereTheLicenceBeganAndTheLicenceARowLower() {
         val up = SourceLayout.plan(356f, false, files = true)
         assertBox("File0", up.cell(SourceKey.File, 0).box, 14f, 296f, 161f, 30f)

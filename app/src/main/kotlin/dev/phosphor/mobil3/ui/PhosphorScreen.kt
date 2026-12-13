@@ -592,18 +592,21 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             if (keyRoom == KeyRoom.SOURCE) {
                 // What stands under the drawing grows with what the source needs.
                 var detailHeight by remember { mutableFloatStateOf(0f) }
+                // LOCAL FILES chosen in the room is held here, so the room grows in the very frame its file
+                // plates come up (SourceLayout.roomHeight).
+                var filesPicked by remember { mutableStateOf(false) }
+                val filesOpen = state.sourceLabel == "deck" || filesPicked
                 KeyRoomHost(
                     barLink, p, reduced,
                     live = state.sourceLabel != "no source",
                     closeRequest = keyRoomClose,
-                    contentHeight = { wide ->
-                        (if (wide) SourceLayout.WIDE_HEIGHT else SourceLayout.UPRIGHT_HEIGHT) + detailHeight
-                    },
+                    contentHeight = { wide -> SourceLayout.roomHeight(wide, filesOpen) + detailHeight },
                     minWidth = { wide -> if (wide) SourceLayout.WIDE_MIN_W else SourceLayout.UPRIGHT_MIN_W },
                     onDismiss = { keyRoom = KeyRoom.NONE },
                 ) { frame, wide, width ->
                     SourceRoom(
                         state, frame, p, p.liveAccent, wide, width, reduced, actions,
+                        filesPicked, filesOpen, onFilesPicked = { filesPicked = it },
                         onDetailHeight = { detailHeight = it },
                     )
                 }

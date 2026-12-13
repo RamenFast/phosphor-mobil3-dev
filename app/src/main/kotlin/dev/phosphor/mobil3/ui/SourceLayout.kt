@@ -78,6 +78,19 @@ internal object SourceLayout {
     /** A box a touch box must not grow into, with how far that box itself would grow. */
     private class Near(val box: BarBox, val needX: Float, val needY: Float)
 
+    /** How much lower the licence and all under it stand while the file plates are up. */
+    private fun filesDrop(wide: Boolean, files: Boolean): Float = if (files) (if (wide) 28f else 30f) + FILE_GAP else 0f
+
+    /**
+     * The room's height over its detail, the file plates' row in it while they are up. The host grows the
+     * room by this in the same frame the plates come up: told back from inside the room, the growth came
+     * three frames late and the rows under the plates jumped down and back (Ben, 2026-12-13: "Flicker when
+     * "Open file" and "open folder" pops in on local files direct source selection").
+     */
+    fun roomHeight(wide: Boolean, files: Boolean): Float =
+        // Sideways the LIVE plinth is the lowest thing until the licence drops under it.
+        if (!wide) UPRIGHT_HEIGHT + filesDrop(false, files) else max(WIDE_HEIGHT, 198f + filesDrop(true, files) + 28f + PAD)
+
     /**
      * The mock's srcLayout and towerBox with X = 0, Y = 0, Wd = [width]. [wide] is the sideways form.
      * With [files] the two file plates stand where the licence began and the licence a row lower.
@@ -89,7 +102,7 @@ internal object SourceLayout {
         }
         val height: Float
         if (!wide) {
-            val drop = if (files) 30f + FILE_GAP else 0f
+            val drop = filesDrop(false, files)
             val half = (width - 28f - FILE_GAP) / 2f
             for (row in 0 until 3) add(SourceKey.Card, row, 196f, 62f + row * 52f, width - 210f, 44f)
             if (files) for (i in 0 until 2) add(SourceKey.File, i, 14f + i * (half + FILE_GAP), 296f, half, 30f)
@@ -97,9 +110,9 @@ internal object SourceLayout {
             add(SourceKey.Permit, 0, 14f, 296f + drop, width - 28f, 30f)
             add(SourceKey.Why, 0, width - 48f, 296f + drop, 34f, 30f)
             add(SourceKey.Startup, 0, 14f, 332f + drop, width - 28f, 30f)
-            height = UPRIGHT_HEIGHT + drop
+            height = roomHeight(false, files)
         } else {
-            val drop = if (files) 28f + FILE_GAP else 0f
+            val drop = filesDrop(true, files)
             val half = (width - 174f - FILE_GAP) / 2f
             for (row in 0 until 3) add(SourceKey.Card, row, 160f, 40f + row * 40f, width - 174f, 34f)
             if (files) for (i in 0 until 2) add(SourceKey.File, i, 160f + i * (half + FILE_GAP), 164f, half, 28f)
@@ -107,8 +120,7 @@ internal object SourceLayout {
             add(SourceKey.Permit, 0, 160f, 164f + drop, width - 174f, 28f)
             add(SourceKey.Why, 0, width - 48f, 164f + drop, 34f, 28f)
             add(SourceKey.Startup, 0, 160f, 198f + drop, width - 174f, 28f)
-            // The LIVE plinth is the lowest thing until the licence drops under it.
-            height = max(WIDE_HEIGHT, 198f + drop + 28f + PAD)
+            height = roomHeight(true, files)
         }
         val live = drawn.first { it.key == SourceKey.Live }.box
         val towerBox = BarBox(TOWER_LEFT, TOWER_TOP, (if (wide) TOWER_RIGHT_WIDE else TOWER_RIGHT_UPRIGHT) - TOWER_LEFT, live.y - TOWER_TOP)
