@@ -688,8 +688,9 @@ private fun RootPlate(
 }
 
 /**
- * What root capture is, said before anything is checked: the turtle, the two paragraphs the manual held, and
- * three plates. Confirming runs the authorization check; nothing is captured by it.
+ * What opens before anything is checked: the turtle and three plates, no paragraphs (Ben, 2026-12-13: the
+ * KernelSU text goes; words the declaration may need wait until root capture is declared). TURN ON runs the
+ * authorization check, and root capture turns on only if it passes.
  */
 @Composable
 private fun RootDisclosure(
@@ -723,20 +724,7 @@ private fun RootDisclosure(
             )
             Mono("“this is fine”", rp.muted, with(LocalDensity.current) { 9.5f.dp.toSp() }, Modifier.padding(start = 8.dp))
         }
-        Prose(
-            "This uses your existing KernelSU authorization, not an Android recording prompt. The app stays " +
-                "unprivileged. Grant applies your existing Default/inherited profile. Phosphor does not change it.",
-            rp.ink, modifier = Modifier.padding(bottom = Dim.gap),
-        )
-        Prose(
-            "Confirm that profile before checking authorization. Capture is 48 kHz stereo and stays on this phone. " +
-                "It does not bypass NO_SYSTEM_CAPTURE. Denial requires an existing manager grant, then an explicit retry.",
-            rp.muted, modifier = Modifier.padding(bottom = Dim.gap),
-        )
-        WordPlate(
-            "PROFILE CONFIRMED · CHECK AUTHORIZATION", "Profile confirmed, check authorization", true, frame,
-            rp.accent, Modifier.fillMaxWidth(), onConfirm,
-        )
+        WordPlate("TURN ON", "Turn root capture on", true, frame, rp.accent, Modifier.fillMaxWidth(), onConfirm)
         Row(horizontalArrangement = Arrangement.spacedBy(FILE_PLATE_GAP.dp)) {
             WordPlate("ROOT MANAGER", "Open the root manager", false, frame, rp.accent, Modifier.weight(1f), onManager)
             WordPlate("NOT NOW", "Not now", false, frame, rp.accent, Modifier.weight(1f), onClose)

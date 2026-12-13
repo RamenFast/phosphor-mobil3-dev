@@ -49,12 +49,15 @@ class RootPlateTest {
         assertTrue("rootAsk = !rootAsk" in detail)
         assertTrue(Regex("""onConfirm = \{\s+rootAsk = false\s+actions\.setRootCapture\(true\)""").containsMatchIn(detail))
         assertTrue(detail.indexOf("setRootCapture(true)") == detail.lastIndexOf("setRootCapture(true)"))
-        val disclosure = room.substringAfter("private fun RootDisclosure(")
-        for (said in listOf(
-            "not an Android recording prompt", "The app stays \" +\n                \"unprivileged",
-            "existing Default/inherited profile", "48 kHz stereo", "bypass NO_SYSTEM_CAPTURE",
-            "\"PROFILE CONFIRMED · CHECK AUTHORIZATION\"", "\"NOT NOW\"", "\"ROOT MANAGER\"",
-        )) assertTrue(said in disclosure, said)
+        val disclosure = room.substringAfter("private fun RootDisclosure(").substringBefore("fun LinkCard(")
+        for (said in listOf("drawTurtle(", "“this is fine”", "\"TURN ON\"", "\"NOT NOW\"", "\"ROOT MANAGER\"")) {
+            assertTrue(said in disclosure, said)
+        }
+        // Ben's 👍 on 2026-12-13: the KernelSU paragraphs go, under the no-text-bloat rule above. If the Play
+        // declaration, made once root capture works, needs words in the app, they are written then.
+        for (gone in listOf("Prose(", "KernelSU", "Default/inherited profile", "NO_SYSTEM_CAPTURE", "PROFILE CONFIRMED")) {
+            assertFalse(gone in disclosure, gone)
+        }
         assertTrue("\"Root capture, for rooted phones, \$spoken\"" in room)
         assertTrue("\" · rooted phones\"" in room)
     }
