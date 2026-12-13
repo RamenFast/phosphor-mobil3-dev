@@ -119,8 +119,9 @@ Fixes:
 - [x] The tower's waves run the wrong way. The waves off the top of the tower in SOURCE should
       travel the way the waves on the tower's icon in the bottom bar do: the icon's go left, the
       tower's go right. `196dfb2`: both go left now, seen on the S25.
-- [ ] Random colour jumps from one colour to the next. Ben: "the transitions are abrupt rather
-      than smooth like with custom colors. Please make them smooth transitions."
+- [x] Random colour jumps from one colour to the next. Ben: "the transitions are abrupt rather
+      than smooth like with custom colors. Please make them smooth transitions." `1821170`: each
+      roll fades in over one leg, seen on the S25.
 - [ ] A phosphor dot at the centre of the scope. Ben, on the scope standing still while SOURCE
       is open over music: "yes it feels right, we do need a phosphor dot in the center though."
 

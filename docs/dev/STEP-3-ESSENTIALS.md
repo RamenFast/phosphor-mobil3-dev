@@ -1715,7 +1715,10 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   from a `LaunchedEffect`. The host now holds the choice and reads `SourceLayout.roomHeight`.
 - The tower's waves, done in `196dfb2`: the room's `waveAim` in `ui/SourceRoom.kt` is the key's
   (`DoorKeyArt.kt`, half a turn, toward the TV) turned up: -0.8 pi, up and to the left.
-- Random colour: grep `"Random color"`, then compare how CUSTOM moves between colours.
+- Random colour, done in `1821170`: a roll is `Cmd::FadeBeamColor` in `rust/src/render.rs`. The
+  renderer keeps the theme it last drew (`shown`) and fades all four of its colours into the preset
+  over one leg (`cycle_secs`). A hand pick is still `SetBeamColor`, a cut. Seen by the room's
+  beam-lit edge over a test tone: no step larger than the chrome's half-second accent updates.
 - The stutter at 60: `c58d632` set the calm pace under an open room. Measured then, 2026-12-08:
   interface 118.9 to 60.3 frames a second, RenderThread 75-78% to 37-44% of a core. Unread:
   whether the spike is the pace change itself, the room's first composition, or both.
