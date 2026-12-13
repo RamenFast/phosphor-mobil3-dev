@@ -1713,6 +1713,11 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   the toast in `MainActivity.kt` 919) stay. Seen on the S25: root capture turned off, the box
   opened, TURN ON turned it back on and capture went live again. With the box open, ROOT MANAGER
   shows twice, in the box and beside STANDARD CAPTURE under it.
+- ROOT MANAGER once, done in `5ff9e5a` (Ben: "Sure"): `RootDisclosure` takes `manager`, false
+  while `state.captureRoot && !state.live`, the row's own condition with root off. Dropping it
+  always would leave a phone whose check failed with no way to its manager. Seen on the S25: Live
+  off, root capture off, the box opened with TURN ON and NOT NOW, and ROOT MANAGER stood once,
+  beside STANDARD CAPTURE. The other case is pinned in `RootPlateTest`, not seen.
 - The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
   second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
   one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader

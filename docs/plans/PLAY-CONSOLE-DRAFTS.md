@@ -184,8 +184,8 @@ Box: TODO section 4, last line.
   (`SourceRoom.kt:445-447`).
 - Root capture: the ROOT CAPTURE plate opens its own box, and only the plate TURN ON in it asks
   for the check (`SourceRoom.kt`, `RootDisclosure`). Since `e29f2bb` the box holds no paragraphs,
-  only the turtle and three plates: words a declaration may need are written once root capture
-  works and is declared (Ben, 2026-12-06).
+  only the turtle, TURN ON, NOT NOW and, when nothing under it offers one, ROOT MANAGER: words a
+  declaration may need are written once root capture works and is declared (Ben, 2026-12-06).
 
 ## 6. Listing text
 

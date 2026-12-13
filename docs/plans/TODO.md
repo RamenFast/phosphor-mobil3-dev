@@ -55,6 +55,9 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] The two KernelSU paragraphs on the ROOT CAPTURE bar go. The helper has landed, and Ben
       said yes on 2026-12-13. `e29f2bb`: the box keeps the turtle, its first plate reads TURN
       ON, seen on the S25.
+- [x] ROOT MANAGER shows once. Ben's "Sure", 2026-12-13. `5ff9e5a`: the box keeps its own only
+      while the row under it has none, so a phone whose check failed still has one. Seen on the
+      S25 with Live off; the failed-check case is pinned in a test, not seen.
 - [ ] Declared to Play only once it works. If Google says no, it stays in the dev build.
 
 ## 3. Finish the interface
