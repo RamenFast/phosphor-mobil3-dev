@@ -179,9 +179,10 @@ Box: TODO section 4, last line.
   explanation before the question would be worth adding (judgement; Google's User Data policy
   asks for a prominent disclosure where an access may not be what the user expects, said here
   from memory: the policy was not read tonight).
-- Notification access: the room says why before it sends the user to Android's settings:
-  "Track names and cover art need NOTIFICATION ACCESS ... Sound capture works without it."
-  (`SourceRoom.kt:445-447`).
+- Notification access: since `6382f4e` the app explains nothing in words. Its access page opens
+  once, the first time capture flows without it (`MainActivity.askTrackNamesOnce`); the grant row
+  went by Ben's call of 2026-12-13. If the declaration needs a disclosure first, it is written
+  then, as with root capture. (The plan's line 486 asked for one.)
 - Root capture: the ROOT CAPTURE plate opens its own box, and only the plate TURN ON in it asks
   for the check (`SourceRoom.kt`, `RootDisclosure`). Since `e29f2bb` the box holds no paragraphs,
   only the turtle, TURN ON, NOT NOW and, when nothing under it offers one, ROOT MANAGER: words a

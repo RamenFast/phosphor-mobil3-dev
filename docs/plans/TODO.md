@@ -62,8 +62,11 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 
 ## 3. Finish the interface
 
-- [ ] The "grant…" box goes, and the "?" panel's CONTINUE / NOT NOW / CLOSE keys may be
-      restyled. Ben answered on 2026-12-13: section 3a.
+- [x] The "grant…" box goes, and so does the box before Android's recording question. Ben,
+      2026-12-13: "yep" to both. `6382f4e`: EVERYTHING PLAYING asks Android at once, and the
+      notification-access page opens once, the first time capture flows without it. The "?"
+      panel keeps CLOSE. All three seen on the S25; Samsung opens its access list there, with
+      Phosphor further down, not the app's own switch.
 - [x] LOOK holds the theme and the beam colour, nothing else. `5053ac5`.
 - [x] A settings page stands as tall as its rows. `39dd3db`.
 - [x] "Open with" offers Phosphor for an audio file, and the file plays like a picked one.
@@ -140,8 +143,8 @@ the mono notice, the 2 px stair in the seek head, and the old sheet's frame (sec
 
 New asks:
 
-- [ ] The "grant…" box goes. Ben: "when an event like that is triggered and a permission is
-      needed just pop up the android screen record prompt." The "?" panel stays unless a
+- [x] The "grant…" box goes (`6382f4e`, section 3). Ben: "when an event like that is
+      triggered and a permission is needed just pop up the android screen record prompt." The "?" panel stays unless a
       redesign looks better: "the ? looks fine, but yes redesign it if you think it would make it
       look better."
 - [ ] The tower turns by hand. Ben: "I would like to be able to spin the tower around a little

@@ -1724,6 +1724,15 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   against a 2.3 dp dot) it would stand off it. The unplayed wire is now one path from the held
   head, easing flat within 12 dp. Seen in six crops during a WAV, no gap; reduced motion has no
   wave, so its wire is as before.
+- Both permission boxes, done in `6382f4e` (Ben: "yep" to both): the row "Track names and cover
+  art need NOTIFICATION ACCESS … grant…" and the panel "Android is about to say …" with CONTINUE /
+  NOT NOW. EVERYTHING PLAYING calls `actions.startCapture()` at once; the "?" panel keeps CLOSE.
+  `MainActivity.askTrackNamesOnce()` runs on STATE_FLOWING: in front, not in picture-in-picture,
+  no access and no `track_names_asked` in the runtime prefs → it writes the key, then opens the
+  access page. Seen on the S25: with the listener disallowed, a relaunch opened Samsung's
+  Notification access list (Phosphor further down, not its own switch); with root off, EVERYTHING
+  PLAYING went straight to "Share your screen with Phosphor?" (cancelled); the "?" panel showed
+  CLOSE alone. The listener, root, Live and both prefs files were put back (hashes as before).
 - The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
   second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
   one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader
