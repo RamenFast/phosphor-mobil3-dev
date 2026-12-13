@@ -8,10 +8,17 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.concurrent.CompletableFuture
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.roundToInt
 
 // Mic → the beam ("room" mode). Foreground-app scope only for now (no FGS); the watching
-// use case keeps the app in front. Stereo because XY needs two channels.
-class MicController(private val onRecordingChanged: (Boolean) -> Unit = {}) {
+// use case keeps the app in front. Stereo because XY needs two channels; a phone that sends
+// one voice on both is told once per start (`onMono`, measured by `MonoCheck`).
+class MicController(
+    private val onMono: () -> Unit = {},
+    private val onRecordingChanged: (Boolean) -> Unit = {},
+) {
     @Volatile private var running = false
     private var record: AudioRecord? = null
     private var reader: Thread? = null
@@ -91,10 +98,17 @@ class MicController(private val onRecordingChanged: (Boolean) -> Unit = {}) {
         try {
             reader = Thread {
                 val chunk = FloatArray(48_000 / 100 * 2) // 10 ms stereo
+                val mono = MonoCheck()
                 readSourceSamples(
                     running = { running },
                     read = { rec.read(chunk, 0, chunk.size, AudioRecord.READ_BLOCKING) },
-                    push = { n -> PhosphorNative.pushCaptureSamples(chunk, n) },
+                    push = { n ->
+                        PhosphorNative.pushCaptureSamples(chunk, n)
+                        mono.feed(chunk, n)?.let { gap ->
+                            Log.i("phosphor-mobil3", "mic channels differ by ${(gap * 10).roundToInt() / 10.0} dB")
+                            if (MonoCheck.isMono(gap)) main.post { if (owner === this && record === rec && running) onMono() }
+                        }
+                    },
                     failed = { error -> main.post {
                         retireSourceReaderFailure(
                             // Recorder identity fences replacement. cancelStart may advance the
@@ -174,6 +188,49 @@ class MicController(private val onRecordingChanged: (Boolean) -> Unit = {}) {
             }
             if (Looper.myLooper() == main.looper) stop() else main.post { stop() }
         }
+    }
+}
+
+/** Ben's words for it, 2026-12-11: a small pop up warning (android native, brief). */
+internal const val MONO_NOTICE = "Mic is mono, :( scope"
+
+/**
+ * Says once whether interleaved stereo is one voice on both channels. It listens to half a second
+ * of frames that are not digital silence and compares the energy of L-R with that of L+R. Two
+ * real microphones differ by a few dB; a copied channel differs by nothing.
+ */
+internal class MonoCheck(private val rate: Int = 48_000) {
+    private var heard = 0
+    private var diff = 0.0
+    private var sum = 0.0
+    private var decided = false
+
+    /** The gap in dB on the one call that decides, null before and after it. */
+    fun feed(chunk: FloatArray, n: Int): Double? {
+        if (decided) return null
+        var i = 0
+        while (i + 1 < n) {
+            val l = chunk[i]
+            val r = chunk[i + 1]
+            if (abs(l) + abs(r) > FLOOR) {
+                val d = (l - r).toDouble()
+                val s = (l + r).toDouble()
+                diff += d * d
+                sum += s * s
+                heard++
+            }
+            i += 2
+        }
+        if (heard < rate / 2) return null
+        decided = true
+        return 10 * log10((diff + TINY) / (sum + TINY))
+    }
+
+    companion object {
+        const val FLOOR = 1e-5f
+        const val MONO_DB = -30.0
+        private const val TINY = 1e-20
+        fun isMono(gapDb: Double) = gapDb <= MONO_DB
     }
 }
 

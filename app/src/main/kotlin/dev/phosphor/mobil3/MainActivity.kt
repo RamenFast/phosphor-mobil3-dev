@@ -63,7 +63,9 @@ class MainActivity : ComponentActivity(), ScopeActions {
 
     private lateinit var ui: ScopeUiState
     private val micWake = SourceWakeLock.forOwner(this, "microphone")
-    private val mic = MicController { recording ->
+    private val mic = MicController(onMono = {
+        if (taskIsCurrent() && !isDestroyed) Toast.makeText(this, MONO_NOTICE, Toast.LENGTH_SHORT).show()
+    }) { recording ->
         micWake.microphoneChanged(recording, activityDestroyed)
         if (activityStarted && !activityDestroyed) reassertSourceWake()
     }

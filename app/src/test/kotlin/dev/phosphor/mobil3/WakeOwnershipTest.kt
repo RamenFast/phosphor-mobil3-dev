@@ -623,7 +623,7 @@ class WakeOwnershipTest {
         val playback = source(base + "PlaybackService.kt")
         val capture = source(base + "CaptureService.kt")
         val mic = source(base + "MicController.kt")
-        assertTrue(activity.contains("private val mic = MicController { recording ->"))
+        assertTrue(Regex("""private val mic = MicController\(onMono = \{[^}]*\}\) \{ recording ->""").containsMatchIn(activity))
         assertTrue(activity.contains("micWake.microphoneChanged(recording, activityDestroyed)"))
         assertFalse(activity.contains("micWake.microphoneChanged(ui.live"))
         assertTrue(activity.contains("scopeSurface?.keepScreenOn = awake"))
