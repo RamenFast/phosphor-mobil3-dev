@@ -91,7 +91,10 @@ data on the scope. Especially when picking microphone as an audio source."
 
 - [ ] A reading on the scope of how far left and right agree, with the three levels GRID DATA
       has (on, auto, off). Not designed. Unread: what the engine measures between the channels.
-- [ ] A brief Android notice when the source is mono. Ben's draft: "Mic is mono, :( scope".
+- [x] A brief Android notice when the source is mono. Ben's draft: "Mic is mono, :( scope".
+      `d29a9a1`: said once per microphone start, when half a second of the two channels
+      measures as one voice (L-R 30 dB under L+R). On the S25 on 2026-12-13 the channels
+      differed by -2.3 dB, two microphones, so the notice stays quiet there; not yet seen.
 - [ ] A colour box beside each piece of information the scope can show, to choose the colour
       of its text. Ben: "Rather than it just being white on black."
 - [ ] A face for one voice: the desktop's "3D · attractor", which draws a signal against its

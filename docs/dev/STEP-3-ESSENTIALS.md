@@ -1713,6 +1713,11 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   the toast in `MainActivity.kt` 919) stay. Seen on the S25: root capture turned off, the box
   opened, TURN ON turned it back on and capture went live again. With the box open, ROOT MANAGER
   shows twice, in the box and beside STANDARD CAPTURE under it.
+- The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
+  second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
+  one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader
+  logs the gap (`mic channels differ by`). On the S25 at 15:20, over whatever the room held then, it read -2.3 dB: the phone
+  sends two real microphones, so no notice there.
 - The OPEN FILE / OPEN FOLDER flicker, done in `3448080`: not the FILE / OPEN FILE label switch.
   Filmed at 120 frames a second, the plates came in, the rows under them were pushed off the
   room's foot, and three frames later the room grew. The room told its host about the plates' row
