@@ -210,7 +210,11 @@ fn smoothstep(t: f32) -> f32 {
 /// One theme part of the way to another, every colour of it (`s` 0..1).
 fn fade_theme(a: phosphor_beam::Theme, b: phosphor_beam::Theme, s: f32) -> phosphor_beam::Theme {
     let mix = |x: [f32; 3], y: [f32; 3]| {
-        [x[0] + (y[0] - x[0]) * s, x[1] + (y[1] - x[1]) * s, x[2] + (y[2] - x[2]) * s]
+        [
+            x[0] + (y[0] - x[0]) * s,
+            x[1] + (y[1] - x[1]) * s,
+            x[2] + (y[2] - x[2]) * s,
+        ]
     };
     phosphor_beam::Theme {
         beam_color: mix(a.beam_color, b.beam_color),
@@ -420,7 +424,10 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
                     } else {
                         Some((shown, std::time::Instant::now()))
                     };
-                    log::info!("beam color, fading: {}", phosphor_beam::THEME_PRESETS[beam_color].0);
+                    log::info!(
+                        "beam color, fading: {}",
+                        phosphor_beam::THEME_PRESETS[beam_color].0
+                    );
                 }
                 Cmd::SetTargetFps(fps) => {
                     if fps != target_fps {
