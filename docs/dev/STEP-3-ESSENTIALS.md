@@ -1718,6 +1718,12 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   always would leave a phone whose check failed with no way to its manager. Seen on the S25: Live
   off, root capture off, the box opened with TURN ON and NOT NOW, and ROOT MANAGER stood once,
   beside STANDARD CAPTURE. The other case is pinned in `RootPlateTest`, not seen.
+- The seek head's stair, done in `46baa7c`: in `Modifier.seekWire` (`ui/BarKeys.kt`) the head is
+  drawn at `y + lift(head)`, on the wave, while the unplayed wire was a straight line at `y`. In
+  4x crops of the S25's glass the wire met the dot's edge, and on a louder beat (lift up to 3 dp
+  against a 2.3 dp dot) it would stand off it. The unplayed wire is now one path from the held
+  head, easing flat within 12 dp. Seen in six crops during a WAV, no gap; reduced motion has no
+  wave, so its wire is as before.
 - The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
   second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
   one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader

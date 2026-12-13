@@ -82,7 +82,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       first: section 3a.
 - [x] Sideways, the bar's three stones go grey as they do upright: seen by Ben, 2026-12-13.
       The page fit sideways is in section 3a.
-- [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
+- [x] A 2 px stair in the seek head. On the S25 it was there: the head rode the wave and the
+      grey wire stayed flat, so they came apart on a loud beat. `46baa7c`: the grey wire leaves
+      the head where the wave holds it and settles flat within 12 dp. Seen on the S25 in 4x
+      crops while a WAV played.
 - [ ] The scope mirrored on a bar. An idea, not designed.
 - [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
       `PhosphorScreen.kt`, and `SheetHost()` in `Sheets.kt`. Three tests read its source; take
