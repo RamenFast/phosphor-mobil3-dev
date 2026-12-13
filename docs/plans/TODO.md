@@ -9,6 +9,8 @@ To pick this up cold: this page is the order, [../dev/STEP-3-ESSENTIALS.md](../d
 is the record (one dated block a change, newest last), and the calls only Ben can make are
 gathered under "Open with Ben" at the foot.
 
+Paused 2026-12-13. The next work is section 3a, Ben's feedback pass of that day.
+
 ## 1. Now: the manual
 
 Ben, 12-08:
@@ -50,13 +52,14 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       went from one byte a call to whole blocks: six root runs then read 315 ms after the
       write, against 325 before and 312 for standard, so most of the 13 ms was that reader.
 - [ ] Smoke test: SoundCloud playing, the scope following in stereo.
-- [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go when the helper lands.
+- [ ] The two KernelSU paragraphs on the ROOT CAPTURE bar go. The helper has landed, and Ben
+      said yes on 2026-12-13.
 - [ ] Declared to Play only once it works. If Google says no, it stays in the dev build.
 
 ## 3. Finish the interface
 
-- [ ] The "grant…" box and the "?" panel's CONTINUE / NOT NOW / CLOSE keys, still in the old
-      style. Open question to Ben: one TRACK NAMES bar instead?
+- [ ] The "grant…" box goes, and the "?" panel's CONTINUE / NOT NOW / CLOSE keys may be
+      restyled. Ben answered on 2026-12-13: section 3a.
 - [x] LOOK holds the theme and the beam colour, nothing else. `5053ac5`.
 - [x] A settings page stands as tall as its rows. `39dd3db`.
 - [x] "Open with" offers Phosphor for an audio file, and the file plays like a picked one.
@@ -65,16 +68,16 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] More file types: Opus, AMR, and AC-3 inside MP4 or Matroska. The deck reads WAV, FLAC,
       MP3, MP2, Vorbis, AAC, ALAC, AIFF and CAF itself (measured, 23 of 34 test files); the
       phone's own decoder converts the others to WAV first. `ccbc13c`. The converter ran on
-      the S25 on nine sample files; such a file opened in the app on the S25's screen is not
-      yet seen. A bare `.ac3`, WMA, AU, TTA and WavPack still do not play.
+      the S25 on nine sample files, and Ben opened an Opus file in the app on 2026-12-13:
+      "confirmed working". A bare `.ac3`, WMA, AU, TTA and WavPack still do not play.
       STEP-3-ESSENTIALS, "2026-12-08: Open with, and what the deck reads".
 - [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
-- [ ] In picture-in-picture the beam's light does not follow the window: the pink runs toward
-      white. Changing it changes the rule that a resize keeps a segment's energy
-      (`BrightnessRetirementTest`). Ben's call.
-- [ ] Blossom Light is a dashed stub in LOOK. It needs a design, or it stays a stub. Ben's call.
-- [ ] Sideways, unseen: the bar with its three stones grey, and the page fit. The app follows
-      tilt, so it needs the phone turned by hand.
+- [x] In picture-in-picture the beam's light stays as it is. Ben, 2026-12-13: "That looks good
+      how it is.. and it follows the color that's set it settings."
+- [ ] Blossom Light stays a dashed stub in LOOK for now. A light theme comes later, proposals
+      first: section 3a.
+- [x] Sideways, the bar's three stones go grey as they do upright: seen by Ben, 2026-12-13.
+      The page fit sideways is in section 3a.
 - [ ] A 2 px stair in the seek head. Seen in a host picture, not checked on the phone.
 - [ ] The scope mirrored on a bar. An idea, not designed.
 - [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
@@ -93,6 +96,55 @@ data on the scope. Especially when picking microphone as an audio source."
 - [ ] A face for one voice: the desktop's "3D · attractor", which draws a signal against its
       own past (`phosphor-dsp/src/modes/takens.rs`), so a lone voice makes loops and not a
       diagonal line. The phone ships five faces and not this one. Unread: why it was left out.
+
+## 3a. Next: Ben's feedback pass, 2026-12-13
+
+Ben's notes from his S25, in his order. Work paused the same day with all of this open. A box
+closes with its commit and a look on the phone. Where each one starts in the code:
+STEP-3-ESSENTIALS, "2026-12-13: Ben's feedback pass, and where the work paused".
+
+Fixes:
+
+- [ ] The L and R marks on the XY scope look swapped to Ben. Verify first, with a left-only and
+      a right-only signal: "it could just be that I'm trippin".
+- [ ] The bottom bar loses its place after an app switch. Ben: "it's a [bug] that sometimes pops
+      up when switching apps, like the swiping up to get the multitask, back, and home android
+      controls. it like resets the position of the bottom". Two screenshots of 2026-12-11.
+- [ ] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
+      SOURCE.
+- [ ] Sideways, the keys on the right sit too close to the right edge, and the media keys on the
+      left could move a little to the right. Upright they look fine.
+- [ ] Sideways, SOURCE feels off. Ben: "The open file and open folder buttons are below the
+      tower in portrait so" (the note ends there). Propose a sideways layout before building.
+- [ ] The tower's waves run the wrong way. The waves off the top of the tower in SOURCE should
+      travel the way the waves on the tower's icon in the bottom bar do: the icon's go left, the
+      tower's go right.
+- [ ] Random colour jumps from one colour to the next. Ben: "the transitions are abrupt rather
+      than smooth like with custom colors. Please make them smooth transitions."
+- [ ] A phosphor dot at the centre of the scope. Ben, on the scope standing still while SOURCE
+      is open over music: "yes it feels right, we do need a phosphor dot in the center though."
+
+Ben said yes on 2026-12-13 to four boxes already listed: the KernelSU paragraphs (section 2),
+the mono notice, the 2 px stair in the seek head, and the old sheet's frame (section 3).
+
+New asks:
+
+- [ ] The "grant…" box goes. Ben: "when an event like that is triggered and a permission is
+      needed just pop up the android screen record prompt." The "?" panel stays unless a
+      redesign looks better: "the ? looks fine, but yes redesign it if you think it would make it
+      look better."
+- [ ] The tower turns by hand. Ben: "I would like to be able to spin the tower around a little
+      bit, let it have some sort of gravity or movement/jiggle/how it is now position it likes
+      to go back to." A drag turns it; let go and it swings back to the pose it has now.
+- [ ] Opening a room inside SETTINGS stutters at the switch to 60 frames a second, and the
+      interface should hold 120 without the cost that made 60 the pace (`c58d632`). Ben: "there
+      is a massive lag spike to the UI every time I open a room inside setting which it switches
+      to 60fps, and why can't the UI run at 120 w/o tanking cpu?" Deep work, its own session.
+- [ ] Light theme proposals. Ben: "We will need a light theme, we'll do this later, for now a
+      stub. Want to see some proposals as to what this could look like." Mock pages first.
+
+Seen by Ben on 2026-12-13 and closed above: an Opus file in the app, the sideways stones grey,
+the small window's light kept as it is.
 
 ## 4. The money call: undecided
 
@@ -156,7 +208,4 @@ Ben, 12-11: "I would like this as a screensaver. Or a lockscreen widget. Some lo
 ## Open with Ben
 
 - The scope on a TV: which route, and what there is to test on.
-- Picture-in-picture: white-hot as it is, or the light follows the window.
-- Blossom Light: drawn, or left a stub.
-- The "grant…" box: one TRACK NAMES bar instead?
 - Free, or a price.

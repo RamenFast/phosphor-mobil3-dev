@@ -13,7 +13,8 @@ Phosphor for Android is a CRT oscilloscope in your pocket. It brings the desktop
 - Draws sound with the shared Rust beam engine, edge to edge, in five faces: xy, xy45, wave, ring and spec.
 - Plays selected files or folders as a gapless local queue with Android media controls.
 - Opens an audio file sent from another app's "Open with" list and plays it like a picked one.
-- Reads WAV, FLAC, MP3, MP2, Ogg Vorbis, AAC, ALAC, AIFF and CAF.
+- Reads WAV, FLAC, MP3, MP2, Ogg Vorbis, AAC, ALAC, AIFF and CAF. Opus, AMR, and AC-3 inside
+  MP4 or Matroska play through the phone's own decoder.
 - Converts audio from compatible Android apps into light after the user approves the system playback-capture prompt.
 - Uses the microphone as an optional live source after runtime permission is granted.
 - Supports portrait, landscape, multi-window, and picture-in-picture layouts.

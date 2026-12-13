@@ -1610,8 +1610,9 @@ keep the first two, float becomes 16-bit.
   - Still fails (5): a bare `.ac3`, AU, TTA and WavPack (the phone cannot open the
     file at all), and WMA (the track is found; `createDecoderByType` answers
     NAME_NOT_FOUND, although the vendor's codec list names a WMA decoder).
-- Not yet seen: an Opus file opened inside the app on the phone's screen, seeking in
-  one, and the wait for a full-length file (only two-second files were timed).
+- Seen 2026-12-13 by Ben on the S25: an Opus file opened inside the app and played,
+  "confirmed working". Still unseen: seeking in one, and the wait for a full-length file
+  (only two-second files were timed).
 - The folder scan's name list gained `amr`. `.3gp` and `.webm` stay out of it as
   video endings; such a file still plays when its provider names an audio type or it
   is picked or opened directly.
@@ -1686,3 +1687,28 @@ types the deck reads itself. Opus, AMR and AC-3 join that line once such a file 
 playing in the app. "The first public release is free" became "no trial or purchase surface",
 since the price is an open call (TODO.md, section 4). Root capture is not in the README: it is
 declared when its list in TODO.md, section 2, is closed.
+
+## 2026-12-13: Ben's feedback pass, and where the work paused
+
+Ben's notes are TODO.md, section 3a, in his order and words. Work paused the same day, with no
+code changed for any of them. What a cold start needs to begin each one:
+
+- L and R on the XY scope: the letters are drawn in `ui/ChannelMarks.kt` (near line 154) and
+  named in `ui/ScopeUiState.kt` (near line 155). Unread: which corner each letter gets, and
+  whether the scope's X is the left channel. Play a left-only and a right-only file before any edit.
+- The bottom bar after an app switch: Ben's two screenshots of 2026-12-11, not yet opened,
+  `~/Documents/📮 Nexus Drop/2026-12-11 154438 Screenshot_20261211_154411_Phosphor.png` and
+  `~/Documents/📮 Nexus Drop/2026-12-11 154439 Screenshot_20261211_154359_Phosphor.png`.
+- The KernelSU text under ROOT CAPTURE: `ui/SourceRoom.kt` near line 721. The failure words
+  (`RootCaptureSettings.kt` 31, 67, 69; the toast in `MainActivity.kt` 919) are other text;
+  which two paragraphs Ben means is read on the glass.
+- The OPEN FILE / OPEN FOLDER flicker: the labels shorten to FILE and FOLDER when the row is
+  short (grep `"OPEN FILE"`). Unread whether the flicker is that switch on first measure.
+- Random colour: grep `"Random color"`, then compare how CUSTOM moves between colours.
+- The stutter at 60: `c58d632` set the calm pace under an open room. Measured then, 2026-12-08:
+  interface 118.9 to 60.3 frames a second, RenderThread 75-78% to 37-44% of a core. Unread:
+  whether the spike is the pace change itself, the room's first composition, or both.
+- Light theme: Blossom Light is the stub in `Palette.kt` (`Rooms = listOf(Blossom)`).
+  Proposals go to Ben as mock pages before any Kotlin, as the mocks of 2026-12-04 did.
+- README: the Reads line now names Opus, AMR, and AC-3 inside MP4 or Matroska, since an Opus file
+  was seen playing in the app.
