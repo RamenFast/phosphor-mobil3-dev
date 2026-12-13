@@ -116,9 +116,9 @@ Fixes:
       left could move a little to the right. Upright they look fine.
 - [ ] Sideways, SOURCE feels off. Ben: "The open file and open folder buttons are below the
       tower in portrait so" (the note ends there). Propose a sideways layout before building.
-- [ ] The tower's waves run the wrong way. The waves off the top of the tower in SOURCE should
+- [x] The tower's waves run the wrong way. The waves off the top of the tower in SOURCE should
       travel the way the waves on the tower's icon in the bottom bar do: the icon's go left, the
-      tower's go right.
+      tower's go right. `196dfb2`: both go left now, seen on the S25.
 - [ ] Random colour jumps from one colour to the next. Ben: "the transitions are abrupt rather
       than smooth like with custom colors. Please make them smooth transitions."
 - [ ] A phosphor dot at the centre of the scope. Ben, on the scope standing still while SOURCE

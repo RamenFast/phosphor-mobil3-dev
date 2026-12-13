@@ -1713,6 +1713,8 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   Filmed at 120 frames a second, the plates came in, the rows under them were pushed off the
   room's foot, and three frames later the room grew. The room told its host about the plates' row
   from a `LaunchedEffect`. The host now holds the choice and reads `SourceLayout.roomHeight`.
+- The tower's waves, done in `196dfb2`: the room's `waveAim` in `ui/SourceRoom.kt` is the key's
+  (`DoorKeyArt.kt`, half a turn, toward the TV) turned up: -0.8 pi, up and to the left.
 - Random colour: grep `"Random color"`, then compare how CUSTOM moves between colours.
 - The stutter at 60: `c58d632` set the calm pace under an open room. Measured then, 2026-12-08:
   interface 118.9 to 60.3 frames a second, RenderThread 75-78% to 37-44% of a core. Unread:
