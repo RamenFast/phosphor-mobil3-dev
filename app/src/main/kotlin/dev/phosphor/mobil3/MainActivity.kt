@@ -982,6 +982,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
             CaptureService.STATE_FLOWING -> {
                 ui.sourceLabel = "capture"
                 ui.live = true
+                askTrackNamesOnce()
             }
             else -> if (wasCapture) {
                 ui.sourceLabel = "no source"
@@ -1285,6 +1286,19 @@ class MainActivity : ComponentActivity(), ScopeActions {
         val component = ComponentName(this, CaptureNotificationListenerService::class.java)
         ui.captureMetadataAccess = getSystemService(NotificationManager::class.java)
             .isNotificationListenerAccessGranted(component)
+    }
+
+    /**
+     * Track names need notification access, a switch Android keeps in its settings with no question of its
+     * own. The first capture that flows without it opens that switch, once (Ben, 2026-12-13: the "grant…"
+     * box goes, and a permission shows up when it is needed).
+     */
+    private fun askTrackNamesOnce() {
+        if (!taskIsCurrent() || isInPictureInPictureMode) return
+        refreshCaptureMetadataAccess()
+        if (ui.captureMetadataAccess || runtimePrefs().getBoolean("track_names_asked", false)) return
+        runtimePrefs().edit { putBoolean("track_names_asked", true) }
+        openCaptureMetadataSettings()
     }
 
     private fun acceptTrackTitle(title: String?) {

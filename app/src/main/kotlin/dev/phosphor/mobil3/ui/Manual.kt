@@ -227,7 +227,7 @@ internal fun manualRows(
     row { ManualHead("EVERYTHING PLAYING", pen) }
     row { MarkEntry(SourceMark.Cone, "THE QUESTION", "Android asks to share your screen. Only the sound is taken.", pen) }
     row { MarkEntry(SourceMark.Note, "SILENCE", "some apps refuse to be heard and arrive silent. Spotify does, today.", pen) }
-    row { MarkEntry(SourceMark.Clef, "TRACK NAMES", "want notification access. SOURCE has a grant… key that opens the right switch.", pen) }
+    row { MarkEntry(SourceMark.Clef, "TRACK NAMES", "want notification access. Its switch opens once, the first time EVERYTHING PLAYING runs without it.", pen) }
     row {
         TurtleEntry(
             "ROOT CAPTURE",

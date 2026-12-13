@@ -84,6 +84,7 @@ class PhosphorApplication : Application() {
             "epilepsy_ack",
             "last_source",
             "random_track_title",
+            "track_names_asked",
         )
     }
 }

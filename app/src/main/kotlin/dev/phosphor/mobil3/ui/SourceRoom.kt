@@ -60,7 +60,7 @@ import kotlin.math.sin
 //    about Android's capture question. Now and then a wave strays from the lamp and a card's
 //    corner catches it. What a source needs besides its card stands under the drawing. ──
 
-private enum class SourcePanel { NONE, WHY, CONSENT }
+private enum class SourcePanel { NONE, WHY }
 
 private val SOURCE_NAMES = listOf("MICROPHONE", "EVERYTHING PLAYING", "LOCAL FILES DIRECT")
 private val SOURCE_SPOKEN = listOf("Microphone", "Everything playing", "Local files")
@@ -124,10 +124,11 @@ internal fun SourceRoom(
         1 -> state.live && state.sourceLabel == "capture"
         else -> state.sourceLabel == "deck"
     }
-    // Capture that must ask Android first shows why, then asks.
+    // Capture goes straight to Android's own question; the "?" still says why (Ben, 2026-12-13: "just pop
+    // up the android screen record prompt").
     val startCapture = {
         onFilesPicked(false)
-        if (actions.captureConsentNeeded()) panel = SourcePanel.CONSENT else actions.startCapture()
+        actions.startCapture()
     }
 
     RoomWord("SOURCE", SourceLayout.PAD, SourceLayout.HEAD_BASELINE, 10f, roomCream(0.9f), quiet = false)
@@ -345,14 +346,10 @@ internal fun SourceRoom(
         )
     }
 
-    if (panel != SourcePanel.NONE) {
+    if (panel == SourcePanel.WHY) {
         WhyPanel(
-            panel == SourcePanel.CONSENT, frame, rp, width, plan.height,
+            frame, rp, width, plan.height,
             permit.box.x, permit.box.w, startup.box.bottom + 2f,
-            onContinue = {
-                panel = SourcePanel.NONE
-                actions.startCapture()
-            },
             onClose = { panel = SourcePanel.NONE },
             onSource = { actions.openLink("https://github.com/RamenFast/phosphor-mobil3") },
         )
@@ -378,12 +375,11 @@ internal fun SourceRoom(
 }
 
 /**
- * Why Android calls it recording, standing over the rows it explains; with [asking] it is the
- * last word before Android's own question. A tap anywhere else puts it away.
+ * Why Android calls it recording, standing over the rows it explains, opened by the "?". A tap
+ * anywhere else puts it away.
  */
 @Composable
 private fun WhyPanel(
-    asking: Boolean,
     frame: RoomFrame,
     rp: Palette,
     paneW: Float,
@@ -391,7 +387,6 @@ private fun WhyPanel(
     x: Float,
     w: Float,
     foot: Float,
-    onContinue: () -> Unit,
     onClose: () -> Unit,
     onSource: () -> Unit,
 ) {
@@ -413,8 +408,7 @@ private fun WhyPanel(
                 .padding(11.dp),
         ) {
             Prose(
-                (if (asking) "Android is about to say" else "Android says") +
-                    " “start recording or casting” and ask you to " +
+                "Android says “start recording or casting” and asks you to " +
                     "SHARE YOUR SCREEN. That's the system's blanket wording for media " +
                     "capture — what phosphor actually takes is the AUDIO: the sound " +
                     "other apps play becomes light on this glass.",
@@ -428,21 +422,15 @@ private fun WhyPanel(
             )
             LinkCard("read the source", "github.com/RamenFast/phosphor-mobil3", rp, onSource)
             Spacer(Modifier.height(Dim.gap))
-            Row(horizontalArrangement = Arrangement.spacedBy(Dim.gap)) {
-                if (asking) {
-                    FlatKey("CONTINUE", rp, active = true, onClick = onContinue)
-                    FlatKey("NOT NOW", rp, onClick = onClose)
-                } else {
-                    FlatKey("CLOSE", rp, onClick = onClose)
-                }
-            }
+            FlatKey("CLOSE", rp, onClick = onClose)
         }
     }
 }
 
 /**
- * What stands under the drawing: the root switch with what it asks, and the notification grant. No running
- * text. The queue's list and the manual's key stood here until Ben took them out (2026-12-06: "Could you
+ * What stands under the drawing: the root switch with what it asks. No running text; the notification
+ * grant's row went on 2026-12-13, and its switch opens once by itself (`MainActivity.askTrackNamesOnce`).
+ * The queue's list and the manual's key stood here until Ben took them out (2026-12-06: "Could you
  * remove the queue part? The button for the manual?"), then three paragraphs of status and explanation
  * (the same day, on a screenshot with them circled: "Remove all that unnecessary text please ... we don't
  * ever want text bloat in the final application").
@@ -507,20 +495,6 @@ private fun SourceDetail(
                         }
                     }
                 }
-            }
-        }
-        if (!state.captureMetadataAccess) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Dim.gap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Prose(
-                    "Track names and cover art need NOTIFICATION ACCESS — a different " +
-                        "switch than “allow notifications”. grant… opens the right one. " +
-                        "Sound capture works without it.",
-                    rp.muted, modifier = Modifier.weight(1f),
-                )
-                FlatKey("grant…", rp) { actions.openCaptureMetadataSettings() }
             }
         }
     }
