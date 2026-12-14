@@ -23,6 +23,8 @@ internal class SourcePlan(
     val height: Float,
     val cells: List<SourceCell>,
     val tower: TowerSpot,
+    /** Where a finger turns the tower: its box, which nothing else grows into. */
+    val towerBox: BarBox,
 ) {
     /** The cell, or an IllegalArgumentException. */
     fun cell(key: SourceKey, index: Int = 0): SourceCell =
@@ -139,7 +141,7 @@ internal object SourceLayout {
             if (d.key == SourceKey.Permit) permit = touch
             cells.add(SourceCell(d.key, d.index, d.box, touch))
         }
-        return SourcePlan(wide, width, height, cells, towerSpot(wide))
+        return SourcePlan(wide, width, height, cells, towerSpot(wide), towerBox)
     }
 
     private fun towerSpot(wide: Boolean): TowerSpot {

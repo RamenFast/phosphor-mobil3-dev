@@ -33,7 +33,7 @@ internal class DoorSignal(
     val beam: Color, val ph: Float, val rxAt: Float, val beatAt: Float, val lit: Float,
     val press: Float,         // fl: a press, 1..0
     val open: Float,          // its room, 0..1
-    val turn: Float,          // -1..1, its sway
+    val turn: Float,          // -1..1, its sway; in its room a finger turns the tower further (TowerSpin)
     val pitch: Float = -0.26f,
     // The tower's waves: which way they leave the lamp, half their width, and how far they
     // travel in dp at key size. On a key they go toward the TV, as wide as the key lets them

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -115,6 +117,7 @@ internal fun SourceRoom(
     val stone = remember { StoneScratch() }
     val scratch = remember { SourceScratch() }
     val lamp = remember { FloatArray(2) }
+    val spin = remember { TowerSpin() }
     val cordDp = remember { FloatArray(8) }
     val cordPx = remember { FloatArray(8) }
 
@@ -147,7 +150,7 @@ internal fun SourceRoom(
                 t = s.t, sig = s.sig, env = s.env, mode = 0, live = s.live, beam = s.beam,
                 ph = ph, rxAt = frame.waveLeftAt(), beatAt = frame.beatAt(), lit = s.lit,
                 press = 0f, open = 0f,
-                turn = 0.6f * (if (reduced) 1f else BarMotion.swing(BarSeat.Tower, s.t)),
+                turn = 0.6f * (if (reduced) 1f else BarMotion.swing(BarSeat.Tower, s.t)) + spin.offset(s.t),
                 // Up and out to the left, as the tower key's waves go in the bar (Ben, 2026-12-13: "the
                 // wave signals off the top should match the direction the UI says it is in the bottom").
                 waveAim = -0.8f * PI.toFloat(), waveHalf = 0.62f, waveReach = 6.6f,
@@ -163,6 +166,38 @@ internal fun SourceRoom(
                 drawSourceCord(cordPx, carries(row), s, ph, scratch)
             }
         },
+    )
+
+    // A finger across the tower turns it, and let go it swings home (TowerSpin). Only a sideways
+    // drag is taken, so the room still scrolls and pulls closed from here.
+    val towerBox = plan.towerBox
+    Box(
+        Modifier
+            .offset(towerBox.x.dp, towerBox.y.dp)
+            .size(towerBox.w.dp, towerBox.h.dp)
+            .pointerInput(reduced) {
+                val tracker = VelocityTracker()
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        tracker.resetTracking()
+                        frame.nudge()
+                        spin.grab(frame.now())
+                    },
+                    onDragEnd = {
+                        frame.nudge()
+                        spin.release(frame.now(), tracker.calculateVelocity().x / density, reduced)
+                    },
+                    onDragCancel = {
+                        frame.nudge()
+                        spin.release(frame.now(), 0f, reduced)
+                    },
+                ) { change, dx ->
+                    change.consume()
+                    tracker.addPosition(change.uptimeMillis, change.position)
+                    frame.nudge()
+                    spin.drag(dx / density)
+                }
+            },
     )
 
     for (row in 0..2) {
