@@ -148,9 +148,10 @@ New asks:
       triggered and a permission is needed just pop up the android screen record prompt." The "?" panel stays unless a
       redesign looks better: "the ? looks fine, but yes redesign it if you think it would make it
       look better."
-- [ ] The tower turns by hand. Ben: "I would like to be able to spin the tower around a little
+- [x] The tower turns by hand. Ben: "I would like to be able to spin the tower around a little
       bit, let it have some sort of gravity or movement/jiggle/how it is now position it likes
-      to go back to." A drag turns it; let go and it swings back to the pose it has now.
+      to go back to." `8e46989`: a sideways drag in the tower's box turns it, and let go it
+      swings past its place and back into its sway. Seen on the S25; Ben: "I like how it spins :)"
 - [ ] Opening a room inside SETTINGS stutters at the switch to 60 frames a second, and the
       interface should hold 120 without the cost that made 60 the pace (`c58d632`). Ben: "there
       is a massive lag spike to the UI every time I open a room inside setting which it switches

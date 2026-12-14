@@ -1744,6 +1744,16 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   four seconds and held up under the tower's room, Back closed the room and then the bar, the
   faders key opened and closed the glass, and a pull from the bottom with the bar hidden brought
   the glass up.
+- The tower by hand, done in `8e46989`: `TowerSpin` (`ui/TowerSpin.kt`) adds to the tower's
+  `turn` in `ui/SourceRoom.kt`. A sideways drag in `SourcePlan.towerBox` (the box nothing grows
+  into) turns it 60 dp a unit of sway, with a give that never passes 2.6, so the yaw stays under
+  1.15 rad. Let go, `TowerSpring.x` swings it home at 1.3 Hz with damping 0.28, each swing past
+  home 0.4 of the one before; a flick carries on the way it went. Reduced motion is critically
+  damped, home inside the clock's 1.2 s wake. Only a sideways drag is taken, so the room's scroll
+  and its pull to close keep the vertical (pinned, not tried on the glass). Seen on the S25: a
+  drag right showed the left wall wide, and a 20 fps recording of the release showed it turned
+  the other way for a few frames before it stood still; the prefs files were untouched. Ben,
+  watching: "I like how it spins :)"
 - The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
   second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
   one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader
