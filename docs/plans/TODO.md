@@ -121,10 +121,13 @@ STEP-3-ESSENTIALS, "2026-12-13: Ben's feedback pass, and where the work paused".
 Fixes:
 
 - [ ] The L and R marks on the XY scope look swapped to Ben. Verify first, with a left-only and
-      a right-only signal: "it could just be that I'm trippin".
+      a right-only signal: "it could just be that I'm trippin". Read 2026-12-13: xy45 leans a
+      left-only sound up and right; the common vectorscope puts it up and left (RTW, Sound On
+      Sound). Ben: "if we're different then let's talk about implementation."
 - [ ] The bottom bar loses its place after an app switch. Ben: "it's a [bug] that sometimes pops
       up when switching apps, like the swiping up to get the multitask, back, and home android
       controls. it like resets the position of the bottom". Two screenshots of 2026-12-11.
+      Not fixed yet: read, not reproduced. Ben will say if it still happens.
 - [x] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
       SOURCE. `3448080`, filmed on the S25 at 120 frames a second.
 - [ ] Sideways, the keys on the right sit too close to the right edge, and the media keys on the
@@ -137,8 +140,9 @@ Fixes:
 - [x] Random colour jumps from one colour to the next. Ben: "the transitions are abrupt rather
       than smooth like with custom colors. Please make them smooth transitions." `1821170`: each
       roll fades in over one leg, seen on the S25.
-- [ ] A phosphor dot at the centre of the scope. Ben, on the scope standing still while SOURCE
+- [x] A phosphor dot at the centre of the scope. Ben, on the scope standing still while SOURCE
       is open over music: "yes it feels right, we do need a phosphor dot in the center though."
+      Dropped, 2026-12-13: "forget it".
 
 Ben said yes on 2026-12-13 to four boxes already listed: the KernelSU paragraphs (section 2),
 the mono notice, the 2 px stair in the seek head, and the old sheet's frame (section 3).
