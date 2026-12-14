@@ -96,25 +96,10 @@ val Blossom = Palette(
     accentFollowsBeam = true,
 )
 
-// Blossom Light is kept and not offered. The panes, the rooms and the doors are drawn in one dark set of inks,
-// so this palette reached only the bar and the chips' accent: half a theme. LOOK names it as a chip that is
-// not wired yet (Ben, 2026-12-05: "Blossom light would be nice", "you may add stub entries"). Its id is the
-// stored value it had.
-val BlossomLight = Palette(
-    id = "blossom", label = "Blossom Light", dark = false,
-    plane = c(0xf3e6e6), surface = c(0xfcf4f3), surface2 = c(0xf6e9e9),
-    ink = c(0x2b2128), ink2 = c(0x5f4f57), muted = c(0x9c8890),
-    line = ca(43, 33, 40, 41), lineStrong = ca(43, 33, 40, 77),
-    accent = c(0xc85a7c), onAccent = c(0xfff7f9),
-    stone = c(0xe7dad9), stoneHi = c(0xfffafa), stoneLo = c(0xc9b6b8),
-    accentFollowsBeam = false,
-)
-
-// The one room this build ships, and the rooms LOOK names without offering. Blossom AMOLED is gone: on a
-// phone it could not be told from this one (Ben, 2026-12-05), because the palette no longer reaches what the
-// rooms are drawn with.
+// The one room this app has. Blossom AMOLED is gone: on a phone it could not be told from this one (Ben,
+// 2026-12-05), because the palette no longer reaches what the rooms are drawn with. Blossom Light is gone too
+// (Ben, 2026-12-13: "Not really feeling the light theme at all, I think we just remove it and keep the one.").
 val Rooms = listOf(Blossom)
-val RoomsToCome = listOf(BlossomLight)
 
 // A stored room from an older build may name a room that no longer ships.
 fun paletteById(id: String): Palette = Rooms.find { it.id == id } ?: Blossom

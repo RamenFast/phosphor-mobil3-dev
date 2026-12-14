@@ -457,10 +457,9 @@ internal fun SettingsRoom(
         // paragraph that explained them (Ben, 2026-12-08: "simplify theme selection to blossom and blossom
         // light? Remove Feel, motion, labels"). CORNERS went on 2026-12-05.
         val lookRoom: @Composable () -> Unit = {
-            // One theme is drawn, and its chip is lit. A theme named and not drawn yet stands beside it dashed.
+            // One theme, and its chip is lit.
             GlassChoice(
                 "THEME", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p,
-                toCome = RoomsToCome.map { it.label },
             ) {
                 actions.setRoom(Rooms[it])
             }

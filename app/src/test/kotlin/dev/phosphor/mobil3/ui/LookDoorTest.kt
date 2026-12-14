@@ -19,10 +19,10 @@ class LookDoorTest {
         assertFalse("fun LiveStyleSample(" in phase9Source("ui/Controls.kt"))
         assertFalse("radiusDp" in sheets)
         val look = sheets.substringAfter("val lookRoom: @Composable").substringBefore("val backup: @Composable")
-        // THEME is plain chips, like every other choice (Ben, 2026-12-05: the mock's buttons, honestly), and a
-        // theme that is not drawn yet stands beside them as a chip that takes no press.
+        // THEME is plain chips, like every other choice (Ben, 2026-12-05: the mock's buttons, honestly). It holds
+        // the one theme, and nothing stands beside it (Ben, 2026-12-13: "I like the one theme.").
         assertTrue("\"THEME\", Rooms.map { it.label }, Rooms.indexOfFirst { it.id == state.room.id }, p," in look)
-        assertTrue("toCome = RoomsToCome.map { it.label }," in look)
+        assertFalse("toCome" in look)
         assertTrue("actions.setRoom(Rooms[it])" in look)
         assertTrue("actions.openLight()" in look)
         // Ben, 2026-12-08: "simplify theme selection to blossom and blossom light? Remove Feel, motion, labels,
@@ -34,9 +34,8 @@ class LookDoorTest {
         assertTrue("SettingsDoor.LOOK -> listOf(lookRoom, lookLight)" in sheets)
     }
 
-    @Test fun theTwoThemesAreBlossomAndBlossomLight() {
+    @Test fun theOneThemeIsBlossom() {
         assertEquals(listOf("Blossom"), Rooms.map { it.label })
-        assertEquals(listOf("Blossom Light"), RoomsToCome.map { it.label })
     }
 
     @Test fun aThemeWearsItsOwnStyleAndUnknownThemesKeepTheFallback() {

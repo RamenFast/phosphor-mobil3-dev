@@ -13,10 +13,16 @@ class RoomsTest {
         assertEquals(listOf("Blossom"), Rooms.map { it.label })
     }
 
-    @Test fun blossomLightIsNamedAndNotOffered() {
-        assertEquals(listOf("Blossom Light"), RoomsToCome.map { it.label })
-        assertEquals(listOf("blossom"), RoomsToCome.map { it.id })
-        for (room in RoomsToCome) assertFalse(room in Rooms)
+    @Test fun theLightThemeIsGoneAndNothingWaitsBesideBlossom() {
+        // Ben, 2026-12-13: "Not really feeling the light theme at all, I think we just remove it and keep the
+        // one." A stored "blossom" (its old id) falls back to Blossom, below.
+        assertEquals(listOf("Blossom"), Rooms.map { it.label })
+        for (path in listOf("ui/Palette.kt", "ui/Sheets.kt", "ui/GlassRows.kt")) {
+            val source = phase9Source(path)
+            for (gone in listOf("BlossomLight", "RoomsToCome", "ChipToCome", "toCome")) {
+                assertFalse(gone in source, "$path: $gone")
+            }
+        }
     }
 
     @Test fun removedOrUnknownStoredRoomFallsBackToBlossom() {
