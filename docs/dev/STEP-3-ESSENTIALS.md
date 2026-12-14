@@ -1772,7 +1772,8 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
 - The stutter at 60: `c58d632` set the calm pace under an open room. Measured then, 2026-12-08:
   interface 118.9 to 60.3 frames a second, RenderThread 75-78% to 37-44% of a core. Unread:
   whether the spike is the pace change itself, the room's first composition, or both.
-- Light theme: Blossom Light is the stub in `Palette.kt` (`Rooms = listOf(Blossom)`).
-  Proposals go to Ben as mock pages before any Kotlin, as the mocks of 2026-12-04 did.
+- Light theme: none. The proposals went to Ben as a mock page; he kept the one theme ("I like the
+  one theme."). `392610f` removes `BlossomLight`, `RoomsToCome`, `ChipToCome` and `GlassChoice`'s
+  `toCome`; a stored "blossom" falls back to Blossom. Seen on the S25: THEME holds Blossom alone.
 - README: the Reads line now names Opus, AMR, and AC-3 inside MP4 or Matroska, since an Opus file
   was seen playing in the app.

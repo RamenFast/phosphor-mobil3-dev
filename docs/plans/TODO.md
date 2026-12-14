@@ -81,8 +81,9 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
 - [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
 - [x] In picture-in-picture the beam's light stays as it is. Ben, 2026-12-13: "That looks good
       how it is.. and it follows the color that's set it settings."
-- [ ] Blossom Light stays a dashed stub in LOOK for now. A light theme comes later, proposals
-      first: section 3a.
+- [x] One theme, Blossom. The light stub and its dashed chip in LOOK are gone: `392610f`, seen on
+      the S25 (THEME holds Blossom alone). Ben, 2026-12-13: "Not really feeling the light theme at
+      all, I think we just remove it and keep the one."
 - [x] Sideways, the bar's three stones go grey as they do upright: seen by Ben, 2026-12-13.
       The page fit sideways is in section 3a.
 - [x] A 2 px stair in the seek head. On the S25 it was there: the head rode the wave and the
@@ -156,8 +157,11 @@ New asks:
       interface should hold 120 without the cost that made 60 the pace (`c58d632`). Ben: "there
       is a massive lag spike to the UI every time I open a room inside setting which it switches
       to 60fps, and why can't the UI run at 120 w/o tanking cpu?" Deep work, its own session.
-- [ ] Light theme proposals. Ben: "We will need a light theme, we'll do this later, for now a
-      stub. Want to see some proposals as to what this could look like." Mock pages first.
+- [x] Light theme proposals. Ben: "We will need a light theme, we'll do this later, for now a
+      stub. Want to see some proposals as to what this could look like." Shown as a mock page on
+      2026-12-13; he chose none and kept the one theme (section 3, `392610f`).
+- [ ] Later, not now: a reduced motion option. Ben, 2026-12-13: "We might add a reduced motion
+      option later, not a concern right now."
 
 Seen by Ben on 2026-12-13 and closed above: an Opus file in the app, the sideways stones grey,
 the small window's light kept as it is.
