@@ -90,9 +90,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       the head where the wave holds it and settles flat within 12 dp. Seen on the S25 in 4x
       crops while a WAV played.
 - [ ] The scope mirrored on a bar. An idea, not designed.
-- [ ] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
-      `PhosphorScreen.kt`, and `SheetHost()` in `Sheets.kt`. Three tests read its source; take
-      it out together with their pins.
+- [x] The old sheet's frame holds nothing since `1eee16e`: the `sheet` state and its layer in
+      `PhosphorScreen.kt`, and `SheetHost()` in `Sheets.kt`. `69e6a60`: out, with what only it
+      used; pins in seven test files, not three. Seen on the S25: the bar, the tower's and the
+      faders' rooms, Back and the pull from the bottom work as before.
 
 Ben, 12-11, for the cleanup pass that follows the bug fixes: "Yes, the honest meter, maybe not
 popping up halfway though a song, or something like the grid you can turn on, auto, or off,

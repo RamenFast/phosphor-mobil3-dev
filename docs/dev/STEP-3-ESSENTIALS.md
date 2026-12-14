@@ -1733,6 +1733,17 @@ up that afternoon. What a cold start needs to begin each one, and what each one 
   Notification access list (Phosphor further down, not its own switch); with root off, EVERYTHING
   PLAYING went straight to "Share your screen with Phosphor?" (cancelled); the "?" panel showed
   CLOSE alone. The listener, root, Live and both prefs files were put back (hashes as before).
+- The old sheet frame, done in `69e6a60`: once the manual became HELP's page, the `sheet` state in
+  `ui/PhosphorScreen.kt` could only be NONE and its layer drew an empty box. Out with it went
+  `SheetHost`, the page-curl shape and the scrim in `ui/Sheets.kt`, `SheetEntryPolicy.entry` and
+  `animatesHorizontally`, `LocalUiPlacementLocked`, the `Dim` values only the sheet read,
+  `StageChromeBounds.Card.Sheet`, and `bottomEdgePullActive`, which kept the stage under a sheet.
+  The pull-to-close owner (`SheetDismissState`, `SheetPullConnection`) stays for the keys' rooms,
+  and the pins that read SheetHost's wiring read `ui/KeyRoomHost.kt` now. Nine tests went with
+  their code (728 left); pins changed in seven test files. Seen on the S25: the bar hid after its
+  four seconds and held up under the tower's room, Back closed the room and then the bar, the
+  faders key opened and closed the glass, and a pull from the bottom with the bar hidden brought
+  the glass up.
 - The mono notice, done in `d29a9a1`: `MonoCheck` in `MicController.kt` listens to the first half
   second of the microphone that is not digital silence and compares L-R with L+R; 30 dB apart is
   one voice, and the activity shows Ben's "Mic is mono, :( scope" as a short toast. The reader
