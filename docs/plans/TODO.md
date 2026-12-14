@@ -128,7 +128,8 @@ Fixes:
       up when switching apps, like the swiping up to get the multitask, back, and home android
       controls. it like resets the position of the bottom". Two screenshots of 2026-12-11.
       Not fixed yet. Ben caught it again on 2026-12-13, and the same steps don't always repeat
-      it; the logs and the hypotheses are in `docs/dev/bar-after-app-switch.md`.
+      it; the logs and the hypotheses are in `docs/dev/bar-after-app-switch.md`. On trial since
+      2026-12-13 22:48: the bars are asked for and hidden again half a second after a return.
 - [x] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
       SOURCE. `3448080`, filmed on the S25 at 120 frames a second.
 - [ ] Sideways, the keys on the right sit too close to the right edge, and the media keys on the

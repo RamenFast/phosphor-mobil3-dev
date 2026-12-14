@@ -4,6 +4,11 @@ Status, 2026-12-13: not fixed. Read and logged, never reproduced on demand. This
 bug to a deeper look: what was measured, what is only inferred, and the one capture that would
 decide it.
 
+On trial since 2026-12-13 22:48, at Ben's ask: half a second after focus returns, the app asks for
+the bars and hides them again (`settleImmersive` in `MainActivity`, pinned by
+`ImmersiveSettleTest`). It answers hypotheses 1 and 3 below. Unproven until Ben has switched apps
+with it for a while; if the bar is cut again with it installed, the catch decides what is left.
+
 ## What Ben sees
 
 After coming back from another app, the keys of the bottom bar sit under Android's 3-button
