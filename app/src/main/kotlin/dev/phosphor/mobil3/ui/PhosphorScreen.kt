@@ -247,15 +247,11 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     LaunchedEffect(state.controlsAlwaysVisible) {
         if (state.controlsAlwaysVisible) consoleVisible = true
     }
-    var sheet by remember { mutableStateOf(Sheet.NONE) }
-    // A key's room is not a sheet: the bar stays up under it, and the same key closes it.
+    // A key's room keeps the bar up under it, and the same key closes it.
     var keyRoom by remember { mutableStateOf(KeyRoom.NONE) }
     var keyRoomClose by remember { mutableIntStateOf(0) }
     val barLink = remember { BarLink() }
-    // The manual is the one sheet left, and it takes the glass whole: a key's room steps out for it.
-    LaunchedEffect(sheet) { if (sheet != Sheet.NONE) keyRoom = KeyRoom.NONE }
     var settingsPullActive by remember { mutableStateOf(false) }
-    var bottomEdgePullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
     var consoleHeightPx by remember { mutableIntStateOf(0) }
     var focusValue by remember { mutableFloatStateOf(0.3f) }
@@ -278,9 +274,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     val currentReduced = rememberUpdatedState(reduced)
     val flickVelocityPx = with(density) { Dim.chromeFlickVelocity.toPx() }
 
-    // Predictive back peels one layer at a time: sheet → console → system.
-    BackHandler(enabled = sheet != Sheet.NONE) { sheet = Sheet.NONE }
-    BackHandler(enabled = sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible) {
+    // Predictive back peels one layer at a time: a key's room (its own handler) → console → system.
+    BackHandler(enabled = consoleShown && !state.controlsAlwaysVisible) {
         consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
     }
 
@@ -288,10 +283,10 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     // finger resting on the bar holds it up, so a long scrub is never cut off under the thumb.
     // A key's room standing open holds it up too: the key that closes the room is on the bar.
     var barHeld by remember { mutableStateOf(false) }
-    LaunchedEffect(consoleShown, sheet, keyRoom, barHeld, state.controlsVisibilityRevision) {
+    LaunchedEffect(consoleShown, keyRoom, barHeld, state.controlsVisibilityRevision) {
         val revision = state.controlsVisibilityRevision
         if (ControlsVisibilityPolicy.countsDown(
-                consoleShown, sheet != Sheet.NONE || keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible,
+                consoleShown, keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible,
             )) {
             delay(4000)
             if (ControlsVisibilityPolicy.timeoutCanHide(
@@ -364,7 +359,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             override fun begin() {
                 // The glass already standing has nothing to be pulled up.
-                ignored = currentReduced.value || sheet != Sheet.NONE || keyRoom == KeyRoom.SETTINGS
+                ignored = currentReduced.value || keyRoom == KeyRoom.SETTINGS
                 if (ignored) return
                 // The glass rises from behind the plate along the chrome's own height. Its pane
                 // gives the true travel as soon as it is measured.
@@ -408,7 +403,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         LocalReducedMotion provides reduced,
         LocalRoomStyle provides style,
         LocalChromeLandscape provides chromeLandscape,
-        LocalUiPlacementLocked provides uiLocked,
         LocalUiUpright provides state.uprightQuadrant,
         LocalStageGeometry provides stageGeometry,
         LocalGlassCover provides glassCover,
@@ -424,7 +418,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             // Layer 0¼: the LEFT · RIGHT marks, in the scope's own space like the scope itself.
             ChannelMarksOverlay(state, p)
 
-          // The chrome overlay — band, console, sheets, ribbon, stage — as one
+          // The chrome overlay — band, console, ribbon, stage — as one
           // unit. In the NEW mode it rotates to gravity around the pinned scope; the
           // custom layout swaps constraints on odd quadrants so the chrome lays out in
           // the transposed frame and pointer input stays correctly transformed. rootHeightPx
@@ -438,104 +432,99 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             ) {
             // Layer 0.5: the stage — gesture arbiter (drags/pinches) + tap layer.
             // Sits BELOW the console so console controls win hit-testing in their bounds.
-            if (sheet == Sheet.NONE || bottomEdgePullActive) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .onGloballyPositioned { stageGeometry.stage = it }
-                        .stageGestures(
-                            remember(actions, state, style.motion, reduced) {
-                                object : StageGestureHost {
-                                    private var edgeTravelPx = 0f
-                                    private var settingsHandedOff = false
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { stageGeometry.stage = it }
+                    .stageGestures(
+                        remember(actions, state, style.motion, reduced) {
+                            object : StageGestureHost {
+                                private var edgeTravelPx = 0f
+                                private var settingsHandedOff = false
 
-                                    override fun physicalPosition(local: Offset) =
-                                        stageGeometry.position(stageGeometry.stage, local)
-                                    override fun physicalBounds() = stageGeometry.rootBounds()
-                                    override fun chromeBlocks(points: List<Offset>, now: Long): Boolean {
-                                        stageGeometry.refresh(now)
-                                        return stageGeometry.bounds.blocks(
-                                            points, with(density) { StageGesturePolicy.MARGIN_DP.dp.toPx() }, now,
-                                        ).also { blocked ->
-                                            AcceptanceTrace.record("chrome") {
-                                                "evaluated_ms=$now blocked=$blocked ${stageGeometry.bounds.observation()}"
-                                            }
+                                override fun physicalPosition(local: Offset) =
+                                    stageGeometry.position(stageGeometry.stage, local)
+                                override fun physicalBounds() = stageGeometry.rootBounds()
+                                override fun chromeBlocks(points: List<Offset>, now: Long): Boolean {
+                                    stageGeometry.refresh(now)
+                                    return stageGeometry.bounds.blocks(
+                                        points, with(density) { StageGesturePolicy.MARGIN_DP.dp.toPx() }, now,
+                                    ).also { blocked ->
+                                        AcceptanceTrace.record("chrome") {
+                                            "evaluated_ms=$now blocked=$blocked ${stageGeometry.bounds.observation()}"
                                         }
                                     }
-
-                                    override fun currentGain() = state.gain
-                                    override fun setGainAbsolute(g: Float) = actions.setGainAbsolute(g)
-                                    // Only the explicit VIEW LOCK refuses gestures. A pinch
-                                    // while AUTO-GAIN is armed is a manual takeover — the
-                                    // setGainAbsolute path below disarms auto, same as the
-                                    // Auto-gain owns the viewport and blocks manual gain gestures.
-                                    override fun gainLocked() = state.viewLock
-                                    override fun gainAutoArmed() = state.autoGain
-                                    // The console owns its upward swipe while visible. Once it
-                                    // settles away, only a one-finger pull born in the chrome's
-                                    // own bottom band may summon it; gain
-                                    // keep every other clearly classified stage drag.
-                                    override fun bottomPullArmed() =
-                                        !ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible)
-                                    override fun beginBottomChromePull() {
-                                        edgeTravelPx = 0f
-                                        settingsHandedOff = false
-                                        bottomEdgePullActive = true
-                                        consoleVisible = true
-                                    }
-                                    override fun dragBottomChromePull(
-                                        upwardDeltaPx: Float,
-                                    ) {
-                                        val delta = upwardDeltaPx.coerceAtLeast(-edgeTravelPx)
-                                        edgeTravelPx = (edgeTravelPx + delta).coerceAtLeast(0f)
-                                        val handoffAt = maxOf(
-                                            consoleHeightPx * 0.72f,
-                                            with(density) { 96.dp.toPx() },
-                                        )
-                                        if (!settingsHandedOff && edgeTravelPx >= handoffAt) {
-                                            settingsHandedOff = true
-                                            if (currentReduced.value) {
-                                                keyRoom = KeyRoom.SETTINGS
-                                            } else {
-                                                settingsPullHost.begin()
-                                                settingsPullHost.dragBy(edgeTravelPx - handoffAt)
-                                            }
-                                        } else if (settingsHandedOff && !currentReduced.value) {
-                                            settingsPullHost.dragBy(delta)
-                                        }
-                                    }
-                                    override fun releaseBottomChromePull(velocityY: Float) {
-                                        bottomEdgePullActive = false
-                                        if (settingsHandedOff && !currentReduced.value) {
-                                            settingsPullHost.release(velocityY)
-                                        }
-                                    }
-                                    override fun cancelBottomChromePull() {
-                                        bottomEdgePullActive = false
-                                        if (settingsHandedOff && !currentReduced.value) {
-                                            settingsPullHost.cancel()
-                                        }
-                                        settingsPullActive = false
-                                        if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
-                                        consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
-                                    }
-                                    override fun view() = view
                                 }
-                            },
-                            ribbon,
-                        )
-                        .pointerInput(state.doubleTapPlayback) {
-                            detectTapGestures(
-                                onTap = {
-                                    consoleVisible = ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)
-                                },
-                                onDoubleTap = if (state.doubleTapPlayback) {
-                                    { currentActions.togglePlay() }
-                                } else null,
-                            )
+
+                                override fun currentGain() = state.gain
+                                override fun setGainAbsolute(g: Float) = actions.setGainAbsolute(g)
+                                // Only the explicit VIEW LOCK refuses gestures. A pinch
+                                // while AUTO-GAIN is armed is a manual takeover — the
+                                // setGainAbsolute path below disarms auto, same as the
+                                // Auto-gain owns the viewport and blocks manual gain gestures.
+                                override fun gainLocked() = state.viewLock
+                                override fun gainAutoArmed() = state.autoGain
+                                // The console owns its upward swipe while visible. Once it
+                                // settles away, only a one-finger pull born in the chrome's
+                                // own bottom band may summon it; gain
+                                // keep every other clearly classified stage drag.
+                                override fun bottomPullArmed() =
+                                    !ControlsVisibilityPolicy.visible(consoleVisible, state.controlsAlwaysVisible)
+                                override fun beginBottomChromePull() {
+                                    edgeTravelPx = 0f
+                                    settingsHandedOff = false
+                                    consoleVisible = true
+                                }
+                                override fun dragBottomChromePull(
+                                    upwardDeltaPx: Float,
+                                ) {
+                                    val delta = upwardDeltaPx.coerceAtLeast(-edgeTravelPx)
+                                    edgeTravelPx = (edgeTravelPx + delta).coerceAtLeast(0f)
+                                    val handoffAt = maxOf(
+                                        consoleHeightPx * 0.72f,
+                                        with(density) { 96.dp.toPx() },
+                                    )
+                                    if (!settingsHandedOff && edgeTravelPx >= handoffAt) {
+                                        settingsHandedOff = true
+                                        if (currentReduced.value) {
+                                            keyRoom = KeyRoom.SETTINGS
+                                        } else {
+                                            settingsPullHost.begin()
+                                            settingsPullHost.dragBy(edgeTravelPx - handoffAt)
+                                        }
+                                    } else if (settingsHandedOff && !currentReduced.value) {
+                                        settingsPullHost.dragBy(delta)
+                                    }
+                                }
+                                override fun releaseBottomChromePull(velocityY: Float) {
+                                    if (settingsHandedOff && !currentReduced.value) {
+                                        settingsPullHost.release(velocityY)
+                                    }
+                                }
+                                override fun cancelBottomChromePull() {
+                                    if (settingsHandedOff && !currentReduced.value) {
+                                        settingsPullHost.cancel()
+                                    }
+                                    settingsPullActive = false
+                                    if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
+                                    consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
+                                }
+                                override fun view() = view
+                            }
                         },
-                )
-            }
+                        ribbon,
+                    )
+                    .pointerInput(state.doubleTapPlayback) {
+                        detectTapGestures(
+                            onTap = {
+                                consoleVisible = ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)
+                            },
+                            onDoubleTap = if (state.doubleTapPlayback) {
+                                { currentActions.togglePlay() }
+                            } else null,
+                        )
+                    },
+            )
 
             // The gesture readout ribbon rides above the stage.
             GestureRibbon(ribbon, p)
@@ -638,7 +627,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             // Layer 1b: console strip, auto-hiding, with the settle-down exit.
             AnimatedVisibility(
-                visible = consoleShown && sheet == Sheet.NONE,
+                visible = consoleShown,
                 enter = fadeIn(motionSpec(reduced, Motion.summon)),
                 exit = fadeOut(motionSpec(reduced, Motion.settle)) +
                     slideOutVertically(motionSpec(reduced, Motion.settle)) { it / 12 },
@@ -674,31 +663,9 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 ribbon, p, actions::dialLevel,
                 rides = ZoomDialMath.rides(
                     consoleShown, state.controlsAlwaysVisible,
-                    sheet != Sheet.NONE || keyRoom != KeyRoom.NONE,
+                    keyRoom != KeyRoom.NONE,
                 ),
             )
-
-            // Layer 2: the sheets. None is left: the manual was the last, and it is HELP's page on the
-            // settings glass now (ui/Manual.kt). Under UI PLACEMENT lock a sideways-held phone
-            // presents the WHOLE sheet rotated to the viewer on a swapped-dimension canvas —
-            // which is exactly the landscape layout (Ben: "portrait view again instead
-            // of the side view"). The upright primitive re-measures with swapped
-            // constraints. The settings glass turns the same way, in its own room.
-            val sheetQuadrant = if (uiLocked) state.uprightQuadrant else 0
-            val sheetLandscape = chromeLandscape != (sheetQuadrant % 2 != 0)
-            CompositionLocalProvider(
-                LocalChromeLandscape provides sheetLandscape,
-                LocalChromeInsetQuadrant provides (chromeQuadrant + sheetQuadrant),
-                LocalUiPlacementLocked provides uiLocked,
-                LocalSheetEntryQuadrant provides sheetQuadrant,
-                LocalUiUpright provides 0, // content is already facing the viewer
-            ) {
-                Box(Modifier.uprightRotate(sheetQuadrant)) {
-                    when (sheet) {
-                Sheet.NONE -> {}
-                    }
-                }
-            }
             } // inner chrome box (rootHeightPx / chrome-space layout)
           } // chrome container — rotates as a unit in the NEW mode
           } // physical insets use the applied chrome frame
@@ -706,7 +673,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     }
 }
 
-// Route the settings glass's light link back into the sheet state machine.
+// Lets the settings glass's light link open another key's room.
 private fun SheetActions.withSheetRouting(
     openLight: () -> Unit = {},
 ): SheetActions {
@@ -719,7 +686,7 @@ private fun SheetActions.withSheetRouting(
 /**
  * Compose 1.11 feeds its velocity tracker each pointer's raw display position
  * (`VelocityTrackerAddPointsFix`), which ignores a rotated layer. With the flag off it
- * feeds the position inside the node, which is what a turned sheet needs. The cost while
+ * feeds the position inside the node, which is what a turned room needs. The cost while
  * turned: a node that moves under the finger reads slower than the finger, the case the
  * flag was made for.
  */

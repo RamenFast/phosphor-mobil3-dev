@@ -22,58 +22,6 @@ import kotlin.coroutines.CoroutineContext
 class SheetEntryPolicyTest {
 
     @Test
-    fun unrotatedPortraitRisesFromTheBottomWhereTheConsoleIs() {
-        assertEquals(SheetEntry.FROM_BOTTOM, SheetEntryPolicy.entry(landscape = false, uiPlacementLocked = false))
-        assertEquals(SheetEntry.FROM_BOTTOM, SheetEntryPolicy.entry(landscape = false, uiPlacementLocked = true))
-    }
-
-    @Test
-    fun lockedLandscapeSlidesInFromTheEdgeItIsAnchoredTo() {
-        // The card is pinned to an edge here, so rising from the screen bottom made it
-        // look like it came from somewhere unrelated to the bar being touched.
-        assertEquals(SheetEntry.FROM_EDGE, SheetEntryPolicy.entry(landscape = true, uiPlacementLocked = true))
-        assertTrue(SheetEntryPolicy.animatesHorizontally(landscape = true, uiPlacementLocked = true))
-    }
-
-    @Test
-    fun unlockedLandscapeRisesFromTheCentreBecauseThatIsWhereTheConsoleSits() {
-        // Ben's separate report: unlocked landscape was defaulting to the right side in
-        // BOTH rotations, while the console itself is centred.
-        assertEquals(SheetEntry.FROM_BOTTOM, SheetEntryPolicy.entry(landscape = true, uiPlacementLocked = false))
-        assertFalse(SheetEntryPolicy.animatesHorizontally(landscape = true, uiPlacementLocked = false))
-    }
-
-    @Test
-    fun exactlyOneOfTheFourCombinationsSlidesSideways() {
-        // Guards the shape of the rule: only locked landscape is the edge case, so a
-        // future change cannot quietly make portrait slide sideways too.
-        val sideways = listOf(false, true).flatMap { landscape ->
-            listOf(false, true).map { locked ->
-                Triple(landscape, locked, SheetEntryPolicy.animatesHorizontally(landscape, locked))
-            }
-        }.filter { it.third }
-        assertEquals(1, sideways.size, "unexpected sideways cases: $sideways")
-        assertEquals(true to true, sideways.single().first to sideways.single().second)
-    }
-
-    @Test
-    fun portraitHalfTurnUsesLocalTopWhileLandscapeKeepsViewerRight() {
-        val portrait = listOf(SheetEntry.FROM_BOTTOM, SheetEntry.FROM_BOTTOM, SheetEntry.FROM_TOP, SheetEntry.FROM_BOTTOM)
-        for (q in 0..3) {
-            assertEquals(portrait[q], SheetEntryPolicy.entry(false, true, q), "portrait q$q")
-            assertEquals(SheetEntry.FROM_EDGE, SheetEntryPolicy.entry(true, true, q), "landscape q$q")
-            for (landscape in listOf(false, true)) {
-                assertEquals(SheetEntry.FROM_BOTTOM, SheetEntryPolicy.entry(landscape, false, q))
-            }
-        }
-        assertEquals(SheetEntry.FROM_TOP, SheetEntryPolicy.entry(false, true, -2))
-        assertEquals(SheetEntry.FROM_TOP, SheetEntryPolicy.entry(false, true, 6))
-        // Local top rotated by a half-turn is physical bottom. The pinned console stays there.
-        assertEquals(SheetEntry.FROM_TOP, SheetEntryPolicy.entry(false, true,
-            RotationDetent.presentation(false, RotationDetent.Presentation(), false, true, 180, 0).uprightQuadrant))
-    }
-
-    @Test
     fun gestureExitContinuesLocalDownForEveryEntryAndNormalExitFollowsChosenEdge() {
         for (entry in SheetEntry.entries) {
             assertEquals(SheetEntry.FROM_BOTTOM, SheetEntryPolicy.exit(entry, fromDrag = true, committed = null))
@@ -94,62 +42,6 @@ class SheetEntryPolicyTest {
             }
         }
     }
-
-    @Test
-    fun sourceOnlyAppliedQuadrantControlsAnchorAndBothEntryAnimations() {
-        val screen = File("src/main/kotlin/dev/phosphor/mobil3/ui/PhosphorScreen.kt").readText()
-        assertTrue(screen.contains("LocalSheetEntryQuadrant provides sheetQuadrant"))
-        val host = sheetHostSource()
-        for (wiring in listOf(
-            "SheetEntryPolicy.entry(landscape, uiLocked, LocalSheetEntryQuadrant.current)",
-            "SheetEntry.FROM_EDGE -> AbsoluteAlignment.BottomRight",
-            "SheetEntry.FROM_TOP -> Alignment.TopCenter",
-            "SheetEntry.FROM_BOTTOM -> Alignment.BottomCenter",
-            "top = if (entry == SheetEntry.FROM_TOP) Dim.cardMarginBottom else 0.dp",
-            "bottom = if (entry == SheetEntry.FROM_TOP) 0.dp else Dim.cardMarginBottom",
-        )) assertTrue(host.contains(wiring), wiring)
-        assertEquals(2, Regex(Regex.escape("{ entrySign * (it / 3) }")).findAll(host).count())
-    }
-
-    @Test
-    fun sourceOnlyFirstCommitLatchesCurrentEntryBeforeClosingWithoutResettingLiveOffset() {
-        val host = sheetHostSource()
-        assertTrue(host.contains("val currentEntry by rememberUpdatedState(entry)"))
-        val commit = host.substringAfter("val commitDismiss:").substringBefore("val dismissOffset")
-        val guard = commit.indexOf("if (openState.targetState &&")
-        val latch = commit.indexOf("dismissal.commit(currentEntry, fromDrag)")
-        val close = commit.indexOf("openState.targetState = false")
-        assertTrue(guard >= 0 && latch > guard && close > latch)
-        assertFalse(commit.contains("snapTo"))
-        assertFalse(commit.contains("onDismiss()"))
-        assertTrue(host.contains("val dismiss = { commitDismiss(false) }"))
-        val settle = host.substringAfter("val settleDismiss:").substringBefore("val dismissNestedScroll")
-        assertTrue(settle.contains("dismissal.settle(velocityY, dismissDistancePx, dismissFlickPx, reduced, style)"))
-        assertTrue(settle.contains("commitDismiss(true)"))
-        assertTrue(host.contains("val exit = dismissal.committed?.edge ?: entry"))
-        assertTrue(host.contains("exit = if (reduced) fadeOut() else if (exit == SheetEntry.FROM_EDGE)"))
-        assertTrue(host.contains("{ exitSign * (it / 2) }"))
-        assertTrue(host.contains("dismissal.offsetPx.roundToInt()"))
-        assertEquals(1, Regex("onDismiss\\(\\)").findAll(host).count())
-    }
-
-    @Test
-    fun sourceOnlyHeaderNestedAndExplicitClosesKeepTheirExistingOwners() {
-        val host = sheetHostSource()
-        for (wiring in listOf(
-            "BackHandler { dismiss() }",
-            "detectTapGestures(onTap = { dismiss() })",
-            "Modifier.clickable(onClick = dismiss)",
-            "onDragEnd = { settleDismiss(0f) }",
-            // The nested close is owned by SheetPullConnection (tested by behavior below).
-            ".nestedScroll(dismissNestedScroll)",
-            "if (!openState.targetState && openState.isIdle) onDismiss()",
-            "!openState.isIdle || dismissOffset.isRunning",
-        )) assertTrue(host.contains(wiring), wiring)
-    }
-
-    private fun sheetHostSource(): String = File("src/main/kotlin/dev/phosphor/mobil3/ui/Sheets.kt")
-        .readText().substringAfter("fun SheetHost(").substringBefore("// Labels sit above")
 
     @Test
     fun productionDismissalIgnoresEndCancelReversalAndFlingAfterPartialDragClose() {
@@ -259,18 +151,22 @@ class SheetEntryPolicyTest {
     }
 
     @Test
-    fun sourceOnlyHostUsesTheGuardedOwnerAndItsCommittedRenderedOffset() {
-        val host = sheetHostSource()
+    fun sourceOnlyRoomHostUsesTheGuardedOwnerAndItsRenderedOffset() {
+        // The keys' rooms are the one host left for the pull-to-close owner.
+        val host = File("src/main/kotlin/dev/phosphor/mobil3/ui/KeyRoomHost.kt").readText()
         for (wiring in listOf(
             "val dismissal = remember { SheetDismissState(scope) }",
-            "val beginDismiss = { dismissal.begin() }",
-            "dismissal.dragBy(delta)",
+            "if (openState.targetState && dismissal.commit(SheetEntry.FROM_BOTTOM, fromDrag)) {",
+            "val dismiss = { commitDismiss(false) }",
             "dismissal.settle(velocityY, dismissDistancePx, dismissFlickPx, reduced, style)",
-            "dismissal.offsetPx.roundToInt()",
+            "commitDismiss(true)",
             "SheetPullConnection(dismissal) { velocityY -> settleDismiss(velocityY) }",
+            "if (!openState.targetState && openState.isIdle) onDismiss()",
+            "BackHandler { dismiss() }",
+            "dismissal.dragBy(delta)",
+            "dismissal.offsetPx.roundToInt()",
         )) assertTrue(host.contains(wiring), wiring)
-        assertFalse(host.contains("dismissOffset.snapTo"))
-        assertFalse(host.contains("dismissOffset.animateTo"))
+        assertFalse(host.contains("dismissOffset"))
     }
 
     @Test
@@ -323,32 +219,6 @@ class SheetEntryPolicyTest {
                 queued.removeFirst().run()
             }
         }
-    }
-
-    @Test
-    fun currentAppliedChoicesFollowLockUnlockResizeAndHeldImportedPreferences() {
-        var applied = RotationDetent.Presentation()
-        // Whether a sheet would come in from the edge under the choices applied right now.
-        fun sideways(actualLandscape: Boolean): Boolean = SheetEntryPolicy.animatesHorizontally(
-            RotationDetent.chromeLandscape(applied, actualLandscape), applied.uiPlacementLocked,
-        )
-        assertFalse(sideways(true))
-        applied = RotationDetent.presentation(false, applied, false, true, 270, 1)
-        assertTrue(sideways(true))
-        assertFalse(sideways(false))
-        val held = applied
-        applied = RotationDetent.presentation(true, applied, false, false, 270, 1)
-        assertSame(held, applied)
-        assertTrue(sideways(true))
-        applied = RotationDetent.presentation(false, applied, false, false, 270, 1)
-        assertFalse(sideways(true))
-        val heldFree = applied
-        applied = RotationDetent.presentation(true, applied, false, true, 270, 1)
-        assertSame(heldFree, applied)
-        assertFalse(sideways(true))
-        applied = RotationDetent.presentation(false, applied, false, true, 270, 1)
-        assertTrue(sideways(true))
-        // Policy inputs model imported choices. No preference transaction or Compose host runs here.
     }
 
     @Test

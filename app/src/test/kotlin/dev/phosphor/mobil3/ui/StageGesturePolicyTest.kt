@@ -88,18 +88,18 @@ class StageGesturePolicyTest {
         }
     }
 
-    @Test fun staleSheetRemovalAndSamplingCannotEraseReplacement() {
+    @Test fun staleCardRemovalAndSamplingCannotEraseReplacement() {
         val chrome = StageChromeBounds()
         val old = Any()
         val replacement = Any()
-        val sheet = StageChromeBounds.Card.Sheet
-        chrome.mount(sheet, old, 1000L)
-        chrome.sample(sheet, old, cardRect, 1000L)
-        chrome.mount(sheet, replacement, 2000L)
-        chrome.sample(sheet, replacement, cardRect, 2000L)
-        chrome.dismiss(sheet, old, 3000L)
-        chrome.sample(sheet, old, Rect.Zero, 3000L)
-        chrome.motion(sheet, old, true, 3000L)
+        val card = StageChromeBounds.Card.Console
+        chrome.mount(card, old, 1000L)
+        chrome.sample(card, old, cardRect, 1000L)
+        chrome.mount(card, replacement, 2000L)
+        chrome.sample(card, replacement, cardRect, 2000L)
+        chrome.dismiss(card, old, 3000L)
+        chrome.sample(card, old, Rect.Zero, 3000L)
+        chrome.motion(card, old, true, 3000L)
         assertTrue(chrome.blocks(listOf(Offset(200f, 550f)), 24f, 4000L))
         assertFalse(chrome.blocks(clear, 24f, 4000L))
     }
@@ -201,7 +201,7 @@ class StageGesturePolicyTest {
         val screen = source("ui/PhosphorScreen.kt")
         assertEquals(1, Regex("\\.stageGestures\\(").findAll(screen).count())
         assertTrue("val stageGeometry = remember { StageGeometry() }" in screen)
-        assertTrue(screen.indexOf("val stageGeometry =") < screen.indexOf("if (sheet == Sheet.NONE || bottomEdgePullActive)"))
+        assertTrue(screen.indexOf("val stageGeometry =") < screen.indexOf(".onGloballyPositioned { stageGeometry.stage = it }"))
         assertTrue("stageGeometry.position(stageGeometry.stage, local)" in screen)
         assertTrue("stageGeometry.refresh(now)" in screen)
         assertTrue("stageGeometry.bounds.blocks(" in screen)
@@ -248,13 +248,7 @@ class StageGesturePolicyTest {
         // The plate reports its bounds before it draws or takes its upward pull.
         assertTrue(console.indexOf("StageChromeBounds.Card.Console") in 0 until console.indexOf(".barPlate(bar, clock"))
         assertTrue(console.indexOf(".barPlate(bar, clock") < console.indexOf(".playBarSwipeUp(onSettingsSwipe, settingsPullHost)"))
-        assertEquals(listOf("Console", "Sheet"), StageChromeBounds.Card.entries.map { it.name })
-        val sheet = source("ui/Sheets.kt").substringAfter("fun SheetHost(").substringBefore("fun DragRule(")
-        // The card's only own motion is the dismiss drag, and it is placed before the bounds are read.
-        assertTrue(sheet.indexOf("dismissal.offsetPx.roundToInt()") in 0 until sheet.indexOf("StageChromeBounds.Card.Sheet"))
-        assertFalse("entryReveal" in sheet)
-        assertTrue(sheet.indexOf("StageChromeBounds.Card.Sheet") < sheet.indexOf(".padding(Dim.sheetPad)"))
-        assertTrue("!openState.isIdle || dismissOffset.isRunning" in sheet)
+        assertEquals(listOf("Console"), StageChromeBounds.Card.entries.map { it.name })
     }
 
     // Ben, 2026-12-01: "I don't want any swipe shortcut other than the one outlined in settings."

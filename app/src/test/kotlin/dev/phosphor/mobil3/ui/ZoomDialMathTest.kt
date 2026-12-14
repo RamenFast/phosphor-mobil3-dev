@@ -266,10 +266,10 @@ class ZoomDialMathTest {
 
         val screen = phase8Source("ui/PhosphorScreen.kt")
         assertTrue("if (ZoomDialMath.follows(ribbon.zoomHeld, state.autoGain)) ribbon.zoom = state.gain" in screen)
-        val call = screen.substringAfter("ZoomDial(\n").substringBefore("// Layer 2: sheets.")
+        val call = screen.substringAfter("ZoomDial(\n").substringBefore("} // inner chrome box")
         assertTrue("rides = ZoomDialMath.rides(" in call)
         assertTrue("consoleShown, state.controlsAlwaysVisible," in call)
-        assertTrue("sheet != Sheet.NONE || keyRoom != KeyRoom.NONE," in call)
+        assertTrue("keyRoom != KeyRoom.NONE," in call)
         val dial = phase8Source("ui/ZoomDial.kt")
         assertTrue("val up = ZoomDialMath.up(ribbon.zoomVisible, rides)" in dial)
         assertTrue("targetValue = if (up) 1f else 0f" in dial)

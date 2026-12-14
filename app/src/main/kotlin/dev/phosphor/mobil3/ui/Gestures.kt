@@ -47,7 +47,7 @@ interface PullGestureHost {
 
 // The console's one vertical gesture: a deliberate upward pull opens SETTINGS.
 // In ordinary motion it becomes finger-tracked as soon as vertical intent wins; in
-// reduced motion it retains the prior threshold door and lets SheetHost fade in.
+// reduced motion it keeps the threshold door and the glass fades in.
 // It observes without consuming until vertical travel clearly wins, so child taps
 // and the seek rule's horizontal scrub keep their existing ownership.
 @Composable

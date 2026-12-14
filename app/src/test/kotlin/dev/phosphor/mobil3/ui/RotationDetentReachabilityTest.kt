@@ -186,8 +186,7 @@ class RotationDetentReachabilityTest {
         assertFalse(orientation.contains("actions.isUiPlacementLocked()"))
         assertFalse(orientation.contains("actions.lockedUiLandscape()"))
         assertFalse(orientation.contains("requestedOrientation"))
-        assertTrue(screen.contains("val sheetQuadrant = if (uiLocked) state.uprightQuadrant else 0"))
-        assertTrue(screen.contains("Modifier.uprightRotate(sheetQuadrant)"))
+        assertFalse(screen.contains("sheetQuadrant"))
         val state = source("ui/ScopeUiState.kt")
         assertTrue(state.contains("var systemRotationLocked by mutableStateOf(true)"))
         assertTrue(state.contains("var rotationPresentation by mutableStateOf(RotationDetent.Presentation())"))
@@ -204,7 +203,7 @@ class RotationDetentReachabilityTest {
         val begin = host.substringAfter("override fun begin() {").substringBefore("override fun dragBy(")
         // The glass is the faders key's room now: it rises from behind the plate along the chrome's own
         // height whichever way the reader holds the phone, so the pull's first travel is a height.
-        assertTrue(begin.contains("ignored = currentReduced.value || sheet != Sheet.NONE || keyRoom == KeyRoom.SETTINGS"))
+        assertTrue(begin.contains("ignored = currentReduced.value || keyRoom == KeyRoom.SETTINGS"))
         assertTrue(begin.contains("if (rootHeightPx > 0) rootHeightPx * 0.82f else with(density) { 560.dp.toPx() }"))
         assertTrue(begin.contains("keyRoom = KeyRoom.SETTINGS"))
         assertFalse(begin.contains("rootWidthPx"))
@@ -212,11 +211,11 @@ class RotationDetentReachabilityTest {
         assertFalse(begin.contains("sheetLandscape"))
         assertFalse(begin.contains("actions.isUiPlacementLocked()"))
         assertTrue(begin.indexOf("settingsReveal.setTravelPx(") < begin.indexOf("settingsReveal.begin("))
-        assertTrue(screen.contains("settingsPullHost.begin()\n                                                settingsPullHost.dragBy("))
+        assertTrue(screen.contains("settingsPullHost.begin()\n                                            settingsPullHost.dragBy("))
         // The pane gives the true travel as soon as it is measured.
         assertTrue(source("ui/KeyRoomHost.kt").contains(".onSizeChanged { entryReveal.setTravelPx(it.height.toFloat()) }"))
-        // The glass is the pull's only card: no sheet takes the reveal any more.
-        assertFalse(source("ui/Sheets.kt").substringAfter("fun SheetHost(").substringBefore("fun DragRule(").contains("entryReveal"))
+        // The glass is the pull's only card: the sheet host that could take the reveal is gone.
+        assertFalse(source("ui/Sheets.kt").contains("fun SheetHost("))
         // Wiring only. The host object and Compose remember lifetime are not executed here.
     }
 

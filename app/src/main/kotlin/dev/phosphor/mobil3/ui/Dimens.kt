@@ -16,7 +16,6 @@ object Dim {
     val flatKey = 44.dp        // flat hairline keys
     val cardMarginH = 12.dp    // chrome floats clear of the display's side glass
     val cardMarginBottom = 10.dp
-    val sheetPad = 16.dp
     val consolePadH = 14.dp
     val consolePadV = 10.dp
     val rowPad = 14.dp
@@ -24,7 +23,6 @@ object Dim {
     val gapLg = 12.dp
     val landscapeConsoleMaxWidth = 620.dp
     val landscapeBarMaxWidth = 860.dp   // the plate's shoulders want the width; its middle is low
-    val landscapeSheetMaxWidth = 600.dp
     val landscapeBandMaxWidth = 760.dp
     val bottomGestureBand = 88.dp
     // Top band belongs to Android's transient-bars swipe — never gain/orbit.
@@ -32,33 +30,13 @@ object Dim {
     val sheetDismissDistance = 72.dp
     val chromeFlickVelocity = 920.dp // dp per second; converted at the gesture boundary
 
-    // A tall sheet narrows only at its top edge, like a page pinched into a
-    // binding. The border follows this geometry; there is no elevation/shadow.
-    val sheetCurlInset = 20.dp
-    val sheetCurlDepth = 14.dp
-    const val sheetCurlStartFraction = 0.72f
-    const val sheetCurlFullFraction = 0.94f
-
     const val consoleAlpha = 0.86f   // trace ghosts through the console
-    const val sheetAlpha = 0.94f
-    const val scrimAlpha = 0.40f
     const val chromeLuminanceCap = 0.60f // burn-in: chrome never exceeds ~60% of panel max
 }
 
 // The responsive chrome profile may deliberately differ from the current display
 // orientation when UI PLACEMENT is locked. Text itself is never rotated.
 val LocalChromeLandscape = staticCompositionLocalOf { false }
-
-/**
- * True when UI placement lock is on.
- *
- * Sheets need this because the two landscape modes want opposite motion. Locked, the
- * card is anchored to an edge and should slide in sideways from the transport bar the
- * finger is on. Unlocked, the console sits centred, so the card should rise from the
- * centre to match. Without this the sheet cannot tell the two apart and always animated
- * upward from the screen bottom.
- */
-val LocalUiPlacementLocked = staticCompositionLocalOf { false }
 
 // Device-upright quadrant while UI PLACEMENT is locked: key labels and glyphs
 // counter-rotate so they read from the edge the user is actually viewing from.

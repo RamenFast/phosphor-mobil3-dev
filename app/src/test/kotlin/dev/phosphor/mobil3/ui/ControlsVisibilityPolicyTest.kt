@@ -35,15 +35,15 @@ class ControlsVisibilityPolicyTest {
     }
 
     @Test fun theHideCountWaitsForTheLastFingerToLeaveTheBar() {
-        assertTrue(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = false, alwaysVisible = false))
-        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = true, alwaysVisible = false))
-        assertFalse(ControlsVisibilityPolicy.countsDown(shown = false, sheetOpen = false, fingerOnBar = false, alwaysVisible = false))
-        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = true, fingerOnBar = false, alwaysVisible = false))
-        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, sheetOpen = false, fingerOnBar = false, alwaysVisible = true))
+        assertTrue(ControlsVisibilityPolicy.countsDown(shown = true, roomOpen = false, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, roomOpen = false, fingerOnBar = true, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = false, roomOpen = false, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, roomOpen = true, fingerOnBar = false, alwaysVisible = false))
+        assertFalse(ControlsVisibilityPolicy.countsDown(shown = true, roomOpen = false, fingerOnBar = false, alwaysVisible = true))
         // The finger is a key of the timer, so the four seconds start again when it lifts.
         val screen = phase9Source("ui/PhosphorScreen.kt")
-        // A key's room standing open counts as a sheet does: the key that closes it is on the bar.
-        assertTrue("consoleShown, sheet != Sheet.NONE || keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible," in screen)
+        // A key's room standing open holds the count: the key that closes it is on the bar.
+        assertTrue("consoleShown, keyRoom != KeyRoom.NONE, barHeld, state.controlsAlwaysVisible," in screen)
         assertTrue("onBarHeld = { barHeld = it }," in screen)
         assertTrue(".barTouchWatch(onBarHeld)" in phase9Source("ui/Console.kt"))
         val watch = phase9Source("ui/Gestures.kt").substringAfter("fun Modifier.barTouchWatch(")
@@ -54,17 +54,17 @@ class ControlsVisibilityPolicyTest {
         assertFalse(".consume()" in watch)
     }
 
-    @Test fun sourceGatesBackTimeoutCancelledPullAndTapWithoutForcingOverSheets() {
+    @Test fun sourceGatesBackTimeoutCancelledPullAndTap() {
         val screen = phase9Source("ui/PhosphorScreen.kt")
         assertFalse("consoleVisible = false" in screen)
         assertFalse("consoleVisible = !consoleVisible" in screen)
         assertEquals(3, Regex("ControlsVisibilityPolicy.afterHide\\(state.controlsAlwaysVisible\\)").findAll(screen).count())
         assertTrue("ControlsVisibilityPolicy.afterTap(consoleVisible, state.controlsAlwaysVisible)" in screen)
-        assertTrue("LaunchedEffect(consoleShown, sheet, keyRoom, barHeld, state.controlsVisibilityRevision)" in screen)
+        assertTrue("LaunchedEffect(consoleShown, keyRoom, barHeld, state.controlsVisibilityRevision)" in screen)
         assertTrue("state.controlsAlwaysVisible, revision, state.controlsVisibilityRevision" in screen)
-        // Only the manual hides the bar now: the settings glass is a key's room, and the bar stands under it.
-        assertTrue("visible = consoleShown && sheet == Sheet.NONE," in screen)
-        assertTrue("sheet == Sheet.NONE && consoleShown && !state.controlsAlwaysVisible" in screen)
+        // Nothing hides the bar now: the settings glass is a key's room, and the bar stands under it.
+        assertTrue("visible = consoleShown," in screen)
+        assertTrue("BackHandler(enabled = consoleShown && !state.controlsAlwaysVisible)" in screen)
         val activity = phase9Source("MainActivity.kt")
         assertTrue("putBoolean(dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.KEY, on)" in activity)
         assertTrue("ControlsVisibilityPolicy.alwaysVisible(p.all)" in activity)
@@ -217,10 +217,7 @@ class ControlsVisibilityPolicyTest {
         assertTrue(chrome.contains(".windowInsetsPadding(chromeSafeDrawingInsets(18.dp, 18.dp))"))
         assertTrue(chrome.contains("StatusBand("))
         assertTrue(chrome.contains("Console("))
-        val sheets = chrome.substringAfter("// Layer 2: sheets")
-        assertTrue(sheets.contains("LocalChromeInsetQuadrant provides (chromeQuadrant + sheetQuadrant)"))
-        assertTrue(sheets.contains("Box(Modifier.uprightRotate(sheetQuadrant))"))
-        assertTrue(phase9Source("ui/Sheets.kt").contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))
+        assertTrue(phase9Source("ui/KeyRoomHost.kt").contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))
         val console = phase9Source("ui/Console.kt")
         assertTrue(console.contains("chromeSafeDrawingInsets(16.dp, 6.dp)"))
         assertTrue(console.contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))

@@ -1,178 +1,52 @@
 package dev.phosphor.mobil3.ui
 
 import android.view.Surface
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import dev.phosphor.mobil3.ZoomRange
-import kotlin.math.roundToInt
 
-enum class Sheet { NONE }
-
-private fun sheetCurlProgress(
-    fillFraction: Float,
-    style: RoomStyle,
-    reduced: Boolean,
-): Float {
-    val continuous = (
-        (fillFraction - Dim.sheetCurlStartFraction) /
-            (Dim.sheetCurlFullFraction - Dim.sheetCurlStartFraction)
-        ).coerceIn(0f, 1f)
-    if (reduced) return if (continuous >= 0.5f) 1f else 0f
-    return when (style.motion) {
-        MotionFeel.Cut -> if (continuous > 0f) 1f else 0f
-        MotionFeel.Detented -> (continuous * 4f).roundToInt() / 4f
-        MotionFeel.Springy -> continuous * continuous * (3f - 2f * continuous)
-        MotionFeel.Eased -> continuous
-    }
-}
-
-/**
- * A geometry-only page curl: tall sheets pinch inward at the top while their
- * lower corners retain the room's ordinary card shape. The clipped fill and
- * hairline share this exact path, so there is no shadow/elevation language.
- */
-private fun sheetCardShape(style: RoomStyle, curl: Float, density: androidx.compose.ui.unit.Density): Shape {
-    val roomRadius = with(density) { style.cornerRadius.toPx() }
-    val curlInset = with(density) { Dim.sheetCurlInset.toPx() }
-    val curlDepth = with(density) { Dim.sheetCurlDepth.toPx() }
-    return GenericShape { size, _ ->
-        val width = size.width
-        val height = size.height
-        val inset = (roomRadius + (curlInset - roomRadius) * curl)
-            .coerceAtMost(width * 0.24f)
-        val shoulder = (roomRadius + (curlDepth - roomRadius) * curl)
-            .coerceAtMost(height * 0.24f)
-        val bottomRadius = roomRadius.coerceAtMost(minOf(width, height) * 0.24f)
-
-        moveTo(0f, shoulder)
-        if (curl <= 0f) {
-            if (roomRadius > 0f) quadraticTo(0f, 0f, inset, 0f)
-            else lineTo(0f, 0f)
-        } else when (style.character) {
-            ChromeCharacter.Glass -> quadraticTo(0f, 0f, inset, 0f)
-            ChromeCharacter.Annotated -> {
-                lineTo(inset * 0.42f, shoulder)
-                lineTo(inset * 0.42f, shoulder * 0.48f)
-                lineTo(inset, shoulder * 0.48f)
-                lineTo(inset, 0f)
-            }
-            ChromeCharacter.Carved -> {
-                lineTo(inset * 0.32f, shoulder)
-                lineTo(inset, 0f)
-            }
-            ChromeCharacter.Engraved -> lineTo(inset, 0f)
-        }
-
-        lineTo(width - inset, 0f)
-        if (curl <= 0f) {
-            if (roomRadius > 0f) quadraticTo(width, 0f, width, shoulder)
-            else lineTo(width, 0f)
-        } else when (style.character) {
-            ChromeCharacter.Glass -> quadraticTo(width, 0f, width, shoulder)
-            ChromeCharacter.Annotated -> {
-                lineTo(width - inset, shoulder * 0.48f)
-                lineTo(width - inset * 0.42f, shoulder * 0.48f)
-                lineTo(width - inset * 0.42f, shoulder)
-                lineTo(width, shoulder)
-            }
-            ChromeCharacter.Carved -> {
-                lineTo(width - inset * 0.32f, shoulder)
-                lineTo(width, shoulder)
-            }
-            ChromeCharacter.Engraved -> lineTo(width, shoulder)
-        }
-
-        lineTo(width, height - bottomRadius)
-        if (bottomRadius > 0f) {
-            quadraticTo(width, height, width - bottomRadius, height)
-        } else lineTo(width, height)
-        lineTo(bottomRadius, height)
-        if (bottomRadius > 0f) {
-            quadraticTo(0f, height, 0f, height - bottomRadius)
-        } else lineTo(0f, height)
-        close()
-    }
-}
-
-// ── Sheet mechanics (shared): a safe-area floating card over the live scope;
-// fill-driven top curl; drag-down / scrim-tap / ✕ / Back to dismiss. ──
+// ── Pull-to-close, shared by the keys' rooms (ui/KeyRoomHost.kt): a drag down or Back. ──
 internal class SheetDismissState(private val scope: CoroutineScope) {
     data class Commitment(val edge: SheetEntry, val offsetPx: Float)
 
@@ -240,11 +114,11 @@ internal class SheetDismissState(private val scope: CoroutineScope) {
 }
 
 /**
- * Hands the finger's leftover downward pull from a sheet's scrolling body to the sheet.
+ * Hands the finger's leftover downward pull from a room's scrolling body to the room.
  *
  * Only the finger pulls. A fling's leftover is refused, so the body's decay stops at its
  * top edge, and the release is settled in [onPreFling], before the body can fling. While
- * a fling's leftover was taken here, the decay ran its whole 2-3 s carrying the sheet
+ * a fling's leftover was taken here, the decay ran its whole 2-3 s carrying the room
  * off-screen with the scrim still up, and the release was only settled after it.
  */
 internal class SheetPullConnection(
@@ -255,7 +129,7 @@ internal class SheetPullConnection(
         if (dismissal.committed != null) return Offset.Zero
         if (source != NestedScrollSource.UserInput) return Offset.Zero
         if (dismissal.rawPx <= 0f || available.y >= 0f) return Offset.Zero
-        // A reversal first pushes the displaced sheet home; only the remainder
+        // A reversal first pushes the displaced room home; only the remainder
         // scrolls content away from its top edge.
         val consumedY = available.y.coerceAtLeast(-dismissal.rawPx)
         dismissal.dragBy(consumedY)
@@ -278,203 +152,9 @@ internal class SheetPullConnection(
     override suspend fun onPreFling(available: Velocity): Velocity {
         if (dismissal.committed != null) return Velocity.Zero
         if (dismissal.rawPx <= 0f) return Velocity.Zero
-        // A displaced sheet takes the whole release, so nothing coasts under it.
+        // A displaced room takes the whole release, so nothing coasts under it.
         settle(available.y.coerceAtLeast(0f))
         return available
-    }
-}
-
-internal val LocalSheetEntryQuadrant = staticCompositionLocalOf { 0 }
-
-@Composable
-fun SheetHost(
-    p: Palette,
-    title: String,
-    reduced: Boolean,
-    onDismiss: () -> Unit,
-    glyph: SettingsGlyph? = null,
-    body: @Composable () -> Unit,
-) {
-    val style = LocalRoomStyle.current
-    val landscape = LocalChromeLandscape.current
-    val uiLocked = LocalUiPlacementLocked.current
-    val entry = SheetEntryPolicy.entry(landscape, uiLocked, LocalSheetEntryQuadrant.current)
-    val currentEntry by rememberUpdatedState(entry)
-    val slidesSideways = entry == SheetEntry.FROM_EDGE
-    val entrySign = if (entry == SheetEntry.FROM_TOP) -1 else 1
-    val sheetAlignment = when (entry) {
-        SheetEntry.FROM_EDGE -> AbsoluteAlignment.BottomRight
-        SheetEntry.FROM_TOP -> Alignment.TopCenter
-        SheetEntry.FROM_BOTTOM -> Alignment.BottomCenter
-    }
-    val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    var availableHeightPx by remember { mutableIntStateOf(0) }
-    var sheetHeightPx by remember { mutableIntStateOf(0) }
-    val fillFraction = if (availableHeightPx > 0) {
-        sheetHeightPx.toFloat() / availableHeightPx
-    } else 0f
-    val curl = sheetCurlProgress(fillFraction, style, reduced)
-    val sheetShape = remember(style, curl, density) {
-        sheetCardShape(style, curl, density)
-    }
-    // Keep the sheet composed until its close animation finishes.
-    val openState = remember { MutableTransitionState(false).apply { targetState = true } }
-    val dismissal = remember { SheetDismissState(scope) }
-    val commitDismiss: (Boolean) -> Unit = { fromDrag ->
-        if (openState.targetState && dismissal.commit(currentEntry, fromDrag)) {
-            openState.targetState = false
-        }
-    }
-    val dismiss = { commitDismiss(false) }
-    val exit = dismissal.committed?.edge ?: entry
-    val exitSign = if (exit == SheetEntry.FROM_TOP) -1 else 1
-    val dismissOffset = dismissal.animation
-    val dismissDistancePx = with(density) { Dim.sheetDismissDistance.toPx() }
-    val dismissFlickPx = with(density) { Dim.chromeFlickVelocity.toPx() }
-    val beginDismiss = { dismissal.begin() }
-    val dragDismissBy: (Float) -> Unit = { delta -> dismissal.dragBy(delta) }
-    val settleDismiss: (Float) -> Unit = { velocityY ->
-        dismissal.settle(velocityY, dismissDistancePx, dismissFlickPx, reduced, style) {
-            commitDismiss(true)
-        }
-    }
-    // A scroll child first consumes every ordinary scroll delta. Only the finger's
-    // unconsumed downward remainder at TOP reaches this parent, becoming the sheet pull.
-    val dismissNestedScroll = remember(style.motion, reduced, dismissDistancePx, dismissFlickPx) {
-        SheetPullConnection(dismissal) { velocityY -> settleDismiss(velocityY) }
-    }
-    LaunchedEffect(openState.targetState, openState.isIdle) {
-        if (!openState.targetState && openState.isIdle) onDismiss()
-    }
-    BackHandler { dismiss() }
-    // The scrim belongs to the sheet: it thins as the sheet is pulled away and leaves
-    // with the sheet's own exit, so the scope is never left dark behind a card that is gone.
-    val scrimExit by animateFloatAsState(
-        if (openState.targetState) 1f else 0f,
-        styleSpec(reduced, style, Motion.settle, Motion.accelerate),
-        label = "sheetScrim",
-    )
-    Box(
-        Modifier
-            .fillMaxSize()
-            .drawBehind {
-                val pulled = if (sheetHeightPx > 0) {
-                    (dismissal.offsetPx / sheetHeightPx).coerceIn(0f, 1f)
-                } else 0f
-                drawRect(
-                    Color.Black,
-                    alpha = Dim.scrimAlpha * (1f - pulled) * scrimExit,
-                )
-            }
-            .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(
-                    chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)
-                )
-                .padding(
-                    start = Dim.cardMarginH, end = Dim.cardMarginH,
-                    top = if (entry == SheetEntry.FROM_TOP) Dim.cardMarginBottom else 0.dp,
-                    bottom = if (entry == SheetEntry.FROM_TOP) 0.dp else Dim.cardMarginBottom,
-                )
-                .onSizeChanged { availableHeightPx = it.height },
-            contentAlignment = sheetAlignment,
-        ) {
-            AnimatedVisibility(
-                visibleState = openState,
-                enter = if (reduced) fadeIn() else if (slidesSideways)
-                // Edge-anchored: enter along the edge, not up the screen.
-                    slideInHorizontally(styleSpec(false, style, Motion.sheet, Motion.decelerate)) { it / 3 } +
-                        fadeIn(styleSpec(false, style, Motion.sheet))
-                else if (style.motion == MotionFeel.Springy)
-                // The one room that bounces (glass): a gentle spring settle.
-                    slideInVertically(
-                        spring(dampingRatio = 0.72f, stiffness = 380f,
-                            visibilityThreshold = IntOffset.VisibilityThreshold)
-                    ) { entrySign * (it / 3) } + fadeIn(styleSpec(false, style, Motion.sheet))
-                else
-                    slideInVertically(styleSpec(false, style, Motion.sheet, Motion.decelerate)) { entrySign * (it / 3) } +
-                        fadeIn(styleSpec(false, style, Motion.sheet)),
-                exit = if (reduced) fadeOut() else if (exit == SheetEntry.FROM_EDGE)
-                    slideOutHorizontally(styleSpec(false, style, Motion.settle, Motion.accelerate)) { it / 2 } +
-                        fadeOut(styleSpec(false, style, Motion.settle, Motion.accelerate))
-                else
-                    slideOutVertically(styleSpec(false, style, Motion.settle, Motion.accelerate)) { exitSign * (it / 2) } +
-                        fadeOut(styleSpec(false, style, Motion.settle, Motion.accelerate)),
-            ) {
-                Column(
-                    Modifier
-                        .offset {
-                            IntOffset(
-                                0,
-                                dismissal.offsetPx.roundToInt(),
-                            )
-                        }
-                        .then(
-                            // Centred landscape matches the console's own max width, so
-                            // the card reads as the same object growing out of the bar
-                            // rather than a differently-sized panel arriving beside it.
-                            if (slidesSideways) Modifier.widthIn(max = Dim.landscapeSheetMaxWidth)
-                                .fillMaxWidth()
-                            else if (landscape) Modifier.widthIn(max = Dim.landscapeConsoleMaxWidth)
-                                .fillMaxWidth()
-                            else Modifier.fillMaxWidth()
-                        )
-                        .onSizeChanged {
-                            sheetHeightPx = it.height
-                        }
-                        .stageChromeBounds(
-                            StageChromeBounds.Card.Sheet,
-                            !openState.isIdle || dismissOffset.isRunning,
-                        )
-                        .nestedScroll(dismissNestedScroll)
-                        .clip(sheetShape)
-                        .drawBehind { drawRect(p.surface.copy(alpha = Dim.sheetAlpha * style.panelAlphaScale)) }
-                        .border(Dim.hairline, p.lineStrong, sheetShape)
-                        .padding(Dim.sheetPad)
-                        // Swallow taps so only the surrounding scrim dismisses.
-                        .pointerInput(Unit) { detectTapGestures(onTap = {}) },
-                ) {
-                    // The head of a sheet pulls it away.
-                    val pull = Modifier
-                        .pointerInput(style.motion, reduced) {
-                            detectVerticalDragGestures(
-                                onDragStart = { beginDismiss() },
-                                onDragEnd = { settleDismiss(0f) },
-                                onDragCancel = { settleDismiss(0f) },
-                            ) { change, delta ->
-                                if (delta > 0f || dismissal.rawPx > 0f) {
-                                    change.consume()
-                                    dragDismissBy(delta)
-                                }
-                            }
-                        }
-                    Row(
-                        Modifier.fillMaxWidth().then(pull),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        // A sheet is one coherent pinned document: the header stays with
-                        // the body (a lone rotated title read as "messed up" — Ben).
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            glyph?.let {
-                                SettingsGlyphIcon(it, p, 15.dp)
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Mono(title, p.ink2, Type.data)
-                        }
-                        Mono(
-                            "✕", p.ink2, Type.dataXl,
-                            Modifier.clickable(onClick = dismiss).padding(horizontal = 6.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(Dim.gapLg))
-                    body()
-                }
-            }
-        }
     }
 }
 
@@ -852,7 +532,7 @@ internal fun SettingsRoom(
     }
 }
 
-// What the sheets may ask of the host (grows per act).
+// What the rooms may ask of the host.
 interface SheetActions {
     fun jumpToQueue(index: Int)
     fun setControlsAlwaysVisible(on: Boolean)
