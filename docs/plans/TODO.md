@@ -78,6 +78,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       the S25 on nine sample files, and Ben opened an Opus file in the app on 2026-12-13:
       "confirmed working". A bare `.ac3`, WMA, AU, TTA and WavPack still do not play.
       STEP-3-ESSENTIALS, "2026-12-08: Open with, and what the deck reads".
+- [ ] Share offers Phosphor for an audio file too. Ben, 2026-12-19: "it works when I click the
+      audio and open with phosphor but if I have an audio file and I click share phosphor doesn't
+      pop up". An idea, not built. The manifest asks only for "Open with" (`VIEW`), not for a
+      share (`SEND`).
 - [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
 - [x] In picture-in-picture the beam's light stays as it is. Ben, 2026-12-13: "That looks good
       how it is.. and it follows the color that's set it settings."
