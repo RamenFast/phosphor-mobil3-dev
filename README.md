@@ -1,26 +1,41 @@
-# phosphor-mobil3
+# phosphor-mobil3-dev
 
-Phosphor for Android is a CRT oscilloscope in your pocket. It brings the desktop [phosphor](https://github.com/RamenFast/phosphor) beam engine to a full-screen mobile instrument with local playback, Android playback capture, and microphone input.
+Phosphor for Android is a CRT oscilloscope in your pocket. It draws whatever the phone is playing as one moving line of light, with the same Rust beam engine as the desktop [phosphor](https://github.com/RamenFast/phosphor).
+
+This is where the 2.0 redesign is being built. **To install the app today, get [phosphor-mobil3](https://github.com/RamenFast/phosphor-mobil3/releases/latest).** To read or build the redesign, use the [`play-store`](https://github.com/RamenFast/phosphor-mobil3-dev/tree/play-store) branch.
 
 <p align="center">
-  <img src="docs/screenshots/scope.png" width="30%" alt="A song drawn as one pink line on a black screen">
-  <img src="docs/screenshots/settings-doors.png" width="30%" alt="Settings: twelve doors on a pane of glass, with the scope still drawing behind them">
-  <img src="docs/screenshots/source-room.png" width="30%" alt="Source: the microphone, everything playing on the phone, or local files">
+  <img src="docs/screenshots/scope.webp" width="30%" alt="A song drawn as one pink line of light down a black phone screen">
+  <img src="docs/screenshots/settings-doors.webp" width="30%" alt="Settings: twelve doors on a pane of glass, with the scope still drawing behind them">
+  <img src="docs/screenshots/source.webp" width="30%" alt="Source: a radio tower wired to the microphone, everything playing, or local files">
+</p>
+<p align="center">
+  <img src="docs/screenshots/face-and-light-sideways.webp" width="92%" alt="Face and light with the phone held sideways: six face keys, nine beam colours, a colour field and the cycle timer">
+</p>
+<p align="center">
+  <sub>The first two are the app running on a phone. The other two are drawn from the play-store branch by its own test suite. The glass takes the colour of the beam.</sub>
 </p>
 
 ## What it does
 
-- Draws sound with the shared Rust beam engine, edge to edge, in five faces: xy, xy45, wave, ring and spec.
-- Plays selected files or folders as a gapless local queue with Android media controls.
-- Opens an audio file sent from another app's "Open with" list and plays it like a picked one.
-- Reads WAV, FLAC, MP3, MP2, Ogg Vorbis, AAC, ALAC, AIFF and CAF. Opus, AMR, and AC-3 inside
-  MP4 or Matroska play through the phone's own decoder.
-- Converts audio from compatible Android apps into light after the user approves the system playback-capture prompt.
-- Uses the microphone as an optional live source after runtime permission is granted.
-- Supports portrait, landscape, multi-window, and picture-in-picture layouts.
-- Stores settings locally. It has no account, ads, usage tracking, or behavior tracking. See [PRIVACY.md](PRIVACY.md).
+- **The scope is the whole screen.** Five faces: xy, xy45, wave, ring and spec. A tap calls the bar, another sends it away, a drag or a pinch sets the size.
+- **SOURCE** is a radio tower with three wires: the microphone, everything playing on the phone, or your own files and folders.
+- **Everything playing** hears other apps after you approve Android's own capture prompt. Some apps refuse to be heard and arrive silent. Spotify does, today.
+- **Root capture**, on a rooted phone, takes 48 kHz stereo from any app. Its switch says what it needs before it checks anything.
+- **FACE & LIGHT** holds the face, the beam colour and a colour cycle, by timer or by track. The die picks for you, and skips the faces you ban.
+- **Settings are twelve doors**, from trace and zoom to camera and backup. Every room has an upright and a sideways layout.
+- **Local files play gapless**, with Android's media controls: WAV, FLAC, MP3, MP2, Ogg Vorbis, AAC, ALAC, AIFF and CAF. Opus, AMR and AC-3 inside MP4 or Matroska play through the phone's own decoder. "Open with" works too.
+- Portrait, landscape, multi-window and picture-in-picture.
 
-Some protected or DRM-heavy apps prohibit playback capture and arrive as silence. Phosphor reports that limitation rather than claiming universal capture.
+## The manual is inside
+
+<img src="docs/screenshots/help.webp" width="30%" align="right" alt="The HELP page: the bestiary, with the turtle and the skeleton drawn in small characters">
+
+HELP is a field guide drawn in the app's own marks: what each face does with left and right, what every key and gesture means, and the bestiary, four small beasts from a dead OS.
+
+It also says the privacy part plainly. No account, no ads, no tracking. The app has no network permission and makes no network requests. Local audio is processed in memory and is not recorded or uploaded. The full text is [PRIVACY.md](PRIVACY.md).
+
+<br clear="right">
 
 ## Android support
 
@@ -33,7 +48,9 @@ The API 29 floor is compile-tested and lint-clean. Final compatibility receipts 
 
 ## Install
 
-A release APK is valid only when it is attached to a release with checksums and signer evidence. Historical local APKs are not release candidates.
+There is no 2.0 APK yet. The one you can install is [phosphor-mobil3 1.0.7](https://github.com/RamenFast/phosphor-mobil3/releases/latest).
+
+When 2.0 comes, its APK is valid only when it is attached to a release with checksums and signer evidence. Historical local APKs are not release candidates.
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -44,11 +61,12 @@ Google Play publication is planned. Store enrollment, signing, declarations, lis
 
 ## Build
 
-The mobile JNI crate uses path dependencies from a sibling checkout of desktop phosphor.
+The mobile JNI crate uses path dependencies from a sibling checkout of desktop phosphor, at the commit named here.
 
 ```bash
 git clone https://github.com/RamenFast/phosphor.git
-git clone https://github.com/RamenFast/phosphor-mobil3.git
+git -C phosphor checkout 7729990
+git clone -b play-store https://github.com/RamenFast/phosphor-mobil3-dev.git phosphor-mobil3
 cd phosphor-mobil3
 scripts/bootstrap-android.sh
 source scripts/env.sh
