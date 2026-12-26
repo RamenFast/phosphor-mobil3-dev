@@ -16,7 +16,7 @@ This is where the 2.0 redesign is being built. **To install the app today, get [
   <img src="docs/screenshots/face-and-light-sideways.webp" width="92%" alt="Face and light with the phone held sideways: six face keys, nine beam colours, a colour field and the cycle timer">
 </p>
 <p align="center">
-  <sub>The swallow and the heart are the play-store app playing <i>Shchedryk</i>, a carol arranged to be looked at, on Android 16 in an emulator. The settings doors are from a phone. The other two are drawn by the branch's own test suite. The glass takes the colour of the beam.</sub>
+  <sub>The first four are the play-store app playing <i>Shchedryk</i>, a carol arranged to be looked at, on Android 16 in an emulator. The sideways one and the help page below are drawn by the branch's own test suite. The glass takes the colour of the beam.</sub>
 </p>
 
 ## What it does
