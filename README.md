@@ -5,7 +5,10 @@ Phosphor for Android is a CRT oscilloscope in your pocket. It draws whatever the
 This is where the 2.0 redesign is being built. **To install the app today, get [phosphor-mobil3](https://github.com/RamenFast/phosphor-mobil3/releases/latest).** To read or build the redesign, use the [`play-store`](https://github.com/RamenFast/phosphor-mobil3-dev/tree/play-store) branch.
 
 <p align="center">
-  <img src="docs/screenshots/scope.webp" width="30%" alt="A song drawn as one pink line of light down a black phone screen">
+  <img src="docs/screenshots/scope-sideways.webp" width="92%" alt="A swallow in flight, drawn by a song as one amber line of light, with the phone held sideways">
+</p>
+<p align="center">
+  <img src="docs/screenshots/scope.webp" width="30%" alt="A heart drawn by the same song, alone on a black phone screen">
   <img src="docs/screenshots/settings-doors.webp" width="30%" alt="Settings: twelve doors on a pane of glass, with the scope still drawing behind them">
   <img src="docs/screenshots/source.webp" width="30%" alt="Source: a radio tower wired to the microphone, everything playing, or local files">
 </p>
@@ -13,7 +16,7 @@ This is where the 2.0 redesign is being built. **To install the app today, get [
   <img src="docs/screenshots/face-and-light-sideways.webp" width="92%" alt="Face and light with the phone held sideways: six face keys, nine beam colours, a colour field and the cycle timer">
 </p>
 <p align="center">
-  <sub>The first two are the app running on a phone. The other two are drawn from the play-store branch by its own test suite. The glass takes the colour of the beam.</sub>
+  <sub>The swallow and the heart are the play-store app playing <i>Shchedryk</i>, a carol arranged to be looked at, on Android 16 in an emulator. The settings doors are from a phone. The other two are drawn by the branch's own test suite. The glass takes the colour of the beam.</sub>
 </p>
 
 ## What it does
