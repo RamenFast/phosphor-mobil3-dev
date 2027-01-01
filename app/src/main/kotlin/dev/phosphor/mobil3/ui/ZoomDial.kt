@@ -2,9 +2,7 @@ package dev.phosphor.mobil3.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -257,7 +255,7 @@ fun ZoomDial(
 
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val safe = WindowInsets.safeDrawing
+    val safe = panelSafeInsets()
     // The chrome's right edge can be the phone's top (camera) or bottom (system bar).
     val rightInset = ChromeInsetPolicy.rotatedInsets(
         listOf(

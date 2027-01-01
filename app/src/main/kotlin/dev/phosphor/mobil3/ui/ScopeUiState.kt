@@ -64,6 +64,8 @@ class ScopeUiState {
     var hudLine by mutableStateOf("")
     var bandMode by mutableIntStateOf(1)
     var fullscreen by mutableStateOf(true)
+    /** Split screen or a floating window, where Android may keep its bars over the app. */
+    var sharedScreen by mutableStateOf(false)
     var fixedBrightness by mutableStateOf(FixedBrightnessPolicy.DEFAULT_ON)
     var fixedBrightnessLevel by mutableFloatStateOf(FixedBrightnessPolicy.DEFAULT_LEVEL)
     var hdrBeam by mutableStateOf(HdrBeamPolicy.DEFAULT_ON)

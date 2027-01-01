@@ -251,6 +251,8 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
     var keyRoom by remember { mutableStateOf(KeyRoom.NONE) }
     var keyRoomClose by remember { mutableIntStateOf(0) }
     val barLink = remember { BarLink() }
+    // The bar comes and goes; the place in a long title stays.
+    val titleScroll = remember { TitleScroll() }
     var settingsPullActive by remember { mutableStateOf(false) }
     var rootHeightPx by remember { mutableIntStateOf(0) }
     var consoleHeightPx by remember { mutableIntStateOf(0) }
@@ -406,7 +408,9 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
         LocalUiUpright provides state.uprightQuadrant,
         LocalStageGeometry provides stageGeometry,
         LocalGlassCover provides glassCover,
+        LocalBarsHidden provides (state.fullscreen && !state.sharedScreen),
     ) {
+        KeepHearingInsets()
         Box(Modifier.fillMaxSize().onGloballyPositioned { stageGeometry.root = it }) {
             // Layer 0: the scope, full-bleed under everything. NEVER rotated by the
             // chrome container — the SurfaceView owns its own beam-rotation verb.
@@ -648,6 +652,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     onHeightChanged = { consoleHeightPx = it },
                     chromeMoving = transition.isRunning,
                     onBarHeld = { barHeld = it },
+                    titleScroll = titleScroll,
                     link = barLink,
                     tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
                     towerOpen = keyRoom == KeyRoom.SOURCE,

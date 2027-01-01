@@ -5,6 +5,7 @@ import android.view.RoundedCorner
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,6 +30,31 @@ internal data class CornerRadii(
 
 internal val LocalChromeInsetQuadrant = compositionLocalOf { 0 }
 
+/** Fullscreen with the whole screen to itself: the system bars are hidden and take no room. */
+internal val LocalBarsHidden = compositionLocalOf { false }
+
+/**
+ * What the chrome keeps clear of. In fullscreen that is the camera alone: on every return to the
+ * app Android reports its bars once and then slides them away, and chrome that followed them was
+ * pushed up and let down again each time.
+ */
+@Composable
+internal fun panelSafeInsets(): WindowInsets =
+    if (LocalBarsHidden.current) WindowInsets.displayCutout else WindowInsets.safeDrawing
+
+/**
+ * Keeps Compose listening to the system's insets for as long as the screen exists. Compose stops
+ * listening when nothing on screen reads them, and that is often here: the bar hides, and
+ * picture-in-picture shows only the scope. If Android is sliding its bars at that moment, Compose
+ * never hears the slide end, and ignores every later report (foundation-layout 1.11.4,
+ * `InsetsListener.runningAnimation`). The bar then came back standing on a stale height, with dead
+ * space under it. docs/dev/bar-after-app-switch.md
+ */
+@Composable
+internal fun KeepHearingInsets() {
+    WindowInsets.safeDrawing
+}
+
 // ── Chrome insets — system-safe plus all four physical panel corners. ──
 // Rotation moves the S25's physical corner arcs onto the left/right chrome edges;
 // only accounting for the portrait bottom pair clips cards in landscape.
@@ -41,7 +67,7 @@ fun chromeSafeDrawingInsets(
     val view = LocalView.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val safeDrawing = WindowInsets.safeDrawing
+    val safeDrawing = panelSafeInsets()
     var corners by remember(view) { mutableStateOf(view.cornerRadii()) }
     DisposableEffect(view) {
         val listener = View.OnLayoutChangeListener { changedView, _, _, _, _, _, _, _, _ ->

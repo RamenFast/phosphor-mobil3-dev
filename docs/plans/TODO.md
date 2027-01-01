@@ -116,6 +116,18 @@ data on the scope. Especially when picking microphone as an audio source."
       own past (`phosphor-dsp/src/modes/takens.rs`), so a lone voice makes loops and not a
       diagonal line. The phone ships five faces and not this one. Unread: why it was left out.
 
+## 3b. Ben's feedback, 2027-01-01
+
+- [x] "When swapping apps, it pushes the bar upwards and then there is dead space below it."
+      `docs/dev/bar-after-app-switch.md`.
+- [x] "The player icons lagging when skipping songs." Each of a player's reports started its own
+      thread to compress the same cover; `CaptureArtDesk` makes it once. Skipping with SETTINGS
+      open on the S25: frame time at the 99th percentile 38 ms before, 17 ms after, in a build
+      Android compiles ahead (`-Pphosphor.debuggable=false`).
+- [x] "I want the text to remember it's scroll position." `TitleScroll`.
+- [ ] The release has no Baseline Profile of its own, so the first minutes after an install draw
+      uncompiled. Measure a fresh release install before the store build.
+
 ## 3a. Next: Ben's feedback pass, 2026-12-13
 
 Ben's notes from his S25, in his order. Work paused the same day and picked up that afternoon.
@@ -128,12 +140,11 @@ Fixes:
       a right-only signal: "it could just be that I'm trippin". Read 2026-12-13: xy45 leans a
       left-only sound up and right; the common vectorscope puts it up and left (RTW, Sound On
       Sound). Ben: "if we're different then let's talk about implementation."
-- [ ] The bottom bar loses its place after an app switch. Ben: "it's a [bug] that sometimes pops
+- [x] The bottom bar loses its place after an app switch. Ben: "it's a [bug] that sometimes pops
       up when switching apps, like the swiping up to get the multitask, back, and home android
       controls. it like resets the position of the bottom". Two screenshots of 2026-12-11.
-      Not fixed yet. Ben caught it again on 2026-12-13, and the same steps don't always repeat
-      it; the logs and the hypotheses are in `docs/dev/bar-after-app-switch.md`. On trial since
-      2026-12-13 22:48: the bars are asked for and hidden again half a second after a return.
+      Caught on demand and fixed 2027-01-01: Compose stopped listening mid-slide and kept a stale
+      height. `docs/dev/bar-after-app-switch.md`.
 - [x] A flicker when OPEN FILE and OPEN FOLDER appear after LOCAL FILES DIRECT is picked in
       SOURCE. `3448080`, filmed on the S25 at 120 frames a second.
 - [ ] Sideways, the keys on the right sit too close to the right edge, and the media keys on the

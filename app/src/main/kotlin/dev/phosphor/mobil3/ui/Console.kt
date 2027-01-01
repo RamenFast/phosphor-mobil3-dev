@@ -1,7 +1,6 @@
 package dev.phosphor.mobil3.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -32,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import dev.phosphor.mobil3.AcceptanceTrace
+import dev.phosphor.mobil3.BarTripwire
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -214,6 +215,7 @@ internal fun Console(
     onHeightChanged: (Int) -> Unit,
     chromeMoving: Boolean = false,
     onBarHeld: (Boolean) -> Unit = {},
+    titleScroll: TitleScroll = remember { TitleScroll() },
     link: BarLink? = null,
     tvOpen: Boolean = false,
     towerOpen: Boolean = false,
@@ -225,6 +227,7 @@ internal fun Console(
     val capture = state.sourceLabel == "capture"
     val style = LocalRoomStyle.current
     val landscape = LocalChromeLandscape.current
+    val insetQuadrant = LocalChromeInsetQuadrant.current
     val bar = remember { BarState() }
     val plate = remember { PlateScratch() }
     val pxPerDp = LocalDensity.current.density
@@ -278,6 +281,7 @@ internal fun Console(
                     else Modifier.fillMaxWidth()
                 )
                 .stageChromeBounds(StageChromeBounds.Card.Console, chromeMoving)
+                .onGloballyPositioned { BarTripwire.seat(view, it, state.fullscreen, insetQuadrant) }
                 .barPlate(bar, clock, p, style.panelAlphaScale, plate) { roomUp }
                 // A finger anywhere on the plate holds the bar up.
                 .barTouchWatch(onBarHeld)
@@ -303,6 +307,13 @@ internal fun Console(
                     Haptics.light(view); onOpenPlayer()
                 }
                 if (opensPlayer) titleTap = openPlayer
+                val line = buildString {
+                    append(title)
+                    state.trackArtist?.let {
+                        if (it.isNotBlank() && it != "null") append("  —  $it")
+                    }
+                }
+                SideEffect { titleScroll.words(line) }
                 Row(
                     Modifier
                         .layoutId(BarSlot.Title)
@@ -320,23 +331,14 @@ internal fun Console(
                 ) {
                     Mono(
                         // While a finger scrubs, the line reads the time under it.
-                        scrubReadout ?: buildString {
-                            append(title)
-                            state.trackArtist?.let {
-                                if (it.isNotBlank() && it != "null") append("  —  $it")
-                            }
-                        },
+                        scrubReadout ?: line,
                         if (opensPlayer && titlePressed) p.liveAccent else p.ink, titleSize,
-                        // The marquee clips to its own box, which cut the glow square at
+                        // The scroll clips to its own box, which cut the glow square at
                         // the line's ends. The key gives the glow room on every side and
                         // lets the scrolling letters fade out at the two ends instead.
                         Modifier.weight(1f)
                             .then(if (opensPlayer) Modifier.haloRoom(TitleHalo) else Modifier)
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 2200,
-                                velocity = 24.dp,
-                            )
+                            .titleScroll(titleScroll, running = scrubReadout == null)
                             .then(if (opensPlayer) Modifier.padding(TitleHalo) else Modifier),
                         shadow = if (opensPlayer) Shadow(
                             p.liveAccent.copy(alpha = if (titlePressed) 0.9f else 0.55f),

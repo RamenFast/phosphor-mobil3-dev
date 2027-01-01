@@ -57,9 +57,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 
-// On the S25 the bars come back to this window within 30 ms of focus; this waits well past it.
-internal const val IMMERSIVE_SETTLE_MS = 500L
-
 // Compose chrome overlays the scope SurfaceView. The loaded deck owns transport through one
 // MediaController so the console, notification, and lock screen remain consistent.
 class MainActivity : ComponentActivity(), ScopeActions {
@@ -216,7 +213,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
                     val result = SettingsArchive.export(
                         sourcePackage = packageName,
                         sourceVersion = BuildConfig.VERSION_NAME,
-                        sourceDistribution = if (BuildConfig.DEBUG) "debug" else "release",
+                        sourceDistribution = BuildConfig.BUILD_TYPE,
                         exportedAt = java.time.Instant.now().toString(),
                         allPreferences = prefs().all,
                     )
@@ -389,6 +386,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
         applyScopeRotationPreference()
         // The scope starts immersive; an edge swipe can reveal system bars temporarily.
         applyImmersive()
+        readSharedScreen()
         setContent { PhosphorScreen(ui, this, reduced) }
         // Post after layout so picture-in-picture receives a valid source rectangle.
         window.decorView.post { updatePictureInPictureParams() }
@@ -423,6 +421,16 @@ class MainActivity : ComponentActivity(), ScopeActions {
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         ui.pip = isInPictureInPictureMode
+        readSharedScreen()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        readSharedScreen()
+    }
+
+    private fun readSharedScreen() {
+        ui.sharedScreen = isInMultiWindowMode && !isInPictureInPictureMode
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -559,7 +567,6 @@ class MainActivity : ComponentActivity(), ScopeActions {
         saveTuning()
         tick.removeCallbacks(uiTick)
         tick.removeCallbacks(diceLeg)
-        tick.removeCallbacks(settleImmersive)
         PhosphorNative.setRenderPaused(true)
         if (captureStatusReceiverRegistered) {
             unregisterReceiver(captureStatusReceiver)
@@ -1784,22 +1791,6 @@ class MainActivity : ComponentActivity(), ScopeActions {
             refreshRotationAuthority(force = true)
             applyImmersive()
             reassertSourceWake()
-            tick.removeCallbacks(settleImmersive)
-            tick.postDelayed(settleImmersive, IMMERSIVE_SETTLE_MS)
-        } else {
-            tick.removeCallbacks(settleImmersive)
-        }
-    }
-
-    // After an app switch the bars can stay drawn over the bottom keys while this window is told
-    // they are hidden, and a second hide() changes nothing. Once the switch has settled, asking
-    // for the bars and hiding them again takes them back from the system and hides them for real.
-    private val settleImmersive = Runnable {
-        if (ui.fullscreen && hasWindowFocus()) {
-            WindowInsetsControllerCompat(window, window.decorView).apply {
-                show(WindowInsetsCompat.Type.systemBars())
-                hide(WindowInsetsCompat.Type.systemBars())
-            }
         }
     }
 

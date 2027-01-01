@@ -1,13 +1,37 @@
 # The bottom bar after an app switch
 
-Status, 2026-12-13: not fixed. Read and logged, never reproduced on demand. This page hands the
-bug to a deeper look: what was measured, what is only inferred, and the one capture that would
-decide it.
+Status, 2027-01-01: caught, made to happen on demand, and fixed. What follows the next section is
+the record of the hunt as it stood on 2026-12-13; its three hypotheses were all beside the cause.
 
-On trial since 2026-12-13 22:48, at Ben's ask: half a second after focus returns, the app asks for
-the bars and hides them again (`settleImmersive` in `MainActivity`, pinned by
-`ImmersiveSettleTest`). It answers hypotheses 1 and 3 below. Unproven until Ben has switched apps
-with it for a while; if the bar is cut again with it installed, the catch decides what is left.
+## The cause
+
+Compose listens to the system's insets only while something on screen reads them
+(`WindowInsetsHolder`, foundation-layout 1.11.4). In this app nothing does while the bar is hidden
+or picture-in-picture shows only the scope. When the last reader leaves while Android is sliding
+its bars, the listener is taken away before the slide's end is reported, `runningAnimation` stays
+true, and every later report is ignored. The bar comes back standing on whatever height the slide
+had reached: dead space under it, up to the navigation bar's 135 px.
+
+Every return to the app starts such a slide, and the bar hides 4 s after the last touch. The bug
+needed the two to land within the same third of a second, which is why it looked random. The trial
+of 2026-12-13 (`settleImmersive`) started a second slide half a second later and made it likelier.
+
+Measured on the S25, 2027-01-01, with the holder's fields logged every 16 ms: tap, Home, back by
+the icon 3.6 s later. At 10:30:11.322 the last reader left at 111 px; at 10:30:13.542 the bar was
+up again on 111 px while the platform reported 0. Returns timed between 3.33 s and 3.6 s after Home
+left the listener stuck nearly every time.
+
+## The fix
+
+- `KeepHearingInsets` reads the insets for as long as the screen exists, so the listener stays.
+- In fullscreen the chrome keeps clear of the camera only (`panelSafeInsets`), so it no longer
+  steps up and down with Android's bars on each return. In split screen it follows them as before.
+- `settleImmersive` is gone.
+
+`BarKeepsItsSeatTest` holds the cut slide with and without the fix. On the S25, the same eight
+timed returns put the bar on its seat eight times. Debug builds carry `BarTripwire`: one line in
+`files/bar-tripwire.txt` whenever the bar rests off its seat, or rests in fullscreen with Android's
+bars over it. An empty file after weeks of use is the last proof.
 
 ## What Ben sees
 
