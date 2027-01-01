@@ -19,6 +19,8 @@ import android.media.session.PlaybackState as PlatformPlaybackState
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
 import android.os.ResultReceiver
 import android.os.SystemClock
 import android.provider.DocumentsContract
@@ -75,6 +77,15 @@ class PlaybackService : MediaSessionService() {
     private var captureTrackKey: String? = null
     private var captureArtwork: ByteArray? = null
     private var captureArtGeneration = 0
+    private val captureArtThread = HandlerThread("capture-art", Process.THREAD_PRIORITY_BACKGROUND)
+    private val captureArtHandler by lazy { Handler(captureArtThread.looper) }
+    private val captureArt = CaptureArtDesk<PlatformMediaController, Bitmap>(
+        later = { work -> captureArtHandler.postDelayed(work, CaptureArtDesk.QUIET_MS) },
+        read = ::decodeArtworkUri,
+        same = Bitmap::sameAs,
+        press = ::compressArtwork,
+        deliver = { ask, bytes -> main.post { acceptCaptureArtwork(ask, bytes) } },
+    )
     private val taskRevision = BackgroundLifecycle.policy.revision
     private val captureOwner = CaptureOwnerToken()
     private val priorShutdown = retirement.pending
@@ -223,6 +234,7 @@ class PlaybackService : MediaSessionService() {
         // (settings/prefs untouched). Covers force-stop exits that skip onDestroy.
         // Prune only on the serial deck worker after it knows which staged file to retain.
         main = Handler(mainLooper)
+        captureArtThread.start()
         owner = this
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         platformSessionManager = getSystemService(MEDIA_SESSION_SERVICE) as MediaSessionManager
@@ -630,7 +642,7 @@ class PlaybackService : MediaSessionService() {
             captureArtwork,
         )
         if (bitmap != null || artUri != null) {
-            resolveCaptureArtwork(controller, nextTrackKey, bitmap, artUri)
+            captureArt.ask(CaptureArtDesk.Ask(controller, nextTrackKey, ++captureArtGeneration, bitmap, artUri))
         }
     }
 
@@ -659,29 +671,13 @@ class PlaybackService : MediaSessionService() {
         })
     }
 
-    /** Resolve either platform Bitmap or ART_URI off-main, then publish compressed bytes. */
-    private fun resolveCaptureArtwork(
-        owner: PlatformMediaController,
-        trackKey: String,
-        bitmap: Bitmap?,
-        artUri: String?,
-    ) {
-        val generation = ++captureArtGeneration
-        Thread({
-            val decoded = bitmap ?: artUri?.let(::decodeArtworkUri)
-            val bytes = decoded?.let(::compressArtwork)
-            main.post {
-                if (
-                    captureActive &&
-                    externalCaptureController === owner &&
-                    captureTrackKey == trackKey &&
-                    captureArtGeneration == generation
-                ) {
-                    captureArtwork = bytes?.takeIf { it.isNotEmpty() }
-                    capturePlayer.setArtwork(captureArtwork)
-                }
-            }
-        }, "capture-art").start()
+    private fun acceptCaptureArtwork(ask: CaptureArtDesk.Ask<PlatformMediaController, Bitmap>, bytes: ByteArray?) {
+        if (!captureActive || externalCaptureController !== ask.owner) return
+        if (captureTrackKey != ask.trackKey || captureArtGeneration != ask.generation) return
+        val art = bytes?.takeIf { it.isNotEmpty() }
+        if (art === captureArtwork) return
+        captureArtwork = art
+        capturePlayer.setArtwork(art)
     }
 
     private fun decodeArtworkUri(value: String): Bitmap? = runCatching {
@@ -1321,6 +1317,7 @@ class PlaybackService : MediaSessionService() {
         beginShutdown(stopReaders = false)
         destroying = true
         sourceWake.destroy()
+        captureArtThread.quitSafely()
         if (owner === this) owner = null
         unregisterReceiver(noisyReceiver)
         focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
