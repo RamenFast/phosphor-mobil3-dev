@@ -160,7 +160,8 @@ class SheetEntryPolicyTest {
             "val dismiss = { commitDismiss(false) }",
             "dismissal.settle(velocityY, dismissDistancePx, dismissFlickPx, reduced, style)",
             "commitDismiss(true)",
-            "SheetPullConnection(dismissal) { velocityY -> settleDismiss(velocityY) }",
+            "SheetPullConnection(dismissal, flickFromPx = dismissDistancePx / 2f) { velocityY -> settleDismiss(velocityY) }",
+            "pull.fingerDown()",
             "if (!openState.targetState && openState.isIdle) onDismiss()",
             "BackHandler { dismiss() }",
             "dismissal.dragBy(delta)",
@@ -206,6 +207,45 @@ class SheetEntryPolicyTest {
             assertEquals(Offset.Zero, pull.onPostScroll(Offset.Zero, Offset(0f, 10f), finger))
             assertEquals(Velocity.Zero, runBlocking { pull.onPreFling(release) })
             assertEquals(listOf(2500f), settled)
+        } finally { scope.cancel() }
+    }
+
+    // Ben, 2027-01-01, on the READOUT page: "there doesn't seem to be a separation between scrolling to
+    // the top and then pulling down to close".
+    @Test
+    fun scrollingBackToTheTopNeverPullsTheRoomAwayAndASecondPullDoes() {
+        val dispatcher = QueuedDispatcher()
+        val scope = CoroutineScope(Job() + dispatcher)
+        try {
+            var at = 10_000L
+            val state = SheetDismissState(scope)
+            val settled = mutableListOf<Float>()
+            val pull = SheetPullConnection(state, flickFromPx = 36f, now = { at }) { settled += it }
+            val finger = NestedScrollSource.UserInput
+
+            // One finger scrolls the body to its top and keeps pulling: the room stands.
+            pull.fingerDown()
+            assertEquals(Offset.Zero, pull.onPostScroll(Offset(0f, 200f), Offset(0f, 5f), finger))
+            assertEquals(Offset.Zero, pull.onPostScroll(Offset.Zero, Offset(0f, 300f), finger))
+            assertEquals(Velocity.Zero, runBlocking { pull.onPreFling(Velocity(0f, 9000f)) })
+            // Its fling runs on, and the next flick of the same reading lands before the body has rested.
+            at += 500
+            pull.onPostScroll(Offset(0f, 40f), Offset.Zero, NestedScrollSource.SideEffect)
+            at += 399
+            pull.fingerDown()
+            assertEquals(Offset.Zero, pull.onPostScroll(Offset.Zero, Offset(0f, 300f), finger))
+            assertEquals(0f, state.rawPx)
+            assertTrue(settled.isEmpty())
+
+            // The body has rested at its top: now the pull is the room's.
+            at += 1
+            pull.fingerDown()
+            assertEquals(Offset(0f, 30f), pull.onPostScroll(Offset.Zero, Offset(0f, 30f), finger))
+            runBlocking { pull.onPreFling(Velocity(0f, 9000f)) } // a flick too short to mean it
+            assertEquals(listOf(0f), settled)
+            assertEquals(Offset(0f, 10f), pull.onPostScroll(Offset.Zero, Offset(0f, 10f), finger))
+            runBlocking { pull.onPreFling(Velocity(0f, 9000f)) }
+            assertEquals(listOf(0f, 9000f), settled)
         } finally { scope.cancel() }
     }
 

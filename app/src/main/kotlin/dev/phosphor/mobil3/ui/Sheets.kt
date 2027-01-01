@@ -120,11 +120,27 @@ internal class SheetDismissState(private val scope: CoroutineScope) {
  * top edge, and the release is settled in [onPreFling], before the body can fling. While
  * a fling's leftover was taken here, the decay ran its whole 2-3 s carrying the room
  * off-screen with the scrim still up, and the release was only settled after it.
+ *
+ * Reading back up to the top and sending the room away are two pulls, never one (Ben, 2027-01-01:
+ * "very trigger happy to just shut the whole settings page"). A finger that has scrolled the body
+ * ends at the top edge, and so does one that lands within [REST_MS] of the body's last movement.
+ * A body that cannot scroll has nothing to tell apart, and its room comes away at once.
  */
 internal class SheetPullConnection(
     private val dismissal: SheetDismissState,
+    /** A flick sends the room away only once the finger has carried it this far. */
+    private val flickFromPx: Float = 0f,
+    private val now: () -> Long = { System.nanoTime() / 1_000_000L },
     private val settle: (velocityY: Float) -> Unit,
 ) : NestedScrollConnection {
+    private var scrolledAt: Long? = null
+    private var mayPull = true
+
+    /** A finger landed on the room, before its body hears of it. */
+    fun fingerDown() {
+        mayPull = scrolledAt?.let { now() - it >= REST_MS } ?: true
+    }
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (dismissal.committed != null) return Offset.Zero
         if (source != NestedScrollSource.UserInput) return Offset.Zero
@@ -142,8 +158,12 @@ internal class SheetPullConnection(
         source: NestedScrollSource,
     ): Offset {
         if (dismissal.committed != null) return Offset.Zero
+        if (consumed.y != 0f) {
+            scrolledAt = now()
+            if (source == NestedScrollSource.UserInput) mayPull = false
+        }
         // The body gets first refusal, and a fling cannot start or feed a dismissal.
-        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        if (source != NestedScrollSource.UserInput || available.y <= 0f || !mayPull) return Offset.Zero
         if (dismissal.rawPx == 0f) dismissal.begin()
         dismissal.dragBy(available.y)
         return Offset(0f, available.y)
@@ -153,8 +173,12 @@ internal class SheetPullConnection(
         if (dismissal.committed != null) return Velocity.Zero
         if (dismissal.rawPx <= 0f) return Velocity.Zero
         // A displaced room takes the whole release, so nothing coasts under it.
-        settle(available.y.coerceAtLeast(0f))
+        settle(if (dismissal.rawPx >= flickFromPx) available.y.coerceAtLeast(0f) else 0f)
         return available
+    }
+
+    companion object {
+        const val REST_MS = 400L
     }
 }
 

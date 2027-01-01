@@ -55,6 +55,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
@@ -238,7 +241,7 @@ internal fun KeyRoomHost(
     }
     // The body scrolls first; only the finger's leftover downward pull moves the pane.
     val pull = remember(style.motion, reduced, dismissDistancePx, dismissFlickPx) {
-        SheetPullConnection(dismissal) { velocityY -> settleDismiss(velocityY) }
+        SheetPullConnection(dismissal, flickFromPx = dismissDistancePx / 2f) { velocityY -> settleDismiss(velocityY) }
     }
     LaunchedEffect(openState.targetState, openState.isIdle) {
         if (!openState.targetState && openState.isIdle) onDismiss()
@@ -343,6 +346,13 @@ internal fun KeyRoomHost(
                         .requiredWidth(width.dp)
                         .heightIn(max = height.dp)
                         .nestedScroll(pull)
+                        // Heard on the way down to the body, so a pull is judged before it begins.
+                        .pointerInput(pull) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                pull.fingerDown()
+                            }
+                        }
                         // Swallow taps, so only the glass around the pane closes it.
                         .pointerInput(Unit) { detectTapGestures(onTap = {}) },
                 ) {

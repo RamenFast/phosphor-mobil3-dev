@@ -149,11 +149,12 @@ internal object BarLayout {
 
     /**
      * The bar stands on the glass's bottom edge (Ben, 2027-01-01: "floating on nothing rather than
-     * being on the bottom of the screen"). [SEAT] is the plate under its keys there, and [PAST] how
-     * far it is drawn on beyond the edge, so its foot and the burn-in walk never show.
+     * being on the bottom of the screen"; then "please still show the edge/frame, just please ensure
+     * there is not a gap there"). [SEAT] is the plate under its keys there. [FOOT_CUT] is the cut of its
+     * two low corners: the phone's round ones would eat square ones, and the frame with them.
      */
     const val SEAT = 5f
-    const val PAST = 5f
+    const val FOOT_CUT = 16f
 
     // Sideways: two shoulders for the keys and a low middle for the title and the wire. The middle
     // is filled from the foot of one slope to the foot of the other, as the upright strip fills its
@@ -220,11 +221,18 @@ internal object BarLayout {
         /** How wide the time's key is now, and how wide at its smallest. Nothing: no such key. */
         time: Float = 0f,
         timeBrief: Float = time,
-        /** How much further down than its own height the plate is drawn. */
-        foot: Float = 0f,
     ): BarPlan =
-        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip, time, timeBrief, foot)
-        else upright(widthDp, prev, play, next, strip, time, timeBrief, foot)
+        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip, time, timeBrief)
+        else upright(widthDp, prev, play, next, strip, time, timeBrief)
+
+    /** [outline] with its foot at [foot] instead of the plate's own height: the last four points ride on it. */
+    fun stood(outline: FloatArray, foot: Float): FloatArray = outline.copyOf().also {
+        val n = it.size
+        it[n - 7] = foot - FOOT_CUT
+        it[n - 5] = foot
+        it[n - 3] = foot
+        it[n - 1] = foot - FOOT_CUT
+    }
 
     /** The time's key at the head of a line [room] wide: as asked, or its small self, or none. */
     private fun timeWidth(room: Float, asked: Float, brief: Float): Float = when {
@@ -235,7 +243,7 @@ internal object BarLayout {
     }
 
     private fun sideways(
-        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float, foot: Float,
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
     ): BarPlan {
         val h = SIDE_H
         val base = h + SEAT
@@ -268,7 +276,8 @@ internal object BarLayout {
             height = base,
             outline = floatArrayOf(
                 0f, SIDE_CUT, SIDE_CUT, 0f, a, 0f, b, low, w - b, low, w - a, 0f,
-                w - SIDE_CUT, 0f, w, SIDE_CUT, w, base + foot, 0f, base + foot,
+                w - SIDE_CUT, 0f, w, SIDE_CUT,
+                w, base - FOOT_CUT, w - FOOT_CUT, base, FOOT_CUT, base, 0f, base - FOOT_CUT,
             ),
             topCount = 8,
             drawn = drawn,
@@ -289,7 +298,7 @@ internal object BarLayout {
     }
 
     private fun upright(
-        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float, foot: Float,
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
     ): BarPlan {
         // Narrower than any phone this was drawn for: the row squeezes rather than spills.
         val k = min(1f, w / UP_MIN_W)
@@ -335,7 +344,10 @@ internal object BarLayout {
             profile = BarProfile.Upright,
             width = w,
             height = h,
-            outline = floatArrayOf(0f, UP_CUT, UP_CUT, 0f, w - UP_CUT, 0f, w, UP_CUT, w, h + foot, 0f, h + foot),
+            outline = floatArrayOf(
+                0f, UP_CUT, UP_CUT, 0f, w - UP_CUT, 0f, w, UP_CUT,
+                w, h - FOOT_CUT, w - FOOT_CUT, h, FOOT_CUT, h, 0f, h - FOOT_CUT,
+            ),
             topCount = 4,
             drawn = drawn,
             touched = touched,

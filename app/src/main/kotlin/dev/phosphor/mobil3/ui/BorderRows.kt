@@ -36,7 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 // A border's row in SETTINGS (Ben, 2027-01-01: "Probably able to set color as well? Little color
-// box?"). On, auto or off, and at the end of its name a box in the border's own colour. A tap on
+// box?"). On, auto or off, and at the end of that lane a box in the border's own colour. A tap on
 // the box opens the picker under it. While a finger picks, the glass clears and the border is up.
 
 internal fun rgbColor(rgb: Int): Color = Color(0xFF000000.toInt() or rgb)
@@ -56,16 +56,22 @@ internal fun BorderChoice(
     var open by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
     Column(Modifier.glassRow().padding(top = 4.dp)) {
-        Row(Modifier.fillMaxWidth().height(BOX_TOUCH), verticalAlignment = Alignment.CenterVertically) {
-            Mono(label, p.ink, glassSp(GlassType.NAME), Modifier.weight(1f))
+        Mono(label, p.ink, glassSp(GlassType.NAME))
+        // The box stands in the values' own lane, at its right end and as tall as they are, so the row
+        // is as tall as any other choice (Ben, 2027-01-01: "the color box could be in the same lane").
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ChipRows(Modifier.weight(1f)) {
+                listOf("on", "auto", "off").forEachIndexed { i, word ->
+                    GlassChip(word, selected = i == mode, p = p) { onMode(i) }
+                }
+            }
             Box(
                 Modifier
-                    .size(BOX_TOUCH)
+                    .size(BOX_W, BOX_H)
                     .clickable(interactionSource = touch, indication = null, role = Role.Button) { open = !open }
                     .semantics { contentDescription = "$label, its color" }
                     .drawBehind {
                         val side = BOX.toPx()
-                        // The box stands at the row's right end, as the switches do.
                         val at = Offset(size.width - side, (size.height - side) / 2f)
                         drawRect(rgbColor(rgb), at, Size(side, side))
                         drawRect(
@@ -74,11 +80,6 @@ internal fun BorderChoice(
                         )
                     },
             )
-        }
-        ChipRows(Modifier.fillMaxWidth()) {
-            listOf("on", "auto", "off").forEachIndexed { i, word ->
-                GlassChip(word, selected = i == mode, p = p) { onMode(i) }
-            }
         }
         if (open) BorderPicker(label, rgb, onColor, onPicking)
         if (open && rgb != plain) GlassKey("back to gray", p) { onColor(plain, true) }
@@ -141,5 +142,6 @@ private fun BorderPicker(label: String, rgb: Int, onColor: (Int, Boolean) -> Uni
     )
 }
 
-private val BOX = 24.dp
-private val BOX_TOUCH = 44.dp
+private val BOX = 30.dp
+private val BOX_W = 44.dp
+private val BOX_H = 38.dp

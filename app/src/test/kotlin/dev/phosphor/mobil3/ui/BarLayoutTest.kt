@@ -224,23 +224,35 @@ class BarLayoutTest {
         )
     }
 
-    // Ben, 2027-01-01: "floating on nothing rather than being on the bottom of the screen".
-    @Test fun thePlateIsDrawnPastTheGlassAndNothingElseMovesForIt() {
-        for (profile in BarProfile.entries) {
-            val w = if (profile == BarProfile.Upright) 336f else 700f
-            val bare = BarLayout.plan(profile, w, true, true, true, true)
-            val stood = BarLayout.plan(profile, w, true, true, true, true, foot = BarLayout.PAST)
-            val last = stood.outline.size - 1
-            assertEquals(bare.height, stood.height)
-            assertEquals(stood.height + BarLayout.PAST, stood.outline[last])
-            assertEquals(stood.height + BarLayout.PAST, stood.outline[last - 2])
-            // The bevel along its foot lies wholly past the edge, two pixels of burn-in walk included.
-            assertTrue(stood.inner[last] - 2f / 2.8f > stood.height, "$profile ${stood.inner[last]}")
-            assertEquals(bare.key(BarSeat.Play)!!.y, stood.key(BarSeat.Play)!!.y)
-            assertEquals(bare.topLength, stood.topLength)
+    // Ben, 2027-01-01: "floating on nothing rather than being on the bottom of the screen", then
+    // "please still show the edge/frame, just please ensure there is not a gap there".
+    @Test fun theFramesFootIsOnTheGlasssEdgeWhereverTheBarHasWalked() {
+        for (p in plans()) for (walked in -2..2) {
+            val edge = p.height - walked / 2.8125f
+            val o = BarLayout.stood(p.outline, edge)
+            val inner = BarLayout.inset(o, BarLayout.BEVEL)
+            val ys = o.filterIndexed { i, _ -> i % 2 == 1 }
+            assertEquals(edge, ys.max(), name(p))
+            assertEquals(2, ys.count { it == edge })
+            // The whole bevel along the foot is on the glass.
+            assertEquals(edge - BarLayout.BEVEL, inner.filterIndexed { i, _ -> i % 2 == 1 }.max(), 0.001f)
+            // Nothing above the two low corners moves.
+            assertContentEquals(p.outline.copyOf(o.size - 8), o.copyOf(o.size - 8))
         }
+        assertContentEquals(plans().first().outline, BarLayout.stood(plans().first().outline, plans().first().height))
+    }
+
+    // An S25's glass is rounded by 102 px at 450 dpi, and the plate stands 12 dp in from each side.
+    @Test fun thePhonesRoundCornerLeavesTheFramesLowCornersWhole() {
+        val r = 102f / 2.8125f
+        val half = (12f + BarLayout.FOOT_CUT) / 2f // the middle of the cut, in from both edges
+        assertTrue(kotlin.math.hypot(r - half, r - half) < r - 1f, "the cut itself")
+        // Where the cut meets the glass's edge the curve takes less than a third of the bevel.
+        val x = r - (12f + BarLayout.FOOT_CUT)
+        assertTrue(r - kotlin.math.sqrt(r * r - x * x) < BarLayout.BEVEL / 3f)
         val console = phase8Source("ui/Console.kt")
         assertFalse("bottom = Dim.cardMarginBottom" in console)
+        assertTrue("belowPx = { underBar - walk.value.y }" in console)
     }
 
     @Test fun theStonesStandOnOneFloorInsideTheirKeys() {
@@ -268,7 +280,7 @@ class BarLayoutTest {
                 assertTrue(moved >= BarLayout.BEVEL - 0.001f && moved < BarLayout.BEVEL * 3f, "${name(p)} mitre $i = $moved")
             }
             // Straight edges move in by exactly the bevel: the bottom edge is the plainest witness.
-            assertEquals(p.height - BarLayout.BEVEL, p.inner[2 * (n - 1) + 1], 0.001f)
+            assertEquals(p.height - BarLayout.BEVEL, p.inner[2 * (n - 2) + 1], 0.001f)
             assertTrue(p.topLength > p.width - 2f * BarLayout.UP_CUT)
             assertEquals(p.outline[0], p.topX(0f), 0.001f)
             assertEquals(p.outline[1], p.topY(0f), 0.001f)

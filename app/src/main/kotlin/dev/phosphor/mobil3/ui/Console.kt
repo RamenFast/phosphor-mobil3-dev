@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,11 +72,20 @@ internal object BurnIn {
 
 @Composable
 fun Modifier.burnInWalk(reduced: Boolean): Modifier {
-    if (reduced) return this
+    val step = rememberBurnInStep(reduced)
+    return if (reduced) this else this.offset { step.value }
+}
+
+@Composable
+internal fun rememberBurnInStep(reduced: Boolean): State<IntOffset> {
     // The walk moves a pixel every few seconds, so it is asked once a second and never once a
     // frame; and it is read where the chrome is placed, so a step moves the chrome without
     // building it again.
-    val step = produceState(BurnIn.at(0)) {
+    return produceState(if (reduced) IntOffset.Zero else BurnIn.at(0), reduced) {
+        if (reduced) {
+            value = IntOffset.Zero
+            return@produceState
+        }
         var seconds = 0
         while (true) {
             kotlinx.coroutines.delay(1000)
@@ -83,7 +93,6 @@ fun Modifier.burnInWalk(reduced: Boolean): Modifier {
             value = BurnIn.at(seconds)
         }
     }
-    return this.offset { step.value }
 }
 
 // ── Status band — read-only, mono, flanking the punch-hole. Never a tap target. ──
@@ -272,6 +281,9 @@ internal fun Console(
     val barInsets = chromeSafeDrawingInsets(
         Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
     )
+    // The bar takes the burn-in walk, and the foot of its frame does not: it stays on the edge.
+    val walk = rememberBurnInStep(reduced)
+    val underBar = barInsets.getBottom(LocalDensity.current)
     Box(
         Modifier
             .fillMaxWidth()
@@ -280,7 +292,7 @@ internal fun Console(
             .onSizeChanged { onHeightChanged(it.height) }
             .windowInsetsPadding(barInsets)
             .padding(horizontal = Dim.cardMarginH)
-            .burnInWalk(reduced),
+            .offset { walk.value },
         contentAlignment = Alignment.BottomCenter,
     ) {
         BarPlate(
@@ -293,7 +305,7 @@ internal fun Console(
                 )
                 .stageChromeBounds(StageChromeBounds.Card.Console, chromeMoving)
                 .onGloballyPositioned { BarTripwire.seat(view, it, state.fullscreen, insetQuadrant) }
-                .barPlate(bar, clock, p, style.panelAlphaScale, plate) { roomUp }
+                .barPlate(bar, clock, p, style.panelAlphaScale, plate, belowPx = { underBar - walk.value.y }) { roomUp }
                 // A finger anywhere on the plate holds the bar up.
                 .barTouchWatch(onBarHeld)
                 // The play bar owns this deliberate upward reveal. Stage drags remain
@@ -301,7 +313,6 @@ internal fun Console(
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),
             timeWidth = { timeW.value },
             timeBrief = TrackTime.width(state.durationMs, open = false),
-            belowPx = barInsets.getBottom(LocalDensity.current),
         ) {
             var titleTap: (() -> Unit)? = null
             val timeTap = {

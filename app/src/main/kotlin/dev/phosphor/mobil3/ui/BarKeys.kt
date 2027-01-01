@@ -75,7 +75,6 @@ internal class BarState {
     private var planLandscape = false
     private var planFlags = -1
     private var planTime = 0f
-    private var planFoot = 0f
     private var planTimeBrief = 0f
 
     /** The three transport stones, by seat. */
@@ -97,17 +96,16 @@ internal class BarState {
 
     fun planFor(
         landscape: Boolean, widthDp: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean,
-        time: Float = 0f, timeBrief: Float = time, foot: Float = 0f,
+        time: Float = 0f, timeBrief: Float = time,
     ): BarPlan {
         val flags = (if (prev) 1 else 0) or (if (play) 2 else 0) or (if (next) 4 else 0) or (if (strip) 8 else 0)
         val have = plan
         if (have != null && have.width == widthDp && planLandscape == landscape && planFlags == flags &&
-            planTime == time && planTimeBrief == timeBrief && planFoot == foot
+            planTime == time && planTimeBrief == timeBrief
         ) return have
         val made = BarLayout.plan(
-            BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip, time, timeBrief, foot,
+            BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip, time, timeBrief,
         )
-        planFoot = foot
         planTime = time
         planTimeBrief = timeBrief
         planLandscape = landscape
@@ -190,8 +188,6 @@ internal fun BarPlate(
     /** The time's key, as wide as it stands this frame. Read as the plate is laid out. */
     timeWidth: () -> Float = { 0f },
     timeBrief: Float = 0f,
-    /** What lies between the plate and the bottom of the glass, in px: Android's own bars, or nothing. */
-    belowPx: Int = 0,
     content: @Composable () -> Unit,
 ) {
     Layout(content, modifier) { measurables, constraints ->
@@ -203,7 +199,6 @@ internal fun BarPlate(
             strip = has(BarSlot.Title) || has(BarSlot.Lane),
             time = if (has(BarSlot.Time)) timeWidth() else 0f,
             timeBrief = if (has(BarSlot.Time)) timeBrief else 0f,
-            foot = belowPx / density + BarLayout.PAST,
         )
         val boxes = arrayOfNulls<BarBox>(measurables.size)
         val placeables = measurables.mapIndexed { i, measurable ->
@@ -233,6 +228,9 @@ internal class PlateScratch {
     val piece = Path()
     var forPlan: BarPlan? = null
     var forDp = 0f
+    var forFoot = Float.NaN
+    var corners = FloatArray(0)
+    var innerCorners = FloatArray(0)
 }
 
 private object PlateInk {
@@ -247,10 +245,12 @@ internal fun Modifier.barPlate(
     p: Palette,
     alphaScale: Float,
     scratch: PlateScratch,
+    /** How far under the plate's own box the glass ends, in px. The frame's foot is drawn there, to the pixel. */
+    belowPx: () -> Int = { 0 },
     roomUp: () -> Float = { 0f },
 ): Modifier = drawBehind {
     val plan = bar.plan ?: return@drawBehind
-    drawPlate(plan, bar, clock.read(), p, alphaScale, scratch, roomUp())
+    drawPlate(plan, bar, clock.read(), p, alphaScale, scratch, (size.height + belowPx()) / density, roomUp())
 }
 
 private fun Path.polygon(points: FloatArray, count: Int, d: Float, close: Boolean) {
@@ -263,13 +263,17 @@ private fun Path.polygon(points: FloatArray, count: Int, d: Float, close: Boolea
 }
 
 private fun DrawScope.drawPlate(
-    plan: BarPlan, bar: BarState, t: Float, p: Palette, alphaScale: Float, s: PlateScratch, roomUp: Float,
+    plan: BarPlan, bar: BarState, t: Float, p: Palette, alphaScale: Float, s: PlateScratch, foot: Float, roomUp: Float,
 ) {
     val d = 1.dp.toPx()
-    val o = plan.outline
-    val inn = plan.inner
+    if (s.forPlan !== plan || s.forFoot != foot) {
+        s.corners = BarLayout.stood(plan.outline, foot)
+        s.innerCorners = BarLayout.inset(s.corners, BarLayout.BEVEL)
+    }
+    val o = s.corners
+    val inn = s.innerCorners
     val n = o.size / 2
-    if (s.forPlan !== plan || s.forDp != d) {
+    if (s.forPlan !== plan || s.forDp != d || s.forFoot != foot) {
         s.outline.rewind()
         s.outline.polygon(o, n, d, close = true)
         s.inner.rewind()
@@ -278,12 +282,13 @@ private fun DrawScope.drawPlate(
         s.top.polygon(o, plan.topCount, d, close = false)
         s.forPlan = plan
         s.forDp = d
+        s.forFoot = foot
     }
     val beam = p.liveAccent
     val ink = p.ink
     val env = bar.signal.env
     val lit = bar.signal.lit
-    val h = o[2 * n - 1] * d
+    val h = foot * d
     val w = plan.width * d
     val alpha = (Dim.consoleAlpha * alphaScale).coerceIn(0f, 1f)
     val hair = Stroke(d)
