@@ -22,7 +22,15 @@ internal object TitleWalk {
     const val REST_S = 1.2f
     /** A bar that comes back gives the eye this long to find its place before the line moves on. */
     const val RETURN_REST_S = 0.6f
-    const val DP_PER_S = 24f
+    /** Ben, 2027-01-01, on 24: "could you make it scroll maybe just .25x faster all throughout?" */
+    const val DP_PER_S = 30f
+
+    /**
+     * The empty glass between one lap's tail and the next one's head, as a part of the place. It
+     * was a third (Ben, 2027-01-01: "there doesn't need to be that much deadspace at the end
+     * when it wraps back around, maybe about half of that").
+     */
+    const val WRAP_GAP = 1f / 6f
     /** One frame never counts for more than this, so a stall does not jump the words. */
     const val MAX_STEP_S = 0.1f
 
@@ -98,8 +106,7 @@ internal fun Modifier.titleScroll(scroll: TitleScroll, running: Boolean): Modifi
             if (!moves || long <= place) {
                 drawContent()
             } else {
-                // The next lap's head follows a third of the line behind this one's tail.
-                val lap = long + place / 3f
+                val lap = long + place * TitleWalk.WRAP_GAP
                 val at = TitleWalk.offset(scroll.shownS, lap / density) * density
                 val content = this
                 translate(-at) { content.drawContent() }

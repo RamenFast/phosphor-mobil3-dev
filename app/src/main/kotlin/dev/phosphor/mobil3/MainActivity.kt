@@ -1084,6 +1084,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("cycle_per_track", ui.cyclePerTrack)
             putBoolean("cycle_on", ui.cycleOn)
             putBoolean("double_tap_playback", ui.doubleTapPlayback)
+            putBoolean("track_time", ui.trackTime)
+            putBoolean("track_time_open", ui.trackTimeOpen)
             putBoolean(dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.KEY, ui.controlsAlwaysVisible)
             putBoolean(PictureInPicturePolicy.KEY, ui.pipAutoEnter)
             putBoolean("scope_rotation_locked", scopeRotationLockState)
@@ -1117,6 +1119,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
         val p = prefs()
         ui.lingerBackground = BackgroundLifecyclePolicy.linger(p.all)
         ui.doubleTapPlayback = p.getBoolean("double_tap_playback", true)
+        ui.trackTime = p.getBoolean("track_time", true)
+        ui.trackTimeOpen = p.getBoolean("track_time_open", false)
         ui.controlsAlwaysVisible = dev.phosphor.mobil3.ui.ControlsVisibilityPolicy.alwaysVisible(p.all)
         ui.pipAutoEnter = PictureInPicturePolicy.autoEnter(p.all)
         updatePictureInPictureParams()
@@ -1252,6 +1256,16 @@ class MainActivity : ComponentActivity(), ScopeActions {
     override fun setDoubleTapPlayback(on: Boolean) {
         ui.doubleTapPlayback = on
         prefs().edit { putBoolean("double_tap_playback", on) }
+    }
+
+    override fun setTrackTime(on: Boolean) {
+        ui.trackTime = on
+        prefs().edit { putBoolean("track_time", on) }
+    }
+
+    override fun setTrackTimeOpen(on: Boolean) {
+        ui.trackTimeOpen = on
+        prefs().edit { putBoolean("track_time_open", on) }
     }
 
     override fun setControlsAlwaysVisible(on: Boolean) {

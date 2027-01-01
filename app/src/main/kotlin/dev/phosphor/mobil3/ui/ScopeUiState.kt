@@ -75,6 +75,9 @@ class ScopeUiState {
     var hdrHeadroom by mutableFloatStateOf(1f)
     var lingerBackground by mutableStateOf(false)
     var doubleTapPlayback by mutableStateOf(true)
+    /** The song's place on the bar, and whether its key stands open to the length too. */
+    var trackTime by mutableStateOf(true)
+    var trackTimeOpen by mutableStateOf(false)
     var pipAutoEnter by mutableStateOf(dev.phosphor.mobil3.PictureInPicturePolicy.DEFAULT)
     private var keepControls by mutableStateOf(ControlsVisibilityPolicy.DEFAULT)
     var controlsVisibilityRevision by mutableLongStateOf(0L)

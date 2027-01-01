@@ -360,6 +360,10 @@ internal fun SettingsRoom(
             GlassSwitch("AUTO PiP", active = state.pipAutoEnter, p = p) { actions.setPipAutoEnter(!state.pipAutoEnter) }
             GlassKey("ENTER PiP", p) { actions.enterPictureInPicture() }
         }
+        val trackTime: @Composable () -> Unit = {
+            GlassSwitch("TRACK TIME", active = state.trackTime, p = p) { actions.setTrackTime(!state.trackTime) }
+            GlassNote("Where the song is, left of its name on the bar. Tap it there to open or shut the length.", p)
+        }
         val doubleTap: @Composable () -> Unit = {
             GlassSwitch("DOUBLE TAP PLAYBACK", active = state.doubleTapPlayback, p = p) {
                 actions.setDoubleTapPlayback(!state.doubleTapPlayback)
@@ -512,7 +516,7 @@ internal fun SettingsRoom(
             SettingsDoor.BRIGHT -> listOf(bright, hdr)
             SettingsDoor.READOUT -> listOf(gridMarks, hudBand)
             SettingsDoor.SCREEN -> listOf(screen, screenNote)
-            SettingsDoor.CONTROLS -> listOf(alwaysVisible, doubleTap)
+            SettingsDoor.CONTROLS -> listOf(alwaysVisible, trackTime, doubleTap)
             SettingsDoor.AWAY -> listOf(pip, linger)
             SettingsDoor.RATE -> listOf(frameRate, beamRate)
             SettingsDoor.LOOK -> listOf(lookRoom, lookLight)
@@ -538,6 +542,7 @@ interface SheetActions {
     fun setPipAutoEnter(on: Boolean)
     fun enterPictureInPicture()
     fun setDoubleTapPlayback(on: Boolean)
+    fun setTrackTime(on: Boolean)
     fun setFullscreen(on: Boolean)
     fun setFixedBrightness(on: Boolean)
     fun setFixedBrightnessLevel(level: Float)

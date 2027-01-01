@@ -1,12 +1,16 @@
 package dev.phosphor.mobil3.ui
 
+import android.graphics.Rect
 import android.os.Build
 import android.view.RoundedCorner
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -26,6 +30,18 @@ internal data class CornerRadii(
     val topRight: Int = 0,
     val bottomLeft: Int = 0,
     val bottomRight: Int = 0,
+)
+
+/** Which edge of the chrome a thing stands at, and how far in from that edge it reaches. */
+internal class ChromeBand(val atTop: Boolean, val depth: Dp)
+
+/** Where the camera is cut out of the window, one box for each physical side: left, top, right, bottom. */
+internal data class CutoutShape(
+    val boxes: List<Rect> = emptyList(),
+    /** What a curved side takes along its whole length. */
+    val curved: List<Int> = listOf(0, 0, 0, 0),
+    val width: Int = 0,
+    val height: Int = 0,
 )
 
 internal val LocalChromeInsetQuadrant = compositionLocalOf { 0 }
@@ -58,23 +74,41 @@ internal fun KeepHearingInsets() {
 // ── Chrome insets — system-safe plus all four physical panel corners. ──
 // Rotation moves the S25's physical corner arcs onto the left/right chrome edges;
 // only accounting for the portrait bottom pair clips cards in landscape.
+// Something that stands only along the chrome's top or bottom names that [band]. Android clears
+// the camera with a strip as long as the whole side; a band the camera's hole never reaches
+// gives that strip back (Ben, 2027-01-01: "in landscape, in fullscreen, there is deadspace up
+// by the notification area").
 @Composable
-fun chromeSafeDrawingInsets(
+internal fun chromeSafeDrawingInsets(
     horizontalPadding: Dp,
     verticalPadding: Dp,
     appliedQuadrant: Int = LocalChromeInsetQuadrant.current,
+    band: ChromeBand? = null,
 ): WindowInsets {
     val view = LocalView.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val safeDrawing = panelSafeInsets()
     var corners by remember(view) { mutableStateOf(view.cornerRadii()) }
+    var cutout by remember(view) { mutableStateOf(view.cutoutShape()) }
     DisposableEffect(view) {
         val listener = View.OnLayoutChangeListener { changedView, _, _, _, _, _, _, _, _ ->
             corners = changedView.cornerRadii()
+            cutout = changedView.cutoutShape()
         }
         view.addOnLayoutChangeListener(listener)
         onDispose { view.removeOnLayoutChangeListener(listener) }
+    }
+    val safeDrawing = if (band == null) panelSafeInsets() else {
+        val whole = WindowInsets.displayCutout
+        val met = ChromeInsetPolicy.cutoutMet(
+            listOf(
+                whole.getLeft(density, layoutDirection), whole.getTop(density),
+                whole.getRight(density, layoutDirection), whole.getBottom(density),
+            ),
+            cutout, appliedQuadrant, band.atTop, with(density) { band.depth.toPx() },
+        )
+        val camera = WindowInsets(left = met[0], top = met[1], right = met[2], bottom = met[3])
+        if (LocalBarsHidden.current) camera else WindowInsets.systemBars.union(WindowInsets.ime).union(camera)
     }
     val insets = ChromeInsetPolicy.safeInsets(
         physicalSafe = listOf(
@@ -93,6 +127,28 @@ internal object ChromeInsetPolicy {
     // Physical L/T/R/B into the local CCW frame, shared with the explicit popout path.
     fun rotatedInsets(physical: List<Int>, quadrant: Int): List<Int> =
         List(4) { physical[Math.floorMod(it - quadrant, 4)] }
+
+    /**
+     * The camera's insets for something within [bandPx] of the chrome's top or bottom edge. At the
+     * band's two ends a hole that lies outside the band takes nothing but the side's own curve.
+     * A side whose hole is not known keeps its whole strip.
+     */
+    fun cutoutMet(whole: List<Int>, shape: CutoutShape, quadrant: Int, atTop: Boolean, bandPx: Float): List<Int> {
+        val edge = Math.floorMod((if (atTop) 1 else 3) - quadrant, 4)
+        return List(4) { side ->
+            val box = shape.boxes.getOrNull(side)
+            if (side % 2 == edge % 2 || box == null || box.width() <= 0 || box.height() <= 0) whole[side]
+            else {
+                val away = when (edge) {
+                    0 -> box.left
+                    1 -> box.top
+                    2 -> shape.width - box.right
+                    else -> shape.height - box.bottom
+                }
+                if (away >= bandPx) minOf(whole[side], shape.curved[side]) else whole[side]
+            }
+        }
+    }
 
     fun safeInsets(
         physicalSafe: List<Int>,
@@ -156,6 +212,16 @@ internal object ChromeInsetPolicy {
 private fun View.cornerRadii(): CornerRadii {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return CornerRadii()
     return cornerRadiiApi31()
+}
+
+private fun View.cutoutShape(): CutoutShape {
+    val cutout = rootWindowInsets?.displayCutout ?: return CutoutShape()
+    val curved = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) listOf(0, 0, 0, 0)
+    else cutout.waterfallInsets.let { listOf(it.left, it.top, it.right, it.bottom) }
+    return CutoutShape(
+        listOf(cutout.boundingRectLeft, cutout.boundingRectTop, cutout.boundingRectRight, cutout.boundingRectBottom),
+        curved, rootView.width, rootView.height,
+    )
 }
 
 @RequiresApi(Build.VERSION_CODES.S)

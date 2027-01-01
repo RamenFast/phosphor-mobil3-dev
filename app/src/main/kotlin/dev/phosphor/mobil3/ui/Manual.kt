@@ -211,6 +211,7 @@ internal fun manualRows(
     rows += PageFold
     row { ManualHead("TOUCHING THE SCOPE", pen) }
     row { TapEntry("TAP", "calls the bar, and sends it away.", pen) }
+    row { DoorEntry(SettingsDoor.CONTROLS, "TRACK TIME", "on the bar, left of the name. Tap it for the length too. Hold the wire for the exact place.", pen) }
     row { DoorEntry(SettingsDoor.CONTROLS, "DOUBLE TAP", "plays and pauses, while DOUBLE TAP PLAYBACK is on.", pen) }
     row {
         DoorEntry(

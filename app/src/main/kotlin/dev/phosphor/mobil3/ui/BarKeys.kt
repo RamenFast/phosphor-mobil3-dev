@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -48,7 +49,7 @@ import kotlin.math.sin
 //    and the door keys' pictures from GlassStone and DoorKeyArt. Everything that moves is
 //    drawn from the bar's clock inside draw lambdas, so a frame recomposes nothing. ──
 
-internal enum class BarSlot { Prev, Play, Next, Tv, Tower, Faders, Title, Lane }
+internal enum class BarSlot { Prev, Play, Next, Tv, Tower, Faders, Title, Time, Lane }
 
 /**
  * Where the screen finds the bar that is up, so a key's room can draw on its clock and its
@@ -73,6 +74,8 @@ internal class BarState {
         private set
     private var planLandscape = false
     private var planFlags = -1
+    private var planTime = 0f
+    private var planTimeBrief = 0f
 
     /** The three transport stones, by seat. */
     val touches = arrayOf(
@@ -85,16 +88,26 @@ internal class BarState {
     val doorPressAt = FloatArray(BarSeat.entries.size) { BarMotion.NEVER }
     val doorHeld = BooleanArray(BarSeat.entries.size)
     var titlePressAt = BarMotion.NEVER
+    var timePressAt = BarMotion.NEVER
 
     private val pulseFrom = FloatArray(PULSES)
     private val pulseBorn = FloatArray(PULSES) { BarMotion.NEVER }
     private var pulseNext = 0
 
-    fun planFor(landscape: Boolean, widthDp: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean): BarPlan {
+    fun planFor(
+        landscape: Boolean, widthDp: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean,
+        time: Float = 0f, timeBrief: Float = time,
+    ): BarPlan {
         val flags = (if (prev) 1 else 0) or (if (play) 2 else 0) or (if (next) 4 else 0) or (if (strip) 8 else 0)
         val have = plan
-        if (have != null && have.width == widthDp && planLandscape == landscape && planFlags == flags) return have
-        val made = BarLayout.plan(BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip)
+        if (have != null && have.width == widthDp && planLandscape == landscape && planFlags == flags &&
+            planTime == time && planTimeBrief == timeBrief
+        ) return have
+        val made = BarLayout.plan(
+            BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip, time, timeBrief,
+        )
+        planTime = time
+        planTimeBrief = timeBrief
         planLandscape = landscape
         planFlags = flags
         plan = made
@@ -129,6 +142,7 @@ internal fun BarPlan.slot(slot: BarSlot): BarBox? = when (slot) {
     BarSlot.Tower -> touch(BarSeat.Tower)
     BarSlot.Faders -> touch(BarSeat.Faders)
     BarSlot.Title -> title
+    BarSlot.Time -> time
     BarSlot.Lane -> strip
 }
 
@@ -171,6 +185,9 @@ internal fun BarPlate(
     bar: BarState,
     landscape: Boolean,
     modifier: Modifier = Modifier,
+    /** The time's key, as wide as it stands this frame. Read as the plate is laid out. */
+    timeWidth: () -> Float = { 0f },
+    timeBrief: Float = 0f,
     content: @Composable () -> Unit,
 ) {
     Layout(content, modifier) { measurables, constraints ->
@@ -180,6 +197,8 @@ internal fun BarPlate(
             landscape, widthPx / density,
             prev = has(BarSlot.Prev), play = has(BarSlot.Play), next = has(BarSlot.Next),
             strip = has(BarSlot.Title) || has(BarSlot.Lane),
+            time = if (has(BarSlot.Time)) timeWidth() else 0f,
+            timeBrief = if (has(BarSlot.Time)) timeBrief else 0f,
         )
         val boxes = arrayOfNulls<BarBox>(measurables.size)
         val placeables = measurables.mapIndexed { i, measurable ->
@@ -610,6 +629,57 @@ internal fun Modifier.seekWire(
     val reach = 9.3f * d
     drawCircle(Brush.radialGradient(listOf(beam.copy(alpha = 0.29f), beam.copy(alpha = 0f)), at, reach), reach, at)
     drawCircle(beam, 2.3f * d, at)
+}
+
+// ── The time's key: where the song stands, on gold glass so it is not taken for the title's
+//    key beside it. Small it says 1:23; a tap opens it to 1:23 / 3:45, and another shuts it
+//    (Ben, 2027-01-01: "smaller or larger info ... "1:23" shown in that little square"). ──
+
+internal object TrackTime {
+    /** JetBrains Mono: every sign is six tenths of its size wide. */
+    const val CHAR_W = BarLayout.TITLE_SP * 0.6f
+    const val PAD = 6f
+    private const val BETWEEN = " / "
+
+    /** 1:23, and 1:02:03 from an hour on. */
+    fun brief(ms: Long): String {
+        val s = ms.coerceAtLeast(0L) / 1000
+        return if (s < 3600) String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
+        else String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+    }
+
+    /** 1:23.456, for a finger on the wire. */
+    fun exact(ms: Long): String =
+        brief(ms) + String.format(Locale.ROOT, ".%03d", ms.coerceAtLeast(0L) % 1000)
+
+    /** The place, as wide as the track's length, so nothing on the line moves as it counts. */
+    fun here(positionMs: Long, durationMs: Long): String =
+        brief(positionMs).padStart(brief(durationMs).length)
+
+    fun whole(durationMs: Long): String = BETWEEN + brief(durationMs)
+
+    fun width(durationMs: Long, open: Boolean): Float {
+        val n = brief(durationMs).length
+        return 2f * PAD + CHAR_W * if (open) 2 * n + BETWEEN.length else n
+    }
+}
+
+internal fun Modifier.timePlate(p: Palette, bar: BarState, clock: BarClock): Modifier = drawBehind {
+    val f = BarMotion.flash(clock.read(), bar.timePressAt)
+    val d = 1.dp.toPx()
+    val w = size.width
+    val h = size.height
+    drawRect(PlateInk.GOLD.copy(alpha = 0.16f + 0.4f * f))
+    val light = Color.White.copy(alpha = 0.16f)
+    val shade = Color.Black.copy(alpha = 0.5f)
+    drawRect(light, Offset(d, d), Size(w - 2f * d, 1.2f * d))
+    drawRect(light, Offset(d, d), Size(1.2f * d, h - 2f * d))
+    drawRect(shade, Offset(d, h - 2.2f * d), Size(w - 2f * d, 1.2f * d))
+    drawRect(shade, Offset(w - 2.2f * d, d), Size(1.2f * d, h - 2f * d))
+    drawRect(
+        lerp(PlateInk.GOLD, p.ink, 0.3f).copy(alpha = 0.8f),
+        Offset(0.5f * d, 0.5f * d), Size(w - d, h - d), style = Stroke(d),
+    )
 }
 
 // ── The title, when it is a key: its plate grows from nothing at the left into a real

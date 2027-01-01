@@ -94,6 +94,8 @@ object SettingsArchive {
         "hdr_boost" to floatRange(1f, 8f),
         "linger_background" to Spec(Kind.BOOLEAN),
         "double_tap_playback" to Spec(Kind.BOOLEAN),
+        "track_time" to Spec(Kind.BOOLEAN),
+        "track_time_open" to Spec(Kind.BOOLEAN),
         "controls_always_visible" to Spec(Kind.BOOLEAN),
         "pip_auto_enter" to Spec(Kind.BOOLEAN),
         "view_lock" to Spec(Kind.BOOLEAN),

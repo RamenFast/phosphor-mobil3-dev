@@ -210,6 +210,8 @@ class ControlsVisibilityPolicyTest {
     }
 
     @Test fun sourceOnlyEveryChromeInsetCallerReceivesItsActualFrameAndPhysicalEdges() {
+        // The bar and the room that stands on it ask for one and the same band.
+        val barBand = "Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),"
         val screen = phase9Source("ui/PhosphorScreen.kt")
         assertTrue(screen.contains("CompositionLocalProvider(LocalChromeInsetQuadrant provides chromeQuadrant) {"))
         val chrome = screen.substringAfter("CompositionLocalProvider(LocalChromeInsetQuadrant provides chromeQuadrant) {")
@@ -217,10 +219,10 @@ class ControlsVisibilityPolicyTest {
         assertTrue(chrome.contains(".windowInsetsPadding(chromeSafeDrawingInsets(18.dp, 18.dp))"))
         assertTrue(chrome.contains("StatusBand("))
         assertTrue(chrome.contains("Console("))
-        assertTrue(phase9Source("ui/KeyRoomHost.kt").contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))
+        assertTrue(phase9Source("ui/KeyRoomHost.kt").contains(barBand))
         val console = phase9Source("ui/Console.kt")
-        assertTrue(console.contains("chromeSafeDrawingInsets(16.dp, 6.dp)"))
-        assertTrue(console.contains("chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)"))
+        assertTrue(console.contains("chromeSafeDrawingInsets(16.dp, 6.dp, band = ChromeBand(atTop = true, Dim.statusReach))"))
+        assertTrue(console.contains(barBand))
         val insets = phase9Source("ui/Insets.kt")
         assertTrue(insets.contains("LocalChromeInsetQuadrant = compositionLocalOf { 0 }"))
         assertTrue(insets.contains("appliedQuadrant: Int = LocalChromeInsetQuadrant.current"))

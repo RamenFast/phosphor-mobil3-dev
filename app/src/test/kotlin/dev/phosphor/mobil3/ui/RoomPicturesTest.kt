@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.view.SurfaceView
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyDescendant
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -74,6 +76,32 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     fun playing() {
         show(benState().playingFromAnotherApp())
         picture("playing")
+    }
+
+    @Test
+    fun playingWithTheTimeOpen() {
+        show(benState().playingFromAnotherApp())
+        key("1:23 of 4:01")
+        picture("playing-time-open")
+    }
+
+    @Test
+    fun aFingerOnTheWire() {
+        org.junit.Assume.assumeTrue(hold == "upright")
+        show(benState().playingFromAnotherApp())
+        compose.onRoot().performTouchInput {
+            down(Offset(500f, 2114f))
+            moveTo(Offset(620f, 2114f))
+            moveTo(Offset(700f, 2114f))
+        }
+        settle(400)
+        picture("finger-on-the-wire")
+    }
+
+    @Test
+    fun playingWithoutTheTime() {
+        show(benState().playingFromAnotherApp().apply { trackTime = false })
+        picture("playing-no-time")
     }
 
     @Test
@@ -383,6 +411,8 @@ internal class StillActions(
     override fun setPipAutoEnter(on: Boolean) { state.pipAutoEnter = on }
     override fun enterPictureInPicture() {}
     override fun setDoubleTapPlayback(on: Boolean) { state.doubleTapPlayback = on }
+    override fun setTrackTime(on: Boolean) { state.trackTime = on }
+    override fun setTrackTimeOpen(on: Boolean) { state.trackTimeOpen = on }
     override fun openCaptureMetadataSettings() {}
     override fun openLink(url: String) {}
     override fun markBestiaryFound() { state.bestiaryFound = true }

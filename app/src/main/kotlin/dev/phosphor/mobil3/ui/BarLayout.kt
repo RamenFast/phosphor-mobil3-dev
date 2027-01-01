@@ -38,6 +38,8 @@ internal class BarPlan(
     val strip: BarBox?,
     /** Where the title is drawn inside the strip. */
     val title: BarBox?,
+    /** The time's own key, on the title's line and left of it. Null when it is off or has no room. */
+    val time: BarBox?,
     val wireX0: Float,
     val wireX1: Float,
     val wireY: Float,
@@ -72,6 +74,13 @@ internal class BarPlan(
         val s = strip ?: return false
         val t = title ?: return false
         return yInStrip < t.bottom + BarLayout.TITLE_SKIRT - s.y
+    }
+
+    /** A tap on the strip, both ways from its top-left corner: is it on the time's key? */
+    fun stripTapIsTime(xInStrip: Float, yInStrip: Float): Boolean {
+        val s = strip ?: return false
+        val k = time ?: return false
+        return stripTapIsTitle(yInStrip) && s.x + xInStrip < k.right + BarLayout.TIME_GAP / 2f
     }
 
     /** The seat under a finger, or null. */
@@ -131,16 +140,36 @@ internal object BarLayout {
     const val STRIP_TOUCH = 44f
     const val STRIP_INSET = 14f
 
+    /** The glass between the time's key and the title. */
+    const val TIME_GAP = 6f
+
+    /** The time's key never leaves the title less than this. */
+    const val TITLE_MIN_W = 96f
+
     /** Half the seek thumb: how far SliderGeometry's track starts inside its lane. */
     const val LANE_INSET = SliderGeometry.THUMB_DP / 2f
 
-    // Sideways: two shoulders for the keys and a low middle for the title and the wire.
+    // Sideways: two shoulders for the keys and a low middle for the title and the wire. The middle
+    // is filled from the foot of one slope to the foot of the other, as the upright strip fills its
+    // plate (Ben, 2027-01-01: "the box ... doesn't really extend to the edges of where it looks
+    // like it should vs the vertical player").
     const val SIDE_H = 74f
     const val SIDE_CUT = 10f
     const val SIDE_SHOULDER = 178f
     const val SIDE_SLANT = 34f
     const val SIDE_MIN_W = 560f
     const val SIDE_DOOR_SCALE = 1.27f
+
+    // How far each key's middle stands from its own end of the plate. The ends match: the first
+    // glyph's ink and the last one's stand 23 to 24 dp from the glass's edge, and the two inner
+    // ones about as far from their slopes. The tower stands a little in, because its waves reach
+    // out to its left. Measured on the drawn bar (Ben, 2027-01-01: "the spacing to the left and
+    // right of the buttons on both sides doesn't quite line up with each other").
+    const val SIDE_OUTER = 39f
+    const val SIDE_MIDDLE = 97f
+    const val SIDE_INNER = 155f
+    const val SIDE_TOWER = 92f
+    const val SIDE_TOWER_W = 50f
 
     // Upright: the strip on top, one row of keys under it. The strip starts at the plate's
     // top edge, so the title has the same air over it as in the sideways notch.
@@ -175,11 +204,24 @@ internal object BarLayout {
         play: Boolean,
         next: Boolean,
         strip: Boolean,
+        /** How wide the time's key is now, and how wide at its smallest. Nothing: no such key. */
+        time: Float = 0f,
+        timeBrief: Float = time,
     ): BarPlan =
-        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip)
-        else upright(widthDp, prev, play, next, strip)
+        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip, time, timeBrief)
+        else upright(widthDp, prev, play, next, strip, time, timeBrief)
 
-    private fun sideways(w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean): BarPlan {
+    /** The time's key at the head of a line [room] wide: as asked, or its small self, or none. */
+    private fun timeWidth(room: Float, asked: Float, brief: Float): Float = when {
+        asked <= 0f -> 0f
+        room - asked - TIME_GAP >= TITLE_MIN_W -> asked
+        room - brief - TIME_GAP >= TITLE_MIN_W -> brief
+        else -> 0f
+    }
+
+    private fun sideways(
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
+    ): BarPlan {
         val h = SIDE_H
         val low = h - STRIP_H
         val a = SIDE_SHOULDER
@@ -187,19 +229,23 @@ internal object BarLayout {
         val ky = (h - KEY) / 2f
         val drawn = arrayOfNulls<BarBox>(BarSeat.entries.size)
         val touched = arrayOfNulls<BarBox>(BarSeat.entries.size)
-        fun seat(s: BarSeat, show: Boolean, x: Float, kw: Float, tx: Float, tw: Float) {
+        fun seat(s: BarSeat, show: Boolean, middle: Float, kw: Float, t0: Float, t1: Float) {
             if (!show) return
-            drawn[s.ordinal] = BarBox(x, ky, kw, KEY)
-            touched[s.ordinal] = BarBox(tx, 0f, tw, h)
+            drawn[s.ordinal] = BarBox(middle - kw / 2f, ky, kw, KEY)
+            touched[s.ordinal] = BarBox(t0, 0f, t1 - t0, h)
         }
-        seat(BarSeat.Prev, prev, 12f, KEY, 0f, 62f)
-        seat(BarSeat.Play, play, 66f, KEY, 62f, 54f)
-        seat(BarSeat.Next, next, 120f, KEY, 116f, 62f)
-        seat(BarSeat.Tv, true, w - 174f, KEY, w - a, 59f)
-        seat(BarSeat.Tower, true, w - 110f, 50f, w - 119f, 64f)
-        seat(BarSeat.Faders, true, w - 50f, KEY, w - 55f, 55f)
-        val x0 = b + STRIP_INSET
-        val x1 = w - b - STRIP_INSET
+        val near = (SIDE_OUTER + SIDE_MIDDLE) / 2f
+        val far = (SIDE_MIDDLE + SIDE_INNER) / 2f
+        seat(BarSeat.Prev, prev, SIDE_OUTER, KEY, 0f, near)
+        seat(BarSeat.Play, play, SIDE_MIDDLE, KEY, near, far)
+        seat(BarSeat.Next, next, SIDE_INNER, KEY, far, a)
+        seat(BarSeat.Tv, true, w - SIDE_INNER, KEY, w - a, w - far)
+        seat(BarSeat.Tower, true, w - SIDE_TOWER, SIDE_TOWER_W, w - far, w - near + 3f)
+        seat(BarSeat.Faders, true, w - SIDE_OUTER, KEY, w - near + 3f, w)
+        val x0 = b
+        val x1 = w - b
+        val timeW = if (strip) timeWidth(x1 - x0, time, timeBrief) else 0f
+        val titleX = if (timeW > 0f) x0 + timeW + TIME_GAP else x0
         return BarPlan(
             profile = BarProfile.Sideways,
             width = w,
@@ -217,7 +263,8 @@ internal object BarLayout {
             // The strip reaches up into the notch between the shoulders: slim to look at, 44 to
             // touch. It is the seek lane, so its inset track ends exactly on the wire's ends.
             strip = if (strip) BarBox(x0 - LANE_INSET, h - STRIP_TOUCH, x1 - x0 + 2f * LANE_INSET, STRIP_TOUCH) else null,
-            title = if (strip) BarBox(x0, low + TITLE_TOP, x1 - x0, TITLE_H) else null,
+            title = if (strip) BarBox(titleX, low + TITLE_TOP, x1 - titleX, TITLE_H) else null,
+            time = if (timeW > 0f) BarBox(x0, low + TITLE_TOP, timeW, TITLE_H) else null,
             wireX0 = x0,
             wireX1 = x1,
             wireY = low + WIRE_DROP,
@@ -225,7 +272,9 @@ internal object BarLayout {
         )
     }
 
-    private fun upright(w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean): BarPlan {
+    private fun upright(
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
+    ): BarPlan {
         // Narrower than any phone this was drawn for: the row squeezes rather than spills.
         val k = min(1f, w / UP_MIN_W)
         val top = if (strip) UP_KEYS_TOP else UP_UNDER
@@ -264,6 +313,8 @@ internal object BarLayout {
         }
         val x0 = STRIP_INSET
         val x1 = w - STRIP_INSET
+        val timeW = if (strip) timeWidth(x1 - x0, time, timeBrief) else 0f
+        val titleX = if (timeW > 0f) x0 + timeW + TIME_GAP else x0
         return BarPlan(
             profile = BarProfile.Upright,
             width = w,
@@ -276,7 +327,8 @@ internal object BarLayout {
             floorY = top + KEY / 2f + 40f / 2f,
             doorScale = UP_DOOR_SCALE,
             strip = if (strip) BarBox(x0 - LANE_INSET, 0f, x1 - x0 + 2f * LANE_INSET, STRIP_TOUCH) else null,
-            title = if (strip) BarBox(x0, UP_STRIP_TOP + TITLE_TOP, x1 - x0, TITLE_H) else null,
+            title = if (strip) BarBox(titleX, UP_STRIP_TOP + TITLE_TOP, x1 - titleX, TITLE_H) else null,
+            time = if (timeW > 0f) BarBox(x0, UP_STRIP_TOP + TITLE_TOP, timeW, TITLE_H) else null,
             wireX0 = x0,
             wireX1 = x1,
             wireY = UP_STRIP_TOP + WIRE_DROP,

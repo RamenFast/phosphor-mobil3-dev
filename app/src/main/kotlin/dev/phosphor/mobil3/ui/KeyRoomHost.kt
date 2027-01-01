@@ -281,7 +281,9 @@ internal fun KeyRoomHost(
         // console's own bottom inset and margin, then the plate as it was last laid out.
         val plate = remember { FloatArray(1) }
         link.bar?.plan?.let { plate[0] = it.height }
-        val barInsets = chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)
+        val barInsets = chromeSafeDrawingInsets(
+            Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
+        )
         val foot = with(density) { barInsets.getBottom(this).toDp() } + Dim.cardMarginBottom +
             (plate[0] + KeyRoomPolicy.FOOT_GAP).dp
         BoxWithConstraints(

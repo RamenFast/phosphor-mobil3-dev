@@ -89,16 +89,19 @@ class BarLayoutTest {
     @Test fun theSidewaysPlateIsTheMocksAtTheMocksWidthAndKeepsItsShouldersOnANarrowerPhone() {
         val mock = BarLayout.plan(BarProfile.Sideways, 812f, true, true, true, true)
         assertEquals(74f, mock.height)
-        assertEquals(listOf(12f, 66f, 120f), listOf(BarSeat.Prev, BarSeat.Play, BarSeat.Next).map { mock.key(it)!!.x })
-        assertEquals(listOf(638f, 702f, 762f), listOf(BarSeat.Tv, BarSeat.Tower, BarSeat.Faders).map { mock.key(it)!!.x })
+        // The two ends mirror each other. The tower alone stands off its mirrored place, for its waves.
+        assertEquals(listOf(39f, 97f, 155f), listOf(BarSeat.Prev, BarSeat.Play, BarSeat.Next).map { mock.key(it)!!.cx })
+        assertEquals(listOf(155f, 92f, 39f), listOf(BarSeat.Tv, BarSeat.Tower, BarSeat.Faders).map { 812f - mock.key(it)!!.cx })
         assertEquals(50f, mock.key(BarSeat.Tower)!!.w)
-        assertEquals(226f, mock.title!!.x)
-        assertEquals(360f, mock.title!!.w)
-        assertEquals(listOf(226f, 586f), listOf(mock.wireX0, mock.wireX1))
+        // The title and the wire run from the foot of one slope to the foot of the other.
+        assertEquals(listOf(mock.outline[6], mock.outline[8]), listOf(mock.title!!.x, mock.title!!.right))
+        assertEquals(212f, mock.title!!.x)
+        assertEquals(388f, mock.title!!.w)
+        assertEquals(listOf(212f, 600f), listOf(mock.wireX0, mock.wireX1))
         val phone = BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true)
         assertEquals(mock.key(BarSeat.Next)!!.x, phone.key(BarSeat.Next)!!.x)
         assertEquals(812f - mock.key(BarSeat.Tv)!!.x, 700f - phone.key(BarSeat.Tv)!!.x)
-        assertEquals(248f, phone.title!!.w)
+        assertEquals(276f, phone.title!!.w)
         assertNull(phone.quiet)
         assertSame(BarProfile.Sideways, BarLayout.profileFor(true, 700f))
         assertSame(BarProfile.Upright, BarLayout.profileFor(true, 559f))
@@ -122,6 +125,53 @@ class BarLayoutTest {
             assertEquals(t.right, p.wireX1, 0.001f)
             // Slim to look at: the drawn pair is well under the height a finger gets.
             assertTrue(p.wireY - t.y <= 24f)
+        }
+    }
+
+    // Ben, 2027-01-01: "numerical time information could be to the left of the track/artist/player
+    // button in a button of it's own".
+    @Test fun theTimesKeyStandsAtTheHeadOfTheTitlesLineAndTakesOnlyItsOwnTap() {
+        val small = TrackTime.width(225_000L, open = false)
+        val open = TrackTime.width(225_000L, open = true)
+        for (profile in BarProfile.entries) for (w in if (profile == BarProfile.Upright) uprightWidths else listOf(640f, 756f, 808f)) {
+            val bare = BarLayout.plan(profile, w, true, true, true, true)
+            assertNull(bare.time)
+            assertFalse(bare.stripTapIsTime(0f, 0f))
+            for (asked in listOf(small, open)) {
+                val p = BarLayout.plan(profile, w, true, true, true, true, asked, small)
+                val k = p.time!!
+                val t = p.title!!
+                val s = p.strip!!
+                assertEquals(bare.title!!.x, k.x)
+                assertEquals(bare.title!!.right, t.right, 0.001f)
+                assertEquals(listOf(t.y, t.h), listOf(k.y, k.h))
+                assertEquals(k.right + BarLayout.TIME_GAP, t.x, 0.001f)
+                assertTrue(t.w >= BarLayout.TITLE_MIN_W, "${name(p)} title ${t.w}")
+                // The wire under them does not move.
+                assertEquals(listOf(bare.wireX0, bare.wireX1), listOf(p.wireX0, p.wireX1))
+                assertTrue(p.stripTapIsTime(0f, 0f) && p.stripTapIsTime(k.cx - s.x, k.cy - s.y))
+                assertFalse(p.stripTapIsTime(t.x - s.x, t.cy - s.y))
+                assertFalse(p.stripTapIsTime(k.cx - s.x, p.wireY - s.y))
+                assertTrue(k.right + BarLayout.TIME_GAP / 2f - s.x >= 42f, "a finger's width")
+            }
+        }
+        // A middle too narrow for the length keeps the place, and one too narrow for that keeps the name.
+        val snug = BarLayout.plan(BarProfile.Sideways, 590f, true, true, true, true, open, small)
+        assertEquals(small, snug.time!!.w)
+        assertNull(BarLayout.plan(BarProfile.Sideways, 560f, true, true, true, true, open, small).time)
+        assertNull(BarLayout.plan(BarProfile.Upright, 336f, true, true, true, false, open, small).time)
+    }
+
+    @Test fun theTimeCountsWithoutMovingTheLineAndIsExactUnderAFinger() {
+        assertEquals("1:23", TrackTime.here(83_456L, 225_000L))
+        assertEquals(" / 3:45", TrackTime.whole(225_000L))
+        assertEquals("1:23.456", TrackTime.exact(83_456L))
+        assertEquals("0:00.000", TrackTime.exact(0L))
+        assertEquals(" 9:59", TrackTime.here(599_999L, 601_000L))
+        assertEquals("1:02:03.007", TrackTime.exact(3_723_007L))
+        assertEquals("   0:05", TrackTime.here(5_000L, 3_723_000L))
+        for (at in listOf(0L, 59_999L, 600_000L, 3_700_000L)) {
+            assertEquals(TrackTime.brief(3_723_000L).length, TrackTime.here(at, 3_723_000L).length)
         }
     }
 

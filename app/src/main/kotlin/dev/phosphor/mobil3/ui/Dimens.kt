@@ -24,6 +24,8 @@ object Dim {
     val landscapeConsoleMaxWidth = 620.dp
     val landscapeBarMaxWidth = 860.dp   // the plate's shoulders want the width; its middle is low
     val landscapeBandMaxWidth = 760.dp
+    val barReach = 124.dp       // how far in from the chrome's bottom edge the bar can stand
+    val statusReach = 96.dp     // and the status band's lines from its top
     val bottomGestureBand = 88.dp
     // Top band belongs to Android's transient-bars swipe — never gain/orbit.
     val topGestureBand = 56.dp

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import dev.phosphor.mobil3.AcceptanceTrace
 import dev.phosphor.mobil3.BarTripwire
@@ -47,6 +49,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,7 +102,9 @@ fun StatusBand(
     Box(
         Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(chromeSafeDrawingInsets(16.dp, 6.dp))
+            .windowInsetsPadding(
+                chromeSafeDrawingInsets(16.dp, 6.dp, band = ChromeBand(atTop = true, Dim.statusReach))
+            )
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .burnInWalk(reduced),
     ) {
@@ -143,8 +149,8 @@ fun StatusBand(
 private fun Modifier.underCover(cover: GlassCover?): Modifier = if (cover != null) underGlass(cover) else this
 
 // ── The seek rule: the wire and the title share one strip, slim to look at and a full
-//    lane to touch. A sideways drag anywhere in the strip seeks. The times left the plate
-//    with the old rule; they come back in the title's place while a finger scrubs. ──
+//    lane to touch. A sideways drag anywhere in the strip seeks. While a finger scrubs, the
+//    exact place under it stands where the title was. ──
 @Composable
 internal fun SeekRule(
     p: Palette,
@@ -155,21 +161,17 @@ internal fun SeekRule(
     clock: BarClock,
     reduced: Boolean,
     modifier: Modifier = Modifier,
-    onReadout: (String?) -> Unit = {},
+    onReadout: (Long?) -> Unit = {},
     onTap: (Offset) -> Boolean = { false },
     playing: Boolean = false,
 ) {
-    fun fmt(ms: Long): String {
-        val s = ms / 1000
-        return "%d:%02d".format(s / 60, s % 60)
-    }
     var scrub by remember { mutableFloatStateOf(-1f) }
     // The player reports twice a second; the head glides between reports on the bar's clock
     // (Ben, 2026-12-05: "I notice the ticks along the way"). Read where the wire is drawn, so
     // a frame of gliding redraws the wire and recomposes nothing.
     val glide = remember { SeekGlide() }
     val wire = remember { Path() }
-    val readout = if (scrub >= 0f) "${fmt((scrub * durationMs).toLong())}  /  ${fmt(durationMs)}" else null
+    val readout = if (scrub >= 0f) (scrub * durationMs).toLong() else null
     SideEffect {
         glide.report(positionMs, durationMs, playing, clock.now())
         onReadout(readout)
@@ -216,6 +218,7 @@ internal fun Console(
     chromeMoving: Boolean = false,
     onBarHeld: (Boolean) -> Unit = {},
     titleScroll: TitleScroll = remember { TitleScroll() },
+    onTimeSize: () -> Unit = {},
     link: BarLink? = null,
     tvOpen: Boolean = false,
     towerOpen: Boolean = false,
@@ -258,7 +261,12 @@ internal fun Console(
             if (link != null && link.bar === bar) link.bar = null
         }
     }
-    var scrubReadout by remember { mutableStateOf<String?>(null) }
+    // Where a finger on the wire would put the song, in ms; null with no finger there.
+    var scrubAt by remember { mutableStateOf<Long?>(null) }
+    val showsTime = state.trackTime && state.trackTitle != null && state.durationMs > 0
+    val timeW = animateFloatAsState(
+        TrackTime.width(state.durationMs, state.trackTimeOpen), motionSpec(reduced, Motion.settle), label = "timeW",
+    )
     Box(
         Modifier
             .fillMaxWidth()
@@ -266,7 +274,9 @@ internal fun Console(
             // including safe padding.
             .onSizeChanged { onHeightChanged(it.height) }
             .windowInsetsPadding(
-                chromeSafeDrawingInsets(Dim.cardMarginH, Dim.cardMarginBottom)
+                chromeSafeDrawingInsets(
+                    Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
+                )
             )
             .padding(start = Dim.cardMarginH, end = Dim.cardMarginH, bottom = Dim.cardMarginBottom)
             .burnInWalk(reduced),
@@ -288,8 +298,15 @@ internal fun Console(
                 // The play bar owns this deliberate upward reveal. Stage drags remain
                 // gain/orbit gestures, and horizontal seek scrubs keep their lane.
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),
+            timeWidth = { timeW.value },
+            timeBrief = TrackTime.width(state.durationMs, open = false),
         ) {
             var titleTap: (() -> Unit)? = null
+            val timeTap = {
+                bar.timePressAt = clock.now()
+                clock.nudge()
+                Haptics.light(view); onTimeSize()
+            }
             state.trackTitle?.let { title ->
                 // Capture mirrors another app's session, so the title is that app's and the
                 // title is the door back to it: the line itself is the key. Its plate grows
@@ -331,14 +348,14 @@ internal fun Console(
                 ) {
                     Mono(
                         // While a finger scrubs, the line reads the time under it.
-                        scrubReadout ?: line,
+                        scrubAt?.let { "${TrackTime.exact(it)}  /  ${TrackTime.brief(state.durationMs)}" } ?: line,
                         if (opensPlayer && titlePressed) p.liveAccent else p.ink, titleSize,
                         // The scroll clips to its own box, which cut the glow square at
                         // the line's ends. The key gives the glow room on every side and
                         // lets the scrolling letters fade out at the two ends instead.
                         Modifier.weight(1f)
                             .then(if (opensPlayer) Modifier.haloRoom(TitleHalo) else Modifier)
-                            .titleScroll(titleScroll, running = scrubReadout == null)
+                            .titleScroll(titleScroll, running = scrubAt == null)
                             .then(if (opensPlayer) Modifier.padding(TitleHalo) else Modifier),
                         shadow = if (opensPlayer) Shadow(
                             p.liveAccent.copy(alpha = if (titlePressed) 0.9f else 0.55f),
@@ -348,25 +365,33 @@ internal fun Console(
                     if (opensPlayer) Spacer(Modifier.width(TitleCapRoom))
                 }
             }
+            if (showsTime) TimeKey(
+                p, bar, clock, scrubAt ?: state.positionMs, state.durationMs,
+                open = state.trackTimeOpen, held = scrubAt != null,
+                Modifier.layoutId(BarSlot.Time), onClick = timeTap,
+            )
             if (state.seekable && state.durationMs > 0) {
                 val tapTitle = titleTap
                 SeekRule(
                     p, state.positionMs, state.durationMs, onSeek, bar, clock, reduced,
                     Modifier.layoutId(BarSlot.Lane),
                     playing = state.playing,
-                    onReadout = { scrubReadout = it },
+                    onReadout = { scrubAt = it },
                     // The lane lies over the title so a drag that starts on the words still
                     // seeks. A tap on the words is the title's, when the title is a key.
                     onTap = { at ->
                         val plan = bar.plan
-                        if (tapTitle != null && plan != null && plan.stripTapIsTitle(at.y / pxPerDp)) {
+                        if (plan != null && plan.stripTapIsTime(at.x / pxPerDp, at.y / pxPerDp)) {
+                            timeTap()
+                            true
+                        } else if (tapTitle != null && plan != null && plan.stripTapIsTitle(at.y / pxPerDp)) {
                             tapTitle()
                             true
                         } else false
                     },
                 )
-            } else if (scrubReadout != null) {
-                SideEffect { scrubReadout = null }
+            } else if (scrubAt != null) {
+                SideEffect { scrubAt = null }
             }
             // The three stones never leave the plate. One the source cannot serve is drawn grey and
             // does not answer (Ben, 2026-12-08: "When no audio is playing the bar looks blank right there").
@@ -416,6 +441,43 @@ internal fun Console(
                 StoneKind.Faders, BarSeat.Faders, bar, clock, p, reduced, state.modeIndex, "Settings",
                 Modifier.layoutId(BarSlot.Faders), designator = "S9", open = fadersOpen,
             ) { Haptics.light(view); onSettings() }
+        }
+    }
+}
+
+/** The time's key: the place alone, or the place and the length. The plate gives it its width. */
+@Composable
+private fun TimeKey(
+    p: Palette,
+    bar: BarState,
+    clock: BarClock,
+    atMs: Long,
+    durationMs: Long,
+    open: Boolean,
+    held: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val size = with(LocalDensity.current) { BarLayout.TITLE_SP.dp.toSp() }
+    val spoken = "${TrackTime.brief(atMs)} of ${TrackTime.brief(durationMs)}"
+    Box(
+        modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = if (open) "Show less" else "Show the length",
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .clearAndSetSemantics { contentDescription = spoken }
+            .timePlate(p, bar, clock)
+            .clipToBounds(),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // Measured at its own width and cut by the key's, so opening uncovers the length.
+        Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).padding(start = TrackTime.PAD.dp)) {
+            Mono(TrackTime.here(atMs, durationMs), if (held) p.liveAccent else p.ink, size)
+            Mono(TrackTime.whole(durationMs), p.ink2, size)
         }
     }
 }

@@ -12,9 +12,11 @@ class TitleScrollTest {
     @Test
     fun theLineRestsRunsOneLapAndRestsAgain() {
         assertEquals(0f, TitleWalk.offset(2f, 240f))
-        assertEquals(24f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 1f, 240f), 0.01f)
-        assertEquals(0f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 10.5f, 240f))
-        assertEquals(12f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 10f + TitleWalk.REST_S + 0.5f, 240f), 0.01f)
+        // A quarter faster than it was, and the rests as they were.
+        assertEquals(24f * 1.25f, TitleWalk.DP_PER_S)
+        assertEquals(30f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 1f, 300f), 0.01f)
+        assertEquals(0f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 10.5f, 300f))
+        assertEquals(15f, TitleWalk.offset(TitleWalk.FIRST_REST_S + 10f + TitleWalk.REST_S + 0.5f, 300f), 0.01f)
     }
 
     @Test

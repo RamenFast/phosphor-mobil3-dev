@@ -190,6 +190,8 @@ interface ScopeActions {
     fun setPipAutoEnter(on: Boolean)
     fun enterPictureInPicture()
     fun setDoubleTapPlayback(on: Boolean)
+    fun setTrackTime(on: Boolean)
+    fun setTrackTimeOpen(on: Boolean)
     fun openCaptureMetadataSettings()
     fun openLink(url: String)
     fun markBestiaryFound()
@@ -337,6 +339,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
             override fun setPipAutoEnter(on: Boolean) = actions.setPipAutoEnter(on)
             override fun enterPictureInPicture() = actions.enterPictureInPicture()
             override fun setDoubleTapPlayback(on: Boolean) = actions.setDoubleTapPlayback(on)
+            override fun setTrackTime(on: Boolean) = actions.setTrackTime(on)
             override fun openCaptureMetadataSettings() = actions.openCaptureMetadataSettings()
             override fun isScopeRotationLocked() = actions.isScopeRotationLocked()
             override fun setScopeRotationLocked(locked: Boolean) =
@@ -653,6 +656,7 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                     chromeMoving = transition.isRunning,
                     onBarHeld = { barHeld = it },
                     titleScroll = titleScroll,
+                    onTimeSize = { actions.setTrackTimeOpen(!state.trackTimeOpen) },
                     link = barLink,
                     tvOpen = keyRoom == KeyRoom.FACE_LIGHT,
                     towerOpen = keyRoom == KeyRoom.SOURCE,
