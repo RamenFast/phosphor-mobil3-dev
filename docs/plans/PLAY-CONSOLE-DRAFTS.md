@@ -26,7 +26,7 @@ Box: TODO section 4, "check `PRIVACY.md` against this branch's manifest".
 Two edits were made to `PRIVACY.md` in `05321ed`, both unpushed:
 
 - A bullet for root capture. Its words follow the in-app disclosure (`SourceRoom.kt`, `RootDisclosure`)
-  (16 kHz mono, the user's existing root-manager authorization) and `RootCaptureSession.kt`
+  (48 kHz stereo, the user's existing root-manager authorization) and `RootCaptureSession.kt`
   (fixed pipes, one session).
 - A sentence that the remaining preferences can be in Android's own backup.
   `data_extraction_rules.xml` includes the shared preferences and leaves out
@@ -119,7 +119,7 @@ a private session-scoped helper".
 
 - Feature: on a rooted phone, a user who has already authorized the app in their root manager
   can turn ROOT CAPTURE on. A helper that lives for one session reads the device's playback
-  audio at 16 kHz mono and the app draws it. The app itself stays unprivileged.
+  audio at 48 kHz stereo and the app draws it. The app itself stays unprivileged.
 - Why no other type fits: no MediaProjection is held, so `mediaProjection` does not apply; the
   app is not the player, so `mediaPlayback` does not apply; the microphone is not the source.
 - If deferred or interrupted: the trace does not start or goes flat, and the helper must be

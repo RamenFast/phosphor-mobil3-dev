@@ -269,7 +269,7 @@ fi
 
 if selected provenance.release; then
   if [ "$PROVENANCE_GREEN" -eq 1 ]; then
-    record provenance.release green "release source and sibling engine are clean and commit-identical to v2.0.0"
+    record provenance.release green "release source and sibling engine are clean and commit-identical to the release tag"
   else
     record provenance.release red "release provenance is unavailable or invalid" "read $GRADLE_LOG; commit the final tree, obtain tag approval, then run ./gradlew :app:verifyReleaseProvenance"
   fi

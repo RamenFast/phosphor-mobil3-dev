@@ -208,7 +208,9 @@ The full list is [PLAY-STORE-TODO.md](PLAY-STORE-TODO.md): 43 of its 44 boxes ar
 
 ## 6. Release build and tests
 
-- [ ] Signing keys. Three of the eighteen ship gates are red until they exist.
+- [x] A release APK on GitHub, signed with the key 1.0.7 used: 2.1.0, 2027-01-01. The number skips
+      2.0.0 because that tag sits on the archived line.
+- [ ] The Play upload key. The signing, provenance and bundle gates want it beside the release key.
 - [ ] Internal test.
 - [ ] Closed test: 12 testers for 14 days.
 

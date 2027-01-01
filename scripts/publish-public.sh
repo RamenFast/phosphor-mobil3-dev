@@ -1,59 +1,54 @@
 #!/usr/bin/env bash
-# publish-public.sh — stage the sanitized public tree of phosphor-mobil3 and (optionally)
-# push it. The private repo keeps everything; the public view says nothing it shouldn't.
-# Agent CLI contract: JSON envelope on stdout, errors carry fix, exits 0/2/3/4.
+# publish-public.sh: put the app's source, as committed at HEAD, into a checkout of the public repo.
+#   stage   replace the checkout's files and run the name gate   ·   push   stage, commit, push
+# Only what a stranger needs to read and build the app goes over. The plans stay here.
+# JSON on stdout, errors carry a fix, exits 0/2/3/4.
 set -euo pipefail
 
-TOOL="publish-public"; VERSION="1.0.0"
+TOOL="publish-public"; VERSION="2.0.0"
 now() { date -Iseconds; }
-die() { # $1 exit code, $2 error, $3 fix
+die() { # exit code, error, fix
   printf '{"status":"error","tool":"%s","version":"%s","ts":"%s","error":"%s","fix":"%s"}\n' \
     "$TOOL" "$VERSION" "$(now)" "$2" "$3"; exit "$1"; }
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PUB="${PHOSPHOR_PUBLIC_CHECKOUT:-$REPO/../phosphor-mobil3-public}"
 
-case "${1:-stage}" in
+# The three section-02 pages are build inputs: the root helper's identity hashes them.
+SHIP=(app rust root-helper dev/pm3 gradle gradlew gradlew.bat build.gradle.kts settings.gradle.kts
+  gradle.properties LICENSE PRIVACY.md .gitignore docs/screenshots docs/ARCHITECTURE.md
+  docs/plans/mobile-expansion/section-02-helper-contract.md
+  docs/plans/mobile-expansion/section-02-root-product.md
+  docs/plans/mobile-expansion/section-02-stereo-probe.md
+  scripts/bootstrap-android.sh scripts/env.sh scripts/check-release-provenance.sh)
+
+MODE="${1:-stage}"
+case "$MODE" in
   schema)
-    printf '{"status":"ok","tool":"%s","version":"%s","ts":"%s","schema":{"usage":"publish-public.sh [stage|push|schema]","stage":"rsync allowlist into %s, transform docs, run sanitization gate","push":"stage + commit + push the public checkout","gate_tokens":"tailnet IPs, private hostnames, agent-ecosystem names","exits":{"0":"ok","2":"bad usage","3":"sanitization gate tripped","4":"environment missing"}}}\n' "$TOOL" "$VERSION" "$(now)" "$PUB"
+    printf '{"status":"ok","tool":"%s","version":"%s","ts":"%s","schema":{"usage":"publish-public.sh [stage|push|schema]","checkout":"PHOSPHOR_PUBLIC_CHECKOUT or ../phosphor-mobil3-public","readme":"docs/public/README.md","exits":{"0":"ok","2":"bad usage","3":"name gate tripped","4":"environment missing"}}}\n' "$TOOL" "$VERSION" "$(now)"
     exit 0 ;;
-  stage|push) MODE="$1" ;;
-  *) die 2 "unknown subcommand: $1" "use stage, push, or schema" ;;
+  stage|push) ;;
+  *) die 2 "unknown subcommand: $MODE" "use stage, push, or schema" ;;
 esac
+git -C "$PUB" remote get-url origin 2>/dev/null | grep -Eq 'RamenFast/phosphor-mobil3(\.git)?$' || \
+  die 4 "no checkout of the public repo at $PUB" "git clone https://github.com/RamenFast/phosphor-mobil3.git there, or set PHOSPHOR_PUBLIC_CHECKOUT"
+[ -z "$(git -C "$REPO" status --porcelain)" ] || die 4 "this tree has uncommitted changes" "commit them first; only HEAD is published"
 
-[ -d "$PUB/.git" ] || die 4 "public checkout missing at $PUB" \
-  "git clone git@github.com:RamenFast/phosphor-mobil3.git '$PUB' (or set PHOSPHOR_PUBLIC_CHECKOUT)"
+git -C "$PUB" rm -rqf --ignore-unmatch .
+git -C "$REPO" archive HEAD "${SHIP[@]}" | tar -x -C "$PUB"
+git -C "$REPO" show HEAD:docs/public/README.md >"$PUB/README.md"
+git -C "$PUB" add -A
 
-# --- allowlist copy (delete strays so removals propagate) ---
-rsync -a --delete --exclude build --exclude 'src/main/jniLibs' "$REPO/app/"   "$PUB/app/"
-rsync -a --delete --exclude target                             "$REPO/rust/"  "$PUB/rust/"
-rm -rf "$PUB/relay" "$PUB/docs/REMOTE.md"  # remote streaming left the product; archived at tag archive/remote-streaming-2026-11-13
-rsync -a --delete                                              "$REPO/scripts/" "$PUB/scripts/"
-rsync -a --delete                                              "$REPO/dev/"    "$PUB/dev/"
-rsync -a --delete                                              "$REPO/gradle/" "$PUB/gradle/"
-rsync -a "$REPO/build.gradle.kts" "$REPO/settings.gradle.kts" "$REPO/gradle.properties" \
-  "$REPO/gradlew" "$REPO/gradlew.bat" "$REPO/LICENSE" "$REPO/README.md" "$REPO/.gitignore" "$PUB/"
-mkdir -p "$PUB/docs"
-rsync -a --delete "$REPO/docs/screenshots" "$PUB/docs/"
-# ARCHITECTURE ships minus its private-governance pointer line.
-sed '/docs\/AGENTS\.md/d' "$REPO/docs/ARCHITECTURE.md" > "$PUB/docs/ARCHITECTURE.md"
-# The publisher itself stays private-side only: it names the private hosts in its gate.
-rm -f "$PUB/scripts/publish-public.sh"
-
-# --- sanitization gate: any hit aborts; receipts name the exact lines ---
-GATE='100\.66\.|100\.114\.|100\.102\.|thinkcenter|interserve|Nexus|codex|2bmillerb|AGENTS\.md|NEXUS-FEEDBACK|HANDOFF'
-if HITS=$(grep -rInE "$GATE" "$PUB" --exclude-dir=.git 2>/dev/null); then
+GATE='100\.66\.|100\.114\.|100\.102\.|thinkcenter|interserve|Nexus|codex|2bmillerb|AGENTS\.md|HANDOFF'
+if HITS=$(git -C "$PUB" grep --cached -nIE "$GATE"); then
   printf '%s\n' "$HITS" >&2
-  die 3 "sanitization gate tripped ($(printf '%s\n' "$HITS" | wc -l) hits, listed on stderr)" \
-    "scrub the offending lines in the PRIVATE repo (or extend the transform step), then re-run"
+  die 3 "name gate tripped ($(printf '%s\n' "$HITS" | wc -l) lines, on stderr)" "fix the lines here, commit, and run again"
 fi
 
-STAGED=$(cd "$PUB" && git status --porcelain | wc -l)
-if [ "$MODE" = "push" ]; then
-  ( cd "$PUB" && git add -A && git commit -q -m "sync from private tree $(cd "$REPO" && git rev-parse --short HEAD)" && git push -q )
-  printf '{"status":"ok","tool":"%s","version":"%s","ts":"%s","action":"push","changed_files":%s,"public":"%s"}\n' \
-    "$TOOL" "$VERSION" "$(now)" "$STAGED" "$PUB"
-else
-  printf '{"status":"ok","tool":"%s","version":"%s","ts":"%s","action":"stage","changed_files":%s,"public":"%s","note":"gate clean; run with push to publish"}\n' \
-    "$TOOL" "$VERSION" "$(now)" "$STAGED" "$PUB"
+CHANGED=$(git -C "$PUB" diff --cached --name-only | wc -l)
+if [ "$MODE" = push ]; then
+  git -C "$PUB" commit -q -m "sync from phosphor-mobil3-dev $(git -C "$REPO" rev-parse --short HEAD)"
+  git -C "$PUB" push -q origin HEAD:main
 fi
+printf '{"status":"ok","tool":"%s","version":"%s","ts":"%s","action":"%s","changed_files":%s,"public":"%s"}\n' \
+  "$TOOL" "$VERSION" "$(now)" "$MODE" "$CHANGED" "$PUB"

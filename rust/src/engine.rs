@@ -381,15 +381,19 @@ mod tests {
         use super::stereo_reach;
         let root = std::f32::consts::FRAC_1_SQRT_2;
         assert_eq!(stereo_reach(&[]), [0.0; 4]);
-        let near = |a: [f32; 4], b: [f32; 4]| {
-            a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6)
-        };
+        let near = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6);
         // Mono at full scale: all sum, no difference.
-        assert!(near(stereo_reach(&[1.0, 1.0, -1.0, -1.0]), [1.0, 1.0, 2.0 * root, 0.0]));
+        assert!(near(
+            stereo_reach(&[1.0, 1.0, -1.0, -1.0]),
+            [1.0, 1.0, 2.0 * root, 0.0]
+        ));
         // Out of phase it is the other way round.
         assert!(near(stereo_reach(&[0.5, -0.5]), [0.5, 0.5, 0.0, root]));
         // The furthest of each, from different frames, whatever the sign.
-        assert!(near(stereo_reach(&[-0.8, 0.0, 0.0, 0.3]), [0.8, 0.3, 0.8 * root, 0.8 * root]));
+        assert!(near(
+            stereo_reach(&[-0.8, 0.0, 0.0, 0.3]),
+            [0.8, 0.3, 0.8 * root, 0.8 * root]
+        ));
     }
 
     #[test]

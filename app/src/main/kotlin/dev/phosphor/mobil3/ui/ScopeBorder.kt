@@ -90,8 +90,8 @@ internal object ScopeBorder {
     const val DEFAULT = 1
 
     /** The engine's own places for the other two faces that have an outline (waveform.rs). */
-    private const val WAVE_AMPLITUDE = 0.21f
-    private const val RING_AMPLITUDE = 0.09f
+    private const val WAVE_LIFT = 0.21f
+    private const val RING_LIFT = 0.09f
     private const val ROOT_HALF = 0.70710677f
 
     val FULL_SCALE = SongReach(1f, 1f, 2f * ROOT_HALF, 2f * ROOT_HALF)
@@ -133,13 +133,13 @@ internal object ScopeBorder {
                 Shape(listOf(turned(loop)))
             }
             6 -> Shape(listOf(ChannelMarks.WAVE_LEFT_Y to reach.left, ChannelMarks.WAVE_RIGHT_Y to reach.right).map { (at, peak) ->
-                val lift = ch * WAVE_AMPLITUDE * gain * peak
+                val lift = ch * WAVE_LIFT * gain * peak
                 // Past the glass at both ends, so only its two long sides show.
                 turned(floatArrayOf(-cw, ch * at - lift, 2f * cw, ch * at - lift, 2f * cw, ch * at + lift, -cw, ch * at + lift))
             })
             7 -> Shape(emptyList(), listOf(ChannelMarks.RING_LEFT to reach.left, ChannelMarks.RING_RIGHT to reach.right)
                 .flatMap { (at, peak) ->
-                    val lift = base * RING_AMPLITUDE * gain * peak
+                    val lift = base * RING_LIFT * gain * peak
                     listOf(base * at - lift, base * at + lift)
                 }.filter { it > 0f })
             else -> none // spec measures level by pitch: it has no border in this sense

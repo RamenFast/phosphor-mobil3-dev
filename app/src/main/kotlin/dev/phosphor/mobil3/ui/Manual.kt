@@ -142,7 +142,7 @@ private const val MARK_H = 42f
 
 /** The pages the link keys open, in the reader's own browser: the app shows no web page itself. */
 private object ManualLinks {
-    const val PRIVACY = "https://github.com/RamenFast/phosphor-mobil3-dev/blob/play-store/PRIVACY.md"
+    const val PRIVACY = "https://github.com/RamenFast/phosphor-mobil3/blob/main/PRIVACY.md"
     const val SOURCE = "https://github.com/RamenFast/phosphor-mobil3"
     const val RELEASES = "https://github.com/RamenFast/phosphor-mobil3/releases"
     const val DESKTOP = "https://github.com/RamenFast/phosphor"

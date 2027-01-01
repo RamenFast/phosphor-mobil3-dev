@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val appVersion = "2.0.0"
+val appVersion = "2.1.0"
 val (vMajor, vMinor, vPatch) = appVersion.split(".").map { it.toInt() }
 val appVersionCode = vMajor * 1_000_000 + vMinor * 1_000 + vPatch
 
