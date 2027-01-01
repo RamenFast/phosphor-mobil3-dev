@@ -185,6 +185,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Android never compiles a debuggable app ahead of time, and the bar's drawing then runs
+            // late on a fresh start. -Pphosphor.debuggable=false builds one for living with.
+            isDebuggable = providers.gradleProperty("phosphor.debuggable").orNull != "false"
             buildConfigField("String", "BUILD_COMMIT", buildConfigString(debugGitCommit))
             buildConfigField("String", "ROOT_AUDIO_BUILD", buildConfigString(rootAudioBuild("dev.phosphor.mobil3.debug")))
         }
