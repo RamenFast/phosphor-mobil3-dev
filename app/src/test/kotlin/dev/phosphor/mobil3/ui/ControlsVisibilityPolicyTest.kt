@@ -140,7 +140,7 @@ class ControlsVisibilityPolicyTest {
             .substringBefore("contentAlignment = Alignment.BottomCenter")
         val observer = outer.indexOf(".onSizeChanged { onHeightChanged(it.height) }")
         val insets = outer.indexOf(".windowInsetsPadding(")
-        val margin = outer.indexOf(".padding(start = Dim.cardMarginH")
+        val margin = outer.indexOf(".padding(horizontal = Dim.cardMarginH)")
         assertTrue(observer >= 0 && insets > observer && margin > insets)
         assertEquals(1, Regex("onHeightChanged\\(it.height\\)").findAll(outer).count())
     }

@@ -1431,7 +1431,8 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.gain = gainValue
         ui.autoGain = false
         ui.localAutoGain = false
-        prefs().edit { putBoolean("auto_gain", false) }
+        // A finger sends this on every frame: the switch is written once, when it changes.
+        if (prefs().getBoolean("auto_gain", true)) prefs().edit { putBoolean("auto_gain", false) }
         tick.removeCallbacks(persistGain)
         tick.postDelayed(persistGain, 250)
     }

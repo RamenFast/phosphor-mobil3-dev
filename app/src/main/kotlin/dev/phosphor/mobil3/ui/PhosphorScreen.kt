@@ -534,7 +534,6 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                                     if (keyRoom == KeyRoom.SETTINGS) keyRoom = KeyRoom.NONE
                                     consoleVisible = ControlsVisibilityPolicy.afterHide(state.controlsAlwaysVisible)
                                 }
-                                override fun view() = view
                             }
                         },
                         ribbon,

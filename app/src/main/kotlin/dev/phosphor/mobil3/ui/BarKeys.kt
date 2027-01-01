@@ -75,6 +75,7 @@ internal class BarState {
     private var planLandscape = false
     private var planFlags = -1
     private var planTime = 0f
+    private var planFoot = 0f
     private var planTimeBrief = 0f
 
     /** The three transport stones, by seat. */
@@ -96,16 +97,17 @@ internal class BarState {
 
     fun planFor(
         landscape: Boolean, widthDp: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean,
-        time: Float = 0f, timeBrief: Float = time,
+        time: Float = 0f, timeBrief: Float = time, foot: Float = 0f,
     ): BarPlan {
         val flags = (if (prev) 1 else 0) or (if (play) 2 else 0) or (if (next) 4 else 0) or (if (strip) 8 else 0)
         val have = plan
         if (have != null && have.width == widthDp && planLandscape == landscape && planFlags == flags &&
-            planTime == time && planTimeBrief == timeBrief
+            planTime == time && planTimeBrief == timeBrief && planFoot == foot
         ) return have
         val made = BarLayout.plan(
-            BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip, time, timeBrief,
+            BarLayout.profileFor(landscape, widthDp), widthDp, prev, play, next, strip, time, timeBrief, foot,
         )
+        planFoot = foot
         planTime = time
         planTimeBrief = timeBrief
         planLandscape = landscape
@@ -188,6 +190,8 @@ internal fun BarPlate(
     /** The time's key, as wide as it stands this frame. Read as the plate is laid out. */
     timeWidth: () -> Float = { 0f },
     timeBrief: Float = 0f,
+    /** What lies between the plate and the bottom of the glass, in px: Android's own bars, or nothing. */
+    belowPx: Int = 0,
     content: @Composable () -> Unit,
 ) {
     Layout(content, modifier) { measurables, constraints ->
@@ -199,6 +203,7 @@ internal fun BarPlate(
             strip = has(BarSlot.Title) || has(BarSlot.Lane),
             time = if (has(BarSlot.Time)) timeWidth() else 0f,
             timeBrief = if (has(BarSlot.Time)) timeBrief else 0f,
+            foot = belowPx / density + BarLayout.PAST,
         )
         val boxes = arrayOfNulls<BarBox>(measurables.size)
         val placeables = measurables.mapIndexed { i, measurable ->
@@ -278,7 +283,7 @@ private fun DrawScope.drawPlate(
     val ink = p.ink
     val env = bar.signal.env
     val lit = bar.signal.lit
-    val h = plan.height * d
+    val h = o[2 * n - 1] * d
     val w = plan.width * d
     val alpha = (Dim.consoleAlpha * alphaScale).coerceIn(0f, 1f)
     val hair = Stroke(d)

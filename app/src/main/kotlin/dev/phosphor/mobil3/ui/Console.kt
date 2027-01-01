@@ -267,18 +267,19 @@ internal fun Console(
     val timeW = animateFloatAsState(
         TrackTime.width(state.durationMs, state.trackTimeOpen), motionSpec(reduced, Motion.settle), label = "timeW",
     )
+    // The plate stands on the glass's own edge: the margin in this call is only the air the phone's
+    // round corners are measured against.
+    val barInsets = chromeSafeDrawingInsets(
+        Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
+    )
     Box(
         Modifier
             .fillMaxWidth()
             // The bottom-edge pull measures its handoff against the full occupied height,
             // including safe padding.
             .onSizeChanged { onHeightChanged(it.height) }
-            .windowInsetsPadding(
-                chromeSafeDrawingInsets(
-                    Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
-                )
-            )
-            .padding(start = Dim.cardMarginH, end = Dim.cardMarginH, bottom = Dim.cardMarginBottom)
+            .windowInsetsPadding(barInsets)
+            .padding(horizontal = Dim.cardMarginH)
             .burnInWalk(reduced),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -300,6 +301,7 @@ internal fun Console(
                 .playBarSwipeUp(onSettingsSwipe, settingsPullHost),
             timeWidth = { timeW.value },
             timeBrief = TrackTime.width(state.durationMs, open = false),
+            belowPx = barInsets.getBottom(LocalDensity.current),
         ) {
             var titleTap: (() -> Unit)? = null
             val timeTap = {

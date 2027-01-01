@@ -147,6 +147,14 @@ internal object BarLayout {
     /** Half the seek thumb: how far SliderGeometry's track starts inside its lane. */
     const val LANE_INSET = SliderGeometry.THUMB_DP / 2f
 
+    /**
+     * The bar stands on the glass's bottom edge (Ben, 2027-01-01: "floating on nothing rather than
+     * being on the bottom of the screen"). [SEAT] is the plate under its keys there, and [PAST] how
+     * far it is drawn on beyond the edge, so its foot and the burn-in walk never show.
+     */
+    const val SEAT = 5f
+    const val PAST = 5f
+
     // Sideways: two shoulders for the keys and a low middle for the title and the wire. The middle
     // is filled from the foot of one slope to the foot of the other, as the upright strip fills its
     // plate (Ben, 2027-01-01: "the box ... doesn't really extend to the edges of where it looks
@@ -212,9 +220,11 @@ internal object BarLayout {
         /** How wide the time's key is now, and how wide at its smallest. Nothing: no such key. */
         time: Float = 0f,
         timeBrief: Float = time,
+        /** How much further down than its own height the plate is drawn. */
+        foot: Float = 0f,
     ): BarPlan =
-        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip, time, timeBrief)
-        else upright(widthDp, prev, play, next, strip, time, timeBrief)
+        if (profile == BarProfile.Sideways) sideways(widthDp, prev, play, next, strip, time, timeBrief, foot)
+        else upright(widthDp, prev, play, next, strip, time, timeBrief, foot)
 
     /** The time's key at the head of a line [room] wide: as asked, or its small self, or none. */
     private fun timeWidth(room: Float, asked: Float, brief: Float): Float = when {
@@ -225,9 +235,10 @@ internal object BarLayout {
     }
 
     private fun sideways(
-        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float, foot: Float,
     ): BarPlan {
         val h = SIDE_H
+        val base = h + SEAT
         val low = h - STRIP_H
         val a = SIDE_SHOULDER
         val b = a + SIDE_SLANT
@@ -237,7 +248,7 @@ internal object BarLayout {
         fun seat(s: BarSeat, show: Boolean, middle: Float, kw: Float, t0: Float, t1: Float) {
             if (!show) return
             drawn[s.ordinal] = BarBox(middle - kw / 2f, ky, kw, KEY)
-            touched[s.ordinal] = BarBox(t0, 0f, t1 - t0, h)
+            touched[s.ordinal] = BarBox(t0, 0f, t1 - t0, base)
         }
         val near = (SIDE_OUTER + SIDE_MIDDLE) / 2f
         val far = (SIDE_MIDDLE + SIDE_INNER) / 2f
@@ -254,10 +265,10 @@ internal object BarLayout {
         return BarPlan(
             profile = BarProfile.Sideways,
             width = w,
-            height = h,
+            height = base,
             outline = floatArrayOf(
                 0f, SIDE_CUT, SIDE_CUT, 0f, a, 0f, b, low, w - b, low, w - a, 0f,
-                w - SIDE_CUT, 0f, w, SIDE_CUT, w, h, 0f, h,
+                w - SIDE_CUT, 0f, w, SIDE_CUT, w, base + foot, 0f, base + foot,
             ),
             topCount = 8,
             drawn = drawn,
@@ -278,12 +289,12 @@ internal object BarLayout {
     }
 
     private fun upright(
-        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float,
+        w: Float, prev: Boolean, play: Boolean, next: Boolean, strip: Boolean, time: Float, timeBrief: Float, foot: Float,
     ): BarPlan {
         // Narrower than any phone this was drawn for: the row squeezes rather than spills.
         val k = min(1f, w / UP_MIN_W)
         val top = if (strip) UP_KEYS_TOP else UP_UNDER
-        val h = top + KEY + UP_UNDER
+        val h = top + KEY + UP_UNDER + SEAT
         val touchTop = if (strip) top else 0f
         val touchH = h - touchTop
         val drawn = arrayOfNulls<BarBox>(BarSeat.entries.size)
@@ -324,7 +335,7 @@ internal object BarLayout {
             profile = BarProfile.Upright,
             width = w,
             height = h,
-            outline = floatArrayOf(0f, UP_CUT, UP_CUT, 0f, w - UP_CUT, 0f, w, UP_CUT, w, h, 0f, h),
+            outline = floatArrayOf(0f, UP_CUT, UP_CUT, 0f, w - UP_CUT, 0f, w, UP_CUT, w, h + foot, 0f, h + foot),
             topCount = 4,
             drawn = drawn,
             touched = touched,

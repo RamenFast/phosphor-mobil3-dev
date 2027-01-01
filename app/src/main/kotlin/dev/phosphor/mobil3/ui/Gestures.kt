@@ -308,7 +308,6 @@ interface StageGestureHost {
     fun dragBottomChromePull(upwardDeltaPx: Float)
     fun releaseBottomChromePull(velocityY: Float)
     fun cancelBottomChromePull()
-    fun view(): View
 }
 
 fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifier =
@@ -357,6 +356,9 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
             var dialOwed = openScope
             var bottomChromeActive = false
             var finishedNormally = false
+            // A drag or a pinch under way belongs to the scope until the fingers lift: the bar coming,
+            // going or lying in its path no longer stops it. Only where a new finger lands is judged.
+            var underWay = false
             val velocity = VelocityTracker().apply {
                 addPosition(first.uptimeMillis, first.position)
             }
@@ -402,7 +404,11 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 val evaluatedAt = SystemClock.uptimeMillis()
                 val scopeFrame = policy.frame(
                     root != null,
-                    host.chromeBlocks(physicalPoints, evaluatedAt),
+                    host.chromeBlocks(
+                        if (!underWay) physicalPoints
+                        else pressed.filter { it.changedToDown() }.mapNotNull { host.physicalPosition(it.position) },
+                        evaluatedAt,
+                    ),
                 )
                 AcceptanceTrace.record("gesture") {
                     "evaluated_ms=$evaluatedAt input_ms=${pressed.first().uptimeMillis} pointers=${pressed.size} " +
@@ -454,6 +460,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                 // The scope came clear under a finger already down: the dial is owed now.
                 if (!dialOwed && !ribbon.zoomHeld) ribbon.holdZoom(host.currentGain())
                 if (pressed.size >= 2) {
+                    underWay = true
                     val a = pressed[0].position
                     val b = pressed[1].position
                     val dist = (a - b).getDistance()
@@ -466,10 +473,8 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                                 ribbon.visible = true
                                 ribbon.lastTouchMs = System.currentTimeMillis()
                             } else {
-                                val old = gain
                                 gain = ZoomRange.clamp(gain * zoom)
                                 host.setGainAbsolute(gain)
-                                zoomTick(host, old, gain)
                                 ribbon.showZoom(gain)
                             }
                     }
@@ -479,6 +484,7 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                     val delta = ch.position - origin
                     if (mode == 0 && (abs(delta.x) > slop || abs(delta.y) > slop)) {
                         mode = 1
+                        underWay = true
                         origin = ch.position
                         // The same for a drag: it takes over from the zoom the dial is showing.
                         gain = host.currentGain()
@@ -492,10 +498,8 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
                             ribbon.visible = true
                             ribbon.lastTouchMs = System.currentTimeMillis()
                         } else {
-                            val old = gain
                             gain = ZoomRange.clamp(gain * exp(-d.y * 0.0042f))
                             host.setGainAbsolute(gain)
-                            zoomTick(host, old, gain)
                             ribbon.showZoom(gain)
                         }
                         ch.consume()
@@ -516,13 +520,6 @@ fun Modifier.stageGestures(host: StageGestureHost, ribbon: RibbonState): Modifie
             }
         }
     }
-
-// A light tick crossing ×1.00, a firmer one arriving at either end of the range.
-private fun zoomTick(host: StageGestureHost, old: Float, gain: Float) {
-    if (old == gain) return
-    if (gain == ZoomRange.MAX || gain == ZoomRange.MIN) Haptics.medium(host.view())
-    else if ((old - 1f) * (gain - 1f) <= 0f) Haptics.light(host.view())
-}
 
 // The readout ribbon — a quiet mono etching beside the thumb; fades 600 ms after release.
 @Composable

@@ -278,13 +278,13 @@ internal fun KeyRoomHost(
         val margin = (if (chromeWide) KeyRoomPolicy.WIDE_MARGIN else KeyRoomPolicy.SIDE_MARGIN).dp
         val side = KeyRoomPolicy.sideMargin(chromeWide, whole).dp
         // The room's foot stands a gap above the plate, wherever the console has put it: the
-        // console's own bottom inset and margin, then the plate as it was last laid out.
+        // console's own bottom inset, then the plate as it was last laid out.
         val plate = remember { FloatArray(1) }
         link.bar?.plan?.let { plate[0] = it.height }
         val barInsets = chromeSafeDrawingInsets(
             Dim.cardMarginH, Dim.cardMarginBottom, band = ChromeBand(atTop = false, Dim.barReach),
         )
-        val foot = with(density) { barInsets.getBottom(this).toDp() } + Dim.cardMarginBottom +
+        val foot = with(density) { barInsets.getBottom(this).toDp() } +
             (plate[0] + KeyRoomPolicy.FOOT_GAP).dp
         BoxWithConstraints(
             Modifier

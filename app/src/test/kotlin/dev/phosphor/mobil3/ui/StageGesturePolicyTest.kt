@@ -12,6 +12,7 @@ class StageGesturePolicyTest {
     private val root = Rect(0f, 0f, 400f, 800f)
     private val clear = listOf(Offset(200f, 300f))
     private val cardRect = Rect(100f, 500f, 300f, 600f)
+    private val onCard = listOf(Offset(200f, 550f))
     private val card = StageChromeBounds.Card.Console
 
     private fun mounted(bounds: Rect = cardRect): Pair<StageChromeBounds, Any> {
@@ -33,21 +34,22 @@ class StageGesturePolicyTest {
         chrome.sample(card, owner, cardRect, 2200L)
         assertTrue(chrome.observation().contains("Console=2100,false,true,100.0,500.0,300.0,600.0"))
         repeat(5) { chrome.observation() }
-        assertTrue(chrome.blocks(clear, 24f, 2433L))
-        assertFalse(chrome.blocks(clear, 24f, 2434L))
+        assertTrue(chrome.blocks(onCard, 24f, 2433L))
+        assertFalse(chrome.blocks(clear, 24f, 2101L))
         chrome.dismiss(card, owner, 3000L)
         assertTrue(chrome.observation().contains("Console=3000,false,false,"))
         chrome.sample(card, Any(), cardRect, 3200L)
-        assertTrue(chrome.blocks(clear, 24f, 3333L))
-        assertFalse(chrome.blocks(clear, 24f, 3334L))
+        assertTrue(chrome.blocks(onCard, 24f, 3333L))
+        assertFalse(chrome.blocks(onCard, 24f, 3334L))
     }
 
-    @Test fun movementBlocksThrough332And333ButNot334Milliseconds() {
+    @Test fun aCardThatLeftGuardsItsPlaceThrough332And333ButNot334Milliseconds() {
         val (chrome, owner) = mounted()
         chrome.sample(card, owner, cardRect.translate(0f, -20f), 2000L)
-        assertTrue(chrome.blocks(clear, 24f, 2332L))
-        assertTrue(chrome.blocks(clear, 24f, 2333L))
-        assertFalse(chrome.blocks(clear, 24f, 2334L))
+        chrome.dismiss(card, owner, 2000L)
+        assertTrue(chrome.blocks(onCard, 24f, 2332L))
+        assertTrue(chrome.blocks(onCard, 24f, 2333L))
+        assertFalse(chrome.blocks(onCard, 24f, 2334L))
     }
 
     @Test fun equalGeometryDoesNotExtendTheDeadline() {
@@ -62,14 +64,43 @@ class StageGesturePolicyTest {
         assertTrue(chrome.blocks(clear, 24f, 5000L))
     }
 
-    @Test fun activeMotionBlocksAcrossStationaryAnimationStepsAndCompletionRestartsTime() {
+    // Ben, 2027-01-01: "zooming in/out seems to be glitchy/laggy/not responsive". The bar's burn-in
+    // walk, its coming and its going each refused every finger on the whole scope for a third of a second.
+    @Test fun aBarThatMovesNeverTakesAFingerFromTheRestOfTheScope() {
         val (chrome, owner) = mounted()
-        chrome.motion(card, owner, true, 1100L)
-        assertTrue(chrome.blocks(clear, 24f, 9000L))
-        chrome.motion(card, owner, false, 9000L)
-        chrome.motion(card, owner, false, 9200L)
-        assertTrue(chrome.blocks(clear, 24f, 9333L))
-        assertFalse(chrome.blocks(clear, 24f, 9334L))
+        chrome.sample(card, owner, cardRect.translate(1f, 0f), 2000L)
+        assertFalse(chrome.blocks(clear, 24f, 2001L))
+        chrome.motion(card, owner, true, 3000L)
+        chrome.sample(card, owner, cardRect.translate(0f, 9f), 3050L)
+        assertFalse(chrome.blocks(clear, 24f, 3051L))
+        assertTrue(chrome.blocks(onCard, 24f, 3051L))
+        chrome.dismiss(card, owner, 3100L)
+        assertFalse(chrome.blocks(clear, 24f, 3101L))
+        assertTrue(chrome.blocks(onCard, 24f, 3101L))
+    }
+
+    // The phone is turned under a finger: its own space turned too, so it starts again once all is still.
+    @Test fun aBarThatWentToAnotherEdgeStopsEveryFingerUntilItSettles() {
+        for (elsewhere in listOf(Rect(300f, 100f, 400f, 700f), Rect(100f, 0f, 300f, 100f))) {
+            val (chrome, owner) = mounted()
+            chrome.sample(card, owner, elsewhere, 2000L)
+            assertTrue(chrome.blocks(clear, 24f, 2333L))
+            assertFalse(chrome.blocks(listOf(Offset(20f, 300f)), 24f, 2334L))
+        }
+    }
+
+    @Test fun aZoomUnderWayIsJudgedOnlyWhereANewFingerLands() {
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("// The readout ribbon")
+        assertTrue("if (!underWay) physicalPoints" in owner)
+        assertTrue("pressed.filter { it.changedToDown() }.mapNotNull { host.physicalPosition(it.position) }" in owner)
+        // It is under way only once the guard has let it through.
+        val guard = owner.indexOf("if (scopeFrame != StageGesturePolicy.ScopeFrame.Apply)")
+        assertTrue(Regex("underWay = true").findAll(owner).all { it.range.first > guard })
+    }
+
+    // Ben, 2027-01-01: "I would like the vibration when zooming removed".
+    @Test fun aZoomNeverVibrates() {
+        assertFalse("Haptics" in source("ui/Gestures.kt"))
     }
 
     @Test fun everyCardRetainsExitAndDisposalSettling() {
@@ -80,11 +111,11 @@ class StageGesturePolicyTest {
             chrome.sample(slot, owner, cardRect, 1000L)
             chrome.motion(slot, owner, true, 1500L)
             chrome.sample(slot, owner, cardRect.translate(10f, 20f), 2000L)
-            assertTrue(chrome.blocks(clear, 24f, 5000L))
+            assertTrue(chrome.blocks(onCard, 24f, 5000L))
             chrome.dismiss(slot, owner, 5000L)
-            assertTrue(chrome.blocks(clear, 24f, 5332L))
-            assertTrue(chrome.blocks(clear, 24f, 5333L))
-            assertFalse(chrome.blocks(listOf(Offset(200f, 550f)), 24f, 5334L))
+            assertTrue(chrome.blocks(onCard, 24f, 5332L))
+            assertTrue(chrome.blocks(onCard, 24f, 5333L))
+            assertFalse(chrome.blocks(onCard, 24f, 5334L))
         }
     }
 
@@ -152,7 +183,7 @@ class StageGesturePolicyTest {
         assertTrue(sequence.edgeRejected)
         repeat(3) { assertEquals(Blocked, sequence.frame(true, false)) }
         assertEquals(Apply, StageGesturePolicy.Sequence().frame(true, false))
-        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("// The readout ribbon")
         assertTrue("if (event.changes.any { it.changedToDown() && bornInBand(it.position) }) {" in owner)
     }
 
@@ -162,7 +193,7 @@ class StageGesturePolicyTest {
         val gestures = source("ui/Gestures.kt")
         assertFalse("inBottomBand" in gestures)
         assertFalse("inBottomBand" in source("ui/StageGesturePolicy.kt"))
-        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("// The readout ribbon")
         assertTrue("StageGesturePolicy.bornInChromeBand(at, size.height.toFloat(), bandPx)" in owner)
         assertTrue("val bottomCandidate = host.bottomPullArmed() && firstInBand" in owner)
         // The door reads the finger in chrome space, so "up" is the viewer's up.
@@ -257,7 +288,7 @@ class StageGesturePolicyTest {
         val host = gestures.substringAfter("interface StageGestureHost {").substringBefore("}")
         // The stage can move the zoom and pull the console up. It cannot reach mode or glow.
         for (gone in listOf("modeStep", "Glow", "setMode", "setGlow")) assertFalse(gone in host, gone)
-        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick(")
+        val owner = gestures.substringAfter("fun Modifier.stageGestures(").substringBefore("// The readout ribbon")
         for (gone in listOf("modeStep", "glow", "mode = 4", "mode = 5", "travel.x < 0f")) {
             assertFalse(gone in owner, gone)
         }
@@ -319,7 +350,7 @@ class StageGesturePolicyTest {
         assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(false, false)))
         assertFalse(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().apply { rejectEdge() }.frame(true, false)))
         assertTrue(StageGesturePolicy.raisesDial(StageGesturePolicy.Sequence().frame(true, false)))
-        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("private fun zoomTick")
+        val owner = source("ui/Gestures.kt").substringAfter("fun Modifier.stageGestures(").substringBefore("// The readout ribbon")
         // Judged on the first touch's own frame, after the top band has left and before any travel.
         val owed = owner.indexOf("val openScope = StageGesturePolicy.raisesDial(firstFrame)")
         assertTrue(owed > owner.indexOf("return@awaitEachGesture"))

@@ -12,6 +12,8 @@ internal class StageChromeBounds {
         var bounds: Rect? = null
         var moving = false
         var changedAt: Long? = null
+        /** When the card last went to another edge: the phone was turned, and a finger's own space with it. */
+        var turnedAt: Long? = null
     }
 
     private val slots = Card.entries.map { Slot() }
@@ -34,6 +36,7 @@ internal class StageChromeBounds {
     fun sample(card: Card, owner: Any, bounds: Rect, now: Long) {
         slots[card.ordinal].takeIf { it.owner === owner }?.apply {
             if (this.bounds != bounds) {
+                if (this.bounds?.let { wentElsewhere(it, bounds) } == true) turnedAt = now
                 this.bounds = bounds
                 changedAt = now
             }
@@ -57,13 +60,26 @@ internal class StageChromeBounds {
         }
     }
 
+    /**
+     * A card guards its own glass and the margin around it, a moment longer than it stands there.
+     * The rest of the scope stays the finger's while the card comes, goes or creeps: it used to
+     * refuse every finger everywhere for [StageGesturePolicy.SETTLE_MS] each time the card moved,
+     * and the bar's burn-in walk moves it a pixel every few seconds (Ben, 2027-01-01: "zooming
+     * in/out seems to be glitchy/laggy/not responsive"). Only a turned phone stops them all.
+     */
     fun blocks(points: List<Offset>, marginPx: Float, now: Long): Boolean = slots.any { slot ->
-        val settling = slot.changedAt?.let { now - it <= StageGesturePolicy.SETTLE_MS } == true
-        slot.moving || settling || (slot.owner != null && slot.bounds == null) ||
-            (slot.owner != null && slot.bounds?.let { bounds ->
-                points.any { StageGesturePolicy.contains(bounds.inflate(marginPx), it) }
-            } == true)
+        fun lately(at: Long?) = at != null && now - at <= StageGesturePolicy.SETTLE_MS
+        val bounds = slot.bounds
+        when {
+            lately(slot.turnedAt) -> true
+            slot.owner == null && !lately(slot.changedAt) -> false
+            bounds == null -> slot.owner != null
+            else -> points.any { StageGesturePolicy.contains(bounds.inflate(marginPx), it) }
+        }
     }
+
+    private fun wentElsewhere(from: Rect, to: Rect): Boolean =
+        !from.overlaps(to) || (from.width > from.height) != (to.width > to.height)
 }
 
 internal object StageGesturePolicy {

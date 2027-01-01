@@ -63,7 +63,7 @@ class BarLayoutTest {
         }
         assertTrue(p.key(BarSeat.Faders)!!.right <= 336f)
         assertEquals(46f, p.key(BarSeat.Play)!!.w)
-        assertEquals(98f, p.height)
+        assertEquals(98f + BarLayout.SEAT, p.height)
         // The quiet square keeps a place there.
         assertEquals(336f - BarLayout.UP_TRAIL, p.key(BarSeat.Faders)!!.right)
         assertTrue(p.quiet!!.w >= BarLayout.QUIET_MIN_W)
@@ -88,7 +88,7 @@ class BarLayoutTest {
 
     @Test fun theSidewaysPlateIsTheMocksAtTheMocksWidthAndKeepsItsShouldersOnANarrowerPhone() {
         val mock = BarLayout.plan(BarProfile.Sideways, 812f, true, true, true, true)
-        assertEquals(74f, mock.height)
+        assertEquals(74f + BarLayout.SEAT, mock.height)
         // The two ends mirror each other. The tower alone stands off its mirrored place, for its waves.
         assertEquals(listOf(39f, 97f, 155f), listOf(BarSeat.Prev, BarSeat.Play, BarSeat.Next).map { mock.key(it)!!.cx })
         assertEquals(listOf(155f, 92f, 39f), listOf(BarSeat.Tv, BarSeat.Tower, BarSeat.Faders).map { 812f - mock.key(it)!!.cx })
@@ -188,7 +188,7 @@ class BarLayoutTest {
         for (w in sidewaysWidths) {
             val side = BarLayout.plan(BarProfile.Sideways, w, true, true, true, true)
             // Sideways the edge over the title is the floor of the notch between the shoulders.
-            val notchFloor = side.height - BarLayout.STRIP_H
+            val notchFloor = side.height - BarLayout.SEAT - BarLayout.STRIP_H
             assertEquals(notchFloor, side.outline[7], name(side))
             assertEquals(BarLayout.TITLE_TOP, side.title!!.y - notchFloor, name(side))
         }
@@ -214,14 +214,33 @@ class BarLayoutTest {
         val up = BarLayout.plan(BarProfile.Upright, 336f, false, true, false, false)
         assertNull(up.strip)
         assertNull(up.title)
-        assertEquals(62f, up.height)
-        assertEquals(62f, up.touch(BarSeat.Play)!!.h)
+        assertEquals(62f + BarLayout.SEAT, up.height)
+        assertEquals(62f + BarLayout.SEAT, up.touch(BarSeat.Play)!!.h)
         val side = BarLayout.plan(BarProfile.Sideways, 700f, false, true, false, false)
         assertNull(side.strip)
-        assertEquals(74f, side.height)
+        assertEquals(74f + BarLayout.SEAT, side.height)
         assertContentEquals(
             BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true).outline, side.outline,
         )
+    }
+
+    // Ben, 2027-01-01: "floating on nothing rather than being on the bottom of the screen".
+    @Test fun thePlateIsDrawnPastTheGlassAndNothingElseMovesForIt() {
+        for (profile in BarProfile.entries) {
+            val w = if (profile == BarProfile.Upright) 336f else 700f
+            val bare = BarLayout.plan(profile, w, true, true, true, true)
+            val stood = BarLayout.plan(profile, w, true, true, true, true, foot = BarLayout.PAST)
+            val last = stood.outline.size - 1
+            assertEquals(bare.height, stood.height)
+            assertEquals(stood.height + BarLayout.PAST, stood.outline[last])
+            assertEquals(stood.height + BarLayout.PAST, stood.outline[last - 2])
+            // The bevel along its foot lies wholly past the edge, two pixels of burn-in walk included.
+            assertTrue(stood.inner[last] - 2f / 2.8f > stood.height, "$profile ${stood.inner[last]}")
+            assertEquals(bare.key(BarSeat.Play)!!.y, stood.key(BarSeat.Play)!!.y)
+            assertEquals(bare.topLength, stood.topLength)
+        }
+        val console = phase8Source("ui/Console.kt")
+        assertFalse("bottom = Dim.cardMarginBottom" in console)
     }
 
     @Test fun theStonesStandOnOneFloorInsideTheirKeys() {
