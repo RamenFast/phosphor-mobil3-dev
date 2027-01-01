@@ -78,10 +78,10 @@ rooted phone. Spec: [mobile-expansion/section-02-root-product.md](mobile-expansi
       the S25 on nine sample files, and Ben opened an Opus file in the app on 2026-12-13:
       "confirmed working". A bare `.ac3`, WMA, AU, TTA and WavPack still do not play.
       STEP-3-ESSENTIALS, "2026-12-08: Open with, and what the deck reads".
-- [ ] Share offers Phosphor for an audio file too. Ben, 2026-12-19: "it works when I click the
-      audio and open with phosphor but if I have an audio file and I click share phosphor doesn't
-      pop up". An idea, not built. The manifest asks only for "Open with" (`VIEW`), not for a
-      share (`SEND`).
+- [x] Share offers Phosphor for an audio file too. Ben, 2026-12-19, and again 2027-01-01: "a lot
+      of files i've found don't actually show the "open with" but instead the "share with" option
+      pops up, I would like local file playback to work that way aswell". One file at a time
+      (`SEND`); a share of several files is not offered. In the dev build, not in 2.1.0.
 - [x] In picture-in-picture the beam's width follows the window. `f0ec478`, seen on the S25.
 - [x] In picture-in-picture the beam's light stays as it is. Ben, 2026-12-13: "That looks good
       how it is.. and it follows the color that's set it settings."
@@ -186,6 +186,16 @@ New asks:
 
 Seen by Ben on 2026-12-13 and closed above: an Opus file in the app, the sideways stones grey,
 the small window's light kept as it is.
+
+Ben, 2027-01-01, for the next design session:
+
+- [ ] The play key sits off the middle of the screen. Ben: "Was noticing that the play button
+      isn't lined up in the middle of the screen." On the emulator, 1080 wide at 420 dpi, its
+      box is centred on 510 px, not 540.
+- [ ] Look at every design change on more than one size. Ben: the emulator's other screen size
+      "might be good for testing", "I have a zenphone 9 you can also test on when doing design
+      stuff", "it might be the way we test out tablets for UI stuff".
+- [ ] Retake the readme pictures once the play key has moved.
 
 ## 4. The money call: undecided
 

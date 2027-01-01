@@ -34,6 +34,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -676,8 +677,13 @@ class MainActivity : ComponentActivity(), ScopeActions {
     private fun handleIntent(intent: Intent, replay: Boolean = false) {
         intent.getStringExtra("open")?.let { openDeck(it) }
         if (intent.getBooleanExtra("capture", false)) startCapture()
-        // "Open with": the document another app handed over plays like a picked file.
-        val document = intent.data
+        // "Open with" and "Share": the document another app handed over plays like a picked file.
+        // A share carries it as an extra, not as the intent's own data.
+        val document = if (intent.action == OpenWithPolicy.ACTION_SEND) {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.data
+        }
         if (document != null && OpenWithPolicy.accepts(intent.action, document.scheme, intent.flags, replay)) {
             loadUri(document)
         }

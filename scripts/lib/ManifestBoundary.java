@@ -31,9 +31,10 @@ class ManifestBoundary {
         "androidx.lifecycle.ProcessLifecycleInitializer",
         "androidx.profileinstaller.ProfileInstallerInitializer"
     );
-    // The one document door: another app may hand MainActivity an audio document to play.
+    // The one document door: another app may open or share one audio document into MainActivity.
     static final String DOCUMENT_OWNER = APP + ".MainActivity";
     static final String VIEW = "android.intent.action.VIEW";
+    static final String SEND = "android.intent.action.SEND";
     static final String DEFAULT = "android.intent.category.DEFAULT";
     static final Set<String> DOCUMENT_TYPES = Set.of("audio/*", "application/ogg", "application/x-ogg");
     record Component(String tag, boolean exported, String permission, String fgs,
@@ -236,9 +237,9 @@ class ManifestBoundary {
                             default -> throw new IllegalArgumentException("Unapproved intent routing: " + name);
                         }
                     }
-                    if (filterActions.contains(VIEW) || !filterTypes.isEmpty()) {
+                    if (filterActions.contains(VIEW) || filterActions.contains(SEND) || !filterTypes.isEmpty()) {
                         require(name.equals(DOCUMENT_OWNER) && ++documentDoors == 1
-                            && filterActions.equals(Set.of(VIEW)) && filterCategories.equals(Set.of(DEFAULT))
+                            && filterActions.equals(Set.of(VIEW, SEND)) && filterCategories.equals(Set.of(DEFAULT))
                             && filterTypes.equals(DOCUMENT_TYPES), "Wrong document door: " + name);
                         continue;
                     }

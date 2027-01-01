@@ -154,7 +154,7 @@ class ManifestBoundaryTest {
         String entry = "<activity a:name='.MainActivity' a:exported='true'>";
         String launcher = "<intent-filter><action a:name='android.intent.action.MAIN'/>"
             + "<category a:name='android.intent.category.LAUNCHER'/></intent-filter>";
-        String door = "<intent-filter><action a:name='android.intent.action.VIEW'/>"
+        String door = "<intent-filter><action a:name='android.intent.action.VIEW'/><action a:name='android.intent.action.SEND'/>"
             + "<category a:name='android.intent.category.DEFAULT'/><data a:mimeType='audio/*'/>"
             + "<data a:mimeType='application/ogg'/><data a:mimeType='application/x-ogg'/></intent-filter>";
         test("launcher routing", manifest("", "", entry + launcher + door + "</activity>"), null);
@@ -172,7 +172,7 @@ class ManifestBoundaryTest {
         test("document door web scheme", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<data a:scheme='https'/></intent-filter>") + "</activity>"), "intent routing");
         test("document door host", manifest("", "", entry + launcher + door.replace("<data a:mimeType='audio/*'/>", "<data a:mimeType='audio/*' a:host='example.com'/>") + "</activity>"), "intent routing");
         test("document door browsable", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<category a:name='android.intent.category.BROWSABLE'/></intent-filter>") + "</activity>"), "document door");
-        test("document door send", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<action a:name='android.intent.action.SEND'/></intent-filter>") + "</activity>"), "document door");
+        test("document door send multiple", manifest("", "", entry + launcher + door.replace("</intent-filter>", "<action a:name='android.intent.action.SEND_MULTIPLE'/></intent-filter>") + "</activity>"), "document door");
         test("document door in the launcher filter", manifest("", "", entry + launcher.replace("</intent-filter>", "<data a:mimeType='audio/*'/></intent-filter>") + door + "</activity>"), "document door");
         test("document door on a service", manifest(permission("FOREGROUND_SERVICE") + permission("FOREGROUND_SERVICE_MEDIA_PLAYBACK"), "",
             service("PlaybackService", "mediaPlayback", true, "<intent-filter><action a:name='androidx.media3.session.MediaSessionService'/></intent-filter>" + door)), "document door");
