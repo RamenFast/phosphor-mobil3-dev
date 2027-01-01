@@ -385,6 +385,17 @@ internal fun SettingsRoom(
             GlassChoice("GRID DATA", listOf("on", "auto", "off"), GridData.mode(state.gridData, state.gridDataAuto), p) {
                 actions.setGridDataMode(it)
             }
+            // Full scale, and how far this song has gone.
+            BorderChoice(
+                "SCOPE BORDER", state.scopeBorder.coerceIn(0, 2), state.scopeBorderColor, ScopeBorder.GRAY, p,
+                onMode = { actions.setScopeBorder(it) }, onColor = actions::setScopeBorderColor,
+                onPicking = { state.borderPicking = if (it) 1 else 0 },
+            )
+            BorderChoice(
+                "SONG BORDER", state.songBorder.coerceIn(0, 2), state.songBorderColor, ScopeBorder.SONG_GRAY, p,
+                onMode = { actions.setSongBorder(it) }, onColor = actions::setSongBorderColor,
+                onPicking = { state.borderPicking = if (it) 2 else 0 },
+            )
             // Which way each channel draws, marked on the scope itself.
             GlassSwitch("LEFT · RIGHT MARKS", active = state.channelMarks, p = p) {
                 actions.setChannelMarks(!state.channelMarks)
@@ -577,6 +588,10 @@ interface SheetActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setScopeBorder(mode: Int)
+    fun setSongBorder(mode: Int)
+    fun setScopeBorderColor(rgb: Int, done: Boolean)
+    fun setSongBorderColor(rgb: Int, done: Boolean)
     fun setGridDataMode(mode: Int)
     fun setChannelMarks(on: Boolean)
     fun setHudMode(mode: Int)

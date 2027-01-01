@@ -114,6 +114,10 @@ pub(crate) static DIAL_LEVEL: crate::engine::LevelHold = crate::engine::LevelHol
 /// The bar's level: the same measure, held apart, so the bar hears every frame whether
 /// or not the dial is up.
 pub(crate) static BAR_LEVEL: crate::engine::LevelHold = crate::engine::LevelHold::new();
+/// The furthest the sound went along left, right, sum and difference since the last read.
+/// The scope's border reads it (engine::stereo_reach).
+pub(crate) static REACH: [crate::engine::LevelHold; 4] =
+    [const { crate::engine::LevelHold::new() }; 4];
 /// What the surface does about HDR, one of `crate::hdr::STATE_*`.
 pub static HDR_STATE: std::sync::atomic::AtomicU8 =
     std::sync::atomic::AtomicU8::new(crate::hdr::STATE_UNKNOWN);
@@ -597,6 +601,9 @@ fn render_thread(rx: mpsc::Receiver<Cmd>) {
         let frame_level = crate::engine::frame_rms(&samples);
         DIAL_LEVEL.observe(frame_level);
         BAR_LEVEL.observe(frame_level);
+        for (hold, reach) in REACH.iter().zip(crate::engine::stereo_reach(&samples)) {
+            hold.observe(reach);
+        }
 
         // Empty and sub-threshold frames hold gain.
         if source_active && auto_gain.enabled() {

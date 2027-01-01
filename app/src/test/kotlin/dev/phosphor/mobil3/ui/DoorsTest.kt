@@ -60,7 +60,7 @@ class DoorsTest {
         assertEquals(listOf("RECORD A CLIP", "CAST TO A SCREEN"), SettingsDoor.CAMERA.unwired)
         assertEquals(listOf(SettingsDoor.CAMERA), SettingsDoor.entries.filter { it.unwired.isNotEmpty() })
         // The marks came after the inventory was counted, and they are real.
-        assertEquals(listOf("LEFT · RIGHT MARKS"), SettingsDoor.READOUT.added)
+        assertEquals(listOf("SCOPE BORDER", "SONG BORDER", "LEFT · RIGHT MARKS"), SettingsDoor.READOUT.added)
         assertEquals(listOf("TRACK TIME"), SettingsDoor.CONTROLS.added)
         // No door is empty.
         for (d in SettingsDoor.entries) assertTrue(d.rows.size + d.added.size + d.unwired.size > 0, d.title)

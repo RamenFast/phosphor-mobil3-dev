@@ -130,7 +130,7 @@ internal object BarLayout {
     /** The width of the plate's cut edge. */
     const val BEVEL = 3.6f
 
-    // The title and the wire are the same sizes in both profiles.
+    // The title's words and the wire are the same sizes in both profiles.
     const val TITLE_H = 16f
     const val TITLE_SP = 11f
     const val TITLE_TOP = 4f
@@ -138,8 +138,6 @@ internal object BarLayout {
     const val WIRE_DROP = 28f
     const val STRIP_H = 38f
     const val STRIP_TOUCH = 44f
-    const val STRIP_INSET = 14f
-
     /** The glass between the time's key and the title. */
     const val TIME_GAP = 6f
 
@@ -172,9 +170,16 @@ internal object BarLayout {
     const val SIDE_TOWER_W = 50f
 
     // Upright: the strip on top, one row of keys under it. The strip starts at the plate's
-    // top edge, so the title has the same air over it as in the sideways notch.
+    // top edge, so the title has about the air over it that it has in the sideways notch.
     const val UP_CUT = 14f
     const val UP_STRIP_TOP = 0f
+
+    // Upright the plate's cut corners come down beside the title's line, so its two keys stand in
+    // past the bevel's mitres and a little lower and shorter than sideways (Ben, 2027-01-01, on the
+    // upright box: "maybe a pixel down and a pixel smaller, slightly over the bounds of the box").
+    const val UP_STRIP_INSET = 16f
+    const val UP_TITLE_TOP = 5f
+    const val UP_TITLE_H = 15f
     const val UP_KEYS_TOP = 44f
     const val UP_UNDER = 8f
     const val UP_MIN_W = 316f
@@ -311,8 +316,8 @@ internal object BarLayout {
             val qw = min(QUIET_W, room)
             BarBox(nextRight + QUIET_GAP + (room - qw) / 2f, top + 3f, qw, 40f)
         }
-        val x0 = STRIP_INSET
-        val x1 = w - STRIP_INSET
+        val x0 = UP_STRIP_INSET
+        val x1 = w - UP_STRIP_INSET
         val timeW = if (strip) timeWidth(x1 - x0, time, timeBrief) else 0f
         val titleX = if (timeW > 0f) x0 + timeW + TIME_GAP else x0
         return BarPlan(
@@ -327,8 +332,8 @@ internal object BarLayout {
             floorY = top + KEY / 2f + 40f / 2f,
             doorScale = UP_DOOR_SCALE,
             strip = if (strip) BarBox(x0 - LANE_INSET, 0f, x1 - x0 + 2f * LANE_INSET, STRIP_TOUCH) else null,
-            title = if (strip) BarBox(titleX, UP_STRIP_TOP + TITLE_TOP, x1 - titleX, TITLE_H) else null,
-            time = if (timeW > 0f) BarBox(x0, UP_STRIP_TOP + TITLE_TOP, timeW, TITLE_H) else null,
+            title = if (strip) BarBox(titleX, UP_STRIP_TOP + UP_TITLE_TOP, x1 - titleX, UP_TITLE_H) else null,
+            time = if (timeW > 0f) BarBox(x0, UP_STRIP_TOP + UP_TITLE_TOP, timeW, UP_TITLE_H) else null,
             wireX0 = x0,
             wireX1 = x1,
             wireY = UP_STRIP_TOP + WIRE_DROP,

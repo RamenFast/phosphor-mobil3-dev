@@ -49,6 +49,14 @@ class ScopeUiState {
     var gridData by mutableStateOf(GridData.DEFAULT)
     var gridDataAuto by mutableStateOf(GridData.AUTO_DEFAULT)
     var gridReading by mutableStateOf<GridData.Reading?>(null)
+    /** SCOPE BORDER and SONG BORDER: 0 on, 1 auto, 2 off; and how far the song that is on has gone. */
+    var scopeBorder by mutableIntStateOf(ScopeBorder.DEFAULT)
+    var songBorder by mutableIntStateOf(ScopeBorder.DEFAULT)
+    var scopeBorderColor by mutableIntStateOf(ScopeBorder.GRAY)
+    var songBorderColor by mutableIntStateOf(ScopeBorder.SONG_GRAY)
+    /** Whose color a finger is picking now: 1 the scope's border, 2 the song's, 0 neither. */
+    internal var borderPicking by mutableIntStateOf(0)
+    internal var songReach by mutableStateOf<SongReach?>(null)
     var channelMarks by mutableStateOf(ChannelMarks.DEFAULT)
     var beamRandomArmed by mutableStateOf(false)
     var beamRandomLo by mutableFloatStateOf(6.0f)

@@ -182,6 +182,8 @@ internal fun manualRows(
     row { FaceEntry(2, "wave", "left is the upper trace, right the lower.", pen) }
     row { FaceEntry(3, "ring", "left is the inner ring, right the outer.", pen) }
     row { FaceEntry(4, "spec", "one mixed trace: no left, no right.", pen) }
+    row { DoorEntry(SettingsDoor.READOUT, "SCOPE BORDER", "as far as any sound can reach, the same for every song.", pen) }
+    row { DoorEntry(SettingsDoor.READOUT, "SONG BORDER", "how far this song has gone so far. It grows as the song plays.", pen) }
     row { DoorEntry(SettingsDoor.READOUT, "LEFT · RIGHT MARKS", "writes an L and an R on the scope itself.", pen) }
 
     row { ManualHead("THE THREE KEYS", pen, "on the bar. Each opens its room over the scope.") }

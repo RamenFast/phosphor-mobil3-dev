@@ -582,6 +582,19 @@ pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_barLevelSinceLast
     crate::render::BAR_LEVEL.take()
 }
 
+/// Left, right, sum and difference: the furthest each went since this was last called.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_reachSinceLastRead(
+    env: JNIEnv,
+    _class: JClass,
+) -> jni::sys::jfloatArray {
+    let reach: Vec<f32> = crate::render::REACH.iter().map(|hold| hold.take()).collect();
+    match env.new_float_array(4) {
+        Ok(out) if env.set_float_array_region(&out, 0, &reach).is_ok() => out.into_raw(),
+        _ => std::ptr::null_mut(),
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_phosphor_mobil3_PhosphorNative_scopeStats(
     env: JNIEnv,

@@ -19,7 +19,7 @@ internal enum class SettingsDoor(
     TRACE("TRACE", "how the line is drawn", listOf(3, 7, 8, 9, 10)),
     ZOOM("ZOOM", "how big the figure stands", listOf(4, 5, 6)),
     BRIGHT("BRIGHT", "the screen's own light", listOf(12, 13, 14, 15)),
-    READOUT("READOUT", "what is written over the scope", listOf(21, 22, 36, 40), added = listOf("LEFT · RIGHT MARKS")),
+    READOUT("READOUT", "what is written over the scope", listOf(21, 22, 36, 40), added = listOf("SCOPE BORDER", "SONG BORDER", "LEFT · RIGHT MARKS")),
     SCREEN("SCREEN", "how the app sits on the phone", listOf(23, 24, 25)),
     CONTROLS("CONTROLS", "the bar, and the taps", listOf(16, 19), added = listOf("TRACK TIME")),
     AWAY("AWAY", "when you leave the app", listOf(17, 18, 20)),

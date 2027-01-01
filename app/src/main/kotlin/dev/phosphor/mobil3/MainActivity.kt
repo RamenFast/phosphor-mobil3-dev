@@ -607,6 +607,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
     // One gentle heartbeat for display facts Compose can't observe directly:
     // seek position, resting-beam flag and breathing accent.
     private var baseRoom: Palette? = null
+    private val songReaches = dev.phosphor.mobil3.ui.SongReaches()
     private val uiTick = object : Runnable {
         override fun run() {
             refreshRotationAuthority()
@@ -635,6 +636,11 @@ class MainActivity : ComponentActivity(), ScopeActions {
                 }.getOrNull()
             } else null
             ui.gridReading = dev.phosphor.mobil3.ui.GridData.read(stats)
+            ui.songReach = songReaches.hear(
+                listOf(ui.sourceLabel, ui.trackTitle, ui.trackArtist).joinToString("\n"),
+                dev.phosphor.mobil3.ui.SongReach.of(PhosphorNative.reachSinceLastRead()),
+                android.os.SystemClock.uptimeMillis(),
+            )
             if (ui.hudMode != 2) {
                 ui.hudLine = buildString {
                     append("%.1f fps".format(stats?.optDouble("fps") ?: 0.0))
@@ -819,6 +825,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
 
     override fun dialLevel(): Float = PhosphorNative.levelSinceLastRead()
     override fun barLevel(): Float = PhosphorNative.barLevelSinceLastRead()
+    override fun gainNow(): Float = PhosphorNative.gainNow()
 
     override fun openCapturePlayer() {
         startSourceService(Intent(this, PlaybackService::class.java)
@@ -1072,6 +1079,10 @@ class MainActivity : ComponentActivity(), ScopeActions {
             putBoolean("auto_gain", prefs().getBoolean("auto_gain", true))
             putInt("hud_mode", ui.hudMode)
             putInt("band_mode", ui.bandMode)
+            putInt(dev.phosphor.mobil3.ui.ScopeBorder.KEY, ui.scopeBorder)
+            putInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_KEY, ui.songBorder)
+            putInt(dev.phosphor.mobil3.ui.ScopeBorder.COLOR_KEY, ui.scopeBorderColor)
+            putInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_COLOR_KEY, ui.songBorderColor)
             putBoolean("fullscreen", ui.fullscreen)
             putBoolean(dev.phosphor.mobil3.ui.FixedBrightnessPolicy.KEY_ON, ui.fixedBrightness)
             putFloat(dev.phosphor.mobil3.ui.FixedBrightnessPolicy.KEY_LEVEL, ui.fixedBrightnessLevel)
@@ -1172,6 +1183,10 @@ class MainActivity : ComponentActivity(), ScopeActions {
         focusPref = p.getFloat("focus", 0.3f).also { PhosphorNative.setFocus(it) }
         ui.hudMode = p.getInt("hud_mode", 1).coerceIn(0, 2)
         ui.bandMode = p.getInt("band_mode", 1)
+        ui.scopeBorder = p.getInt(dev.phosphor.mobil3.ui.ScopeBorder.KEY, dev.phosphor.mobil3.ui.ScopeBorder.DEFAULT).coerceIn(0, 2)
+        ui.songBorder = p.getInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_KEY, dev.phosphor.mobil3.ui.ScopeBorder.DEFAULT).coerceIn(0, 2)
+        ui.scopeBorderColor = p.getInt(dev.phosphor.mobil3.ui.ScopeBorder.COLOR_KEY, dev.phosphor.mobil3.ui.ScopeBorder.GRAY) and 0xFFFFFF
+        ui.songBorderColor = p.getInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_COLOR_KEY, dev.phosphor.mobil3.ui.ScopeBorder.SONG_GRAY) and 0xFFFFFF
         ui.fullscreen = p.getBoolean("fullscreen", true)
         ui.fixedBrightness = p.getBoolean(
             dev.phosphor.mobil3.ui.FixedBrightnessPolicy.KEY_ON,
@@ -1669,8 +1684,22 @@ class MainActivity : ComponentActivity(), ScopeActions {
     // decision to Android's own (very twitchy) sensor logic, so the detent was dead code
     // for anyone who had not turned a lock on. Ben reported
     // rotation "still super sensitive" for exactly this reason.
+    private fun turnTo(degrees: Int) {
+        if (!RotationDetent.shouldCommit(committedCardinal, degrees)) return
+        val previousCardinal = committedCardinal
+        committedCardinal = RotationDetent.nearestCardinal(degrees)
+        lastSensorDeg = degrees
+        // Route when the COMMITTED ORIENTATION changes, not when the raw angle does. Gating on
+        // the raw degree meant a phone held steady at one angle stopped routing entirely (the
+        // reading repeats), while a phone jittering by a degree routed constantly. The
+        // orientation is the thing that matters.
+        if (previousCardinal != committedCardinal) routeOrientation()
+    }
+
     private fun updateOrientationSensor() {
         if (!taskIsCurrent()) return
+        // Debug builds only: lets a test hold the phone for a moment (HeldTurn).
+        HeldTurn.listen { degrees -> committedCardinal.also { turnTo(degrees) } }
         run {
             if (gravityListener == null) {
                 val sm = getSystemService(android.hardware.SensorManager::class.java)
@@ -1691,6 +1720,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
                             gz = 0.8f * gz + 0.2f * e.values[2]
                             val horiz = kotlin.math.sqrt(gx * gx + gy * gy)
                             if (horiz < 3.4f) return // flatter than ~20° tilt: hold
+                            if (HeldTurn.held) return
                             val degrees = ((Math.toDegrees(
                                 kotlin.math.atan2(-gx.toDouble(), gy.toDouble())
                             ) + 360.0) % 360.0).toInt()
@@ -1699,16 +1729,7 @@ class MainActivity : ComponentActivity(), ScopeActions {
                             // laggy. The rule is asymmetric instead: keeping the current
                             // orientation is easy, taking a new one needs a real turn.
                             // Lives in RotationDetent so it can be tested on the host.
-                            if (!RotationDetent.shouldCommit(committedCardinal, degrees)) return
-                            val previousCardinal = committedCardinal
-                            committedCardinal = RotationDetent.nearestCardinal(degrees)
-                            lastSensorDeg = degrees
-                            // Route when the COMMITTED ORIENTATION changes, not when the
-                            // raw angle does. Gating on the raw degree meant a phone held
-                            // steady at one angle stopped routing entirely (the reading
-                            // repeats), while a phone jittering by a degree routed
-                            // constantly. The orientation is the thing that matters.
-                            if (previousCardinal != committedCardinal) routeOrientation()
+                            turnTo(degrees)
                         }
                     }.also {
                         android.util.Log.i("PhosphorRotation", "gravity sensor registered")
@@ -1881,6 +1902,23 @@ class MainActivity : ComponentActivity(), ScopeActions {
         ui.glowRandomHi = hi.coerceIn(ui.glowRandomLo, 0.98f)
     }
     override fun setGrid(on: Boolean) { PhosphorNative.setGrid(on); ui.grid = on }
+    override fun setScopeBorder(mode: Int) {
+        ui.scopeBorder = mode.coerceIn(0, 2)
+        prefs().edit { putInt(dev.phosphor.mobil3.ui.ScopeBorder.KEY, ui.scopeBorder) }
+    }
+    override fun setSongBorder(mode: Int) {
+        ui.songBorder = mode.coerceIn(0, 2)
+        prefs().edit { putInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_KEY, ui.songBorder) }
+    }
+    // The color follows the finger on the glass; it is saved once, when the finger lets go.
+    override fun setScopeBorderColor(rgb: Int, done: Boolean) {
+        ui.scopeBorderColor = rgb and 0xFFFFFF
+        if (done) prefs().edit { putInt(dev.phosphor.mobil3.ui.ScopeBorder.COLOR_KEY, ui.scopeBorderColor) }
+    }
+    override fun setSongBorderColor(rgb: Int, done: Boolean) {
+        ui.songBorderColor = rgb and 0xFFFFFF
+        if (done) prefs().edit { putInt(dev.phosphor.mobil3.ui.ScopeBorder.SONG_COLOR_KEY, ui.songBorderColor) }
+    }
     override fun setGridData(on: Boolean) {
         ui.gridData = on
         ui.gridReading = null

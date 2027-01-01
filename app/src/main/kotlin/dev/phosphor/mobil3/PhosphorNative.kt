@@ -59,6 +59,8 @@ object PhosphorNative {
     /** The same measure, held apart for the bar, which listens on every frame. */
     external fun barLevelSinceLastRead(): Float
     external fun gainAutoNow(): Boolean
+    /** Left, right, sum and difference, before gain: the furthest each went since this was last called. */
+    external fun reachSinceLastRead(): FloatArray?
     /** True when an active source has been silent past the sleep window (resting beam up). */
     external fun scopeSilent(): Boolean
 

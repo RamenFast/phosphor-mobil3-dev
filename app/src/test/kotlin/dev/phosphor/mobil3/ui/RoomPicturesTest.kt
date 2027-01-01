@@ -124,6 +124,31 @@ class RoomPicturesTest(private val hold: String, private val held: RotationDeten
     }
 
     @Test
+    fun theBordersOnEveryFaceThatHasThem() {
+        val state = benState().playingFromAnotherApp().apply {
+            scopeBorder = 0
+            songBorder = 0
+            gain = 0.8f
+            songReach = SongReach(0.62f, 0.55f, 0.78f, 0.34f)
+        }
+        show(state)
+        for ((engine, face) in listOf(0 to "xy", 1 to "xy45", 6 to "wave", 7 to "ring")) {
+            state.modeIndex = engine
+            settle()
+            picture("border-$face")
+        }
+    }
+
+    @Test
+    fun aBordersColorBoxOpen() {
+        show(benState())
+        key("Settings")
+        key(SettingsDoor.READOUT.title + ", " + SettingsDoor.READOUT.holds)
+        key("SONG BORDER, its color")
+        picture("page-readout-border-color")
+    }
+
+    @Test
     fun marksOverTheScopeInXy() {
         show(benState().apply { channelMarks = true; modeIndex = 0 })
         picture("marks-xy")
@@ -397,6 +422,11 @@ internal class StillActions(
     override fun setGrid(on: Boolean) { state.grid = on }
     override fun setGridData(on: Boolean) { state.gridData = on }
     override fun setGridDataMode(mode: Int) { state.gridData = mode != 2; state.gridDataAuto = mode == 1 }
+    override fun setScopeBorder(mode: Int) { state.scopeBorder = mode }
+    override fun setSongBorder(mode: Int) { state.songBorder = mode }
+    override fun setScopeBorderColor(rgb: Int, done: Boolean) { state.scopeBorderColor = rgb }
+    override fun setSongBorderColor(rgb: Int, done: Boolean) { state.songBorderColor = rgb }
+    override fun gainNow(): Float = state.gain
     override fun setChannelMarks(on: Boolean) { state.channelMarks = on }
     override fun setGainAuto(on: Boolean) { state.autoGain = on }
     override fun setViewLock(on: Boolean) { state.viewLock = on }

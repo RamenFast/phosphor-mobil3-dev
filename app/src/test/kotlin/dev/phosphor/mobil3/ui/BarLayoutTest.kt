@@ -112,9 +112,10 @@ class BarLayoutTest {
     @Test fun theTitleAndTheWireAreTheSameSizesInBothProfiles() {
         val up = BarLayout.plan(BarProfile.Upright, 336f, true, true, true, true)
         val side = BarLayout.plan(BarProfile.Sideways, 700f, true, true, true, true)
-        assertEquals(up.title!!.h, side.title!!.h)
-        assertEquals(BarLayout.TITLE_H, up.title!!.h)
-        assertEquals(up.wireY - up.title!!.y, side.wireY - side.title!!.y)
+        // The words are one size. Upright their plate is a pixel shorter, clear of the cut corners.
+        assertEquals(BarLayout.TITLE_H, side.title!!.h)
+        assertEquals(BarLayout.TITLE_H - 1f, up.title!!.h)
+        assertEquals(up.wireY - up.title!!.bottom, side.wireY - side.title!!.bottom)
         assertEquals(up.strip!!.h, side.strip!!.h)
         for (p in listOf(up, side)) {
             val s = p.strip!!
@@ -175,11 +176,14 @@ class BarLayoutTest {
         }
     }
 
-    @Test fun theTitleHasTheSameAirOverItUprightAndSideways() {
+    @Test fun theTitleStandsClearOfThePlatesEdgeUprightAndSideways() {
         for (w in uprightWidths) {
             val up = BarLayout.plan(BarProfile.Upright, w, true, true, true, true)
             // Upright the plate's top edge is the strip's top.
-            assertEquals(BarLayout.TITLE_TOP, up.title!!.y, name(up))
+            assertEquals(BarLayout.TITLE_TOP + 1f, up.title!!.y, name(up))
+            // Both ends of the line stand inside the bevel, mitres and all.
+            assertTrue(up.title!!.x > up.inner[2] && up.title!!.right < up.inner[4], name(up))
+            assertTrue(up.title!!.y > up.inner[3], name(up))
         }
         for (w in sidewaysWidths) {
             val side = BarLayout.plan(BarProfile.Sideways, w, true, true, true, true)

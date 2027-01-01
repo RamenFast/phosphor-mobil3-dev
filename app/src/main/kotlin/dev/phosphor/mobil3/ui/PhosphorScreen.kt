@@ -155,6 +155,9 @@ interface ScopeActions {
      * ear answers [BarSignal.UNHEARD], and the bar is then simply lit while sound flows.
      */
     fun barLevel(): Float = BarSignal.UNHEARD
+
+    /** The zoom the beam is drawn at this frame, auto-gain and all. */
+    fun gainNow(): Float = 1f
     fun seekTo(ms: Long)
     fun setMode(index: Int)
     fun setBeam(index: Int)
@@ -175,6 +178,10 @@ interface ScopeActions {
     fun setGlowRandomRange(lo: Float, hi: Float)
     fun setGrid(on: Boolean)
     fun setGridData(on: Boolean)
+    fun setScopeBorder(mode: Int)
+    fun setSongBorder(mode: Int)
+    fun setScopeBorderColor(rgb: Int, done: Boolean)
+    fun setSongBorderColor(rgb: Int, done: Boolean)
     fun setGridDataMode(mode: Int)
     fun setChannelMarks(on: Boolean)
     fun setGainAuto(on: Boolean)
@@ -326,6 +333,10 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
                 actions.setGlowRandomRange(lo, hi)
             override fun setGrid(on: Boolean) = actions.setGrid(on)
             override fun setGridData(on: Boolean) = actions.setGridData(on)
+            override fun setScopeBorder(mode: Int) = actions.setScopeBorder(mode)
+            override fun setSongBorder(mode: Int) = actions.setSongBorder(mode)
+            override fun setScopeBorderColor(rgb: Int, done: Boolean) = actions.setScopeBorderColor(rgb, done)
+            override fun setSongBorderColor(rgb: Int, done: Boolean) = actions.setSongBorderColor(rgb, done)
             override fun setGridDataMode(mode: Int) = actions.setGridDataMode(mode)
             override fun setChannelMarks(on: Boolean) = actions.setChannelMarks(on)
             override fun setHudMode(mode: Int) = actions.setHudMode(mode)
@@ -424,6 +435,13 @@ fun PhosphorScreen(state: ScopeUiState, actions: ScopeActions, reduced: Boolean)
 
             // Layer 0¼: the LEFT · RIGHT marks, in the scope's own space like the scope itself.
             ChannelMarksOverlay(state, p)
+
+            // And its border: how far any sound can reach, and how far this song has.
+            val dialRides = ZoomDialMath.rides(
+                consoleShown, state.controlsAlwaysVisible,
+                keyRoom != KeyRoom.NONE,
+            )
+            ScopeBorderOverlay(state, zooming = ribbon.zoomVisible, rides = dialRides, gain = actions::gainNow)
 
           // The chrome overlay — band, console, ribbon, stage — as one
           // unit. In the NEW mode it rotates to gravity around the pinned scope; the

@@ -141,6 +141,23 @@ impl LevelHold {
     }
 }
 
+/// How far one window reaches, before display gain, along the four lines a stereo figure is
+/// bounded by: left, right, and the two diagonals, the sum and the difference each over root two.
+/// The diagonals are in the deflection's own unit, so xy45 draws them at the same scale.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) fn stereo_reach(samples: &[f32]) -> [f32; 4] {
+    let mut reach = [0.0f32; 4];
+    for frame in samples.chunks_exact(2) {
+        let (left, right) = (frame[0], frame[1]);
+        let sum = (left + right) * std::f32::consts::FRAC_1_SQRT_2;
+        let difference = (left - right) * std::f32::consts::FRAC_1_SQRT_2;
+        for (most, value) in reach.iter_mut().zip([left, right, sum, difference]) {
+            *most = most.max(value.abs());
+        }
+    }
+    reach
+}
+
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(crate) fn grid_angle(mode: Mode) -> f32 {
     if mode == Mode::Xy45 {
@@ -358,6 +375,22 @@ impl Default for Feeder {
 mod tests {
     use phosphor_audio::SampleRing;
     use phosphor_dsp::{Computer, Mode};
+
+    #[test]
+    fn a_window_reaches_along_both_channels_and_both_diagonals() {
+        use super::stereo_reach;
+        let root = std::f32::consts::FRAC_1_SQRT_2;
+        assert_eq!(stereo_reach(&[]), [0.0; 4]);
+        let near = |a: [f32; 4], b: [f32; 4]| {
+            a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6)
+        };
+        // Mono at full scale: all sum, no difference.
+        assert!(near(stereo_reach(&[1.0, 1.0, -1.0, -1.0]), [1.0, 1.0, 2.0 * root, 0.0]));
+        // Out of phase it is the other way round.
+        assert!(near(stereo_reach(&[0.5, -0.5]), [0.5, 0.5, 0.0, root]));
+        // The furthest of each, from different frames, whatever the sign.
+        assert!(near(stereo_reach(&[-0.8, 0.0, 0.0, 0.3]), [0.8, 0.3, 0.8 * root, 0.8 * root]));
+    }
 
     #[test]
     fn a_small_window_is_the_whole_picture_made_small() {

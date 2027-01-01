@@ -22,5 +22,15 @@
                 <action android:name="dev.phosphor.mobil3.CAPTURE_LATENCY" />
             </intent-filter>
         </receiver>
+        <!-- Turns the app without a hand, for a few seconds: HeldTurn.kt -->
+        <receiver
+            android:name=".TurnReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="dev.phosphor.mobil3.TURN" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

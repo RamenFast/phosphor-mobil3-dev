@@ -37,13 +37,16 @@ class RotationDetentReachabilityTest {
         assertFalse(fn.contains("scopeRotationLockState || uiPlacementLockState"))
         assertTrue(fn.contains("if (gravityListener == null)"))
         assertTrue(fn.contains("sm.registerListener("))
-        assertTrue(fn.contains("if (previousCardinal != committedCardinal) routeOrientation()"))
+        // Gravity and the debug build's held turn commit through one door, by one rule.
+        val turn = method(source("MainActivity.kt"), "private fun turnTo(degrees: Int)")
+        assertTrue(fn.contains("turnTo(degrees)"))
+        assertTrue(turn.contains("if (previousCardinal != committedCardinal) routeOrientation()"))
         assertTrue(fn.contains("routeOrientation(force = true)"))
         for (axis in listOf("gx", "gy", "gz")) {
             assertTrue(fn.contains("$axis = 0.8f * $axis + 0.2f * e.values["))
         }
         assertTrue(fn.contains("if (horiz < 3.4f) return"))
-        assertTrue(fn.contains("RotationDetent.shouldCommit(committedCardinal, degrees)"))
+        assertTrue(turn.contains("RotationDetent.shouldCommit(committedCardinal, degrees)"))
     }
 
     @Test
